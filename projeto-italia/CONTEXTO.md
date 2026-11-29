@@ -17,7 +17,7 @@ Documento de contexto do projeto. Serve de base para as próximas conversas: o q
 | 9 | Polignano a Mare (Alberobello) | 1 | Carro |
 | 10 | Bari → voo de volta | — | Devolve o carro em BRI |
 
-- **Desenhos de voo comparados:** ida e volta por Roma (GRU⇄FCO), chegada em Roma e volta por Nápoles (GRU→FCO / NAP→GRU) e chegada em Roma e volta por Bari (GRU→FCO / BRI→GRU).
+- **Desenhos de voo comparados:** ida e volta por Roma (GRU⇄FCO), chegada em Roma e volta por Nápoles (GRU→FCO / NAP→GRU) e chegada em Roma e volta por Bari (GRU→FCO / BRI→GRU). A volta por Brindisi (BDS) entra para a variação com mais Puglia (ver seção 8).
 - **Variações do roteiro:** só trem e barco (sem Puglia, volta por Nápoles) e ida e volta por Roma (Orvieto e Tivoli no lugar de Matera e Puglia).
 
 ## 2. O que já existe
@@ -104,10 +104,13 @@ Cada resumo:
   - Preço por dia da semana e por período da busca, para descobrir os melhores dias e horários para comprar.
   - Comparação entre fontes, para mostrar quem acha mais barato e com que frequência.
   - Cobertura e saúde: buscas por dia, cota usada, erros e idade dos dados.
-- **Opções de implementação** (decidir na especificação):
-  1. Página estática na Netlify (como o site atual) lendo uma API do n8n.
-  2. Metabase ou Grafana apontando para o Postgres.
-  3. Google Sheets com Looker Studio.
+- **Implementação escolhida: mesmo padrão do Mission Control** (`workflows/Painel_Operacional_GET.json`):
+  1. Webhook GET no n8n, com token na URL validado antes de responder; sem token, acesso negado.
+  2. Nodes que leem os dados. No Mission Control eles vêm do Google Sheets; aqui, do **Postgres** da raregoat (`buscas` e `ofertas`), com consultas já agregadas.
+  3. Code node que monta o HTML, e Respond to Webhook.
+  4. Abas pela query `?aba=`: `resumo` (melhor agora por rota, contra o teto de R$ 10.000), `grafico` (evolução e mapa de calor), `quando-comprar` (dia da semana × período), `fontes` (comparação e cobertura) e `saude` (cota usada, erros, idade dos dados).
+  5. Gráficos com o mesmo recurso usado na aba `grafico` do Mission Control, para manter a aparência igual. A versão versionada no repositório gera HTML puro; conferir o que a versão em produção usa antes de começar.
+- **Alternativas, se o padrão do Mission Control ficar pesado:** Metabase ou Grafana direto no Postgres, ou Google Sheets com Looker Studio. Todas são grátis, mas exigem outra ferramenta e outro login.
 
 ### 4.5 Critérios de pronto da Etapa 1
 
@@ -125,7 +128,9 @@ Cada resumo:
   - Cancelamento grátis e nota mínima de 8,5.
   - Faixa de preço por noite a definir.
 - **Fontes:** Booking.com, Airbnb, Hotels.com/Expedia, Google Hotels (SerpApi `google_hotels`) e sites dos próprios hotéis.
-- **Entrega:** shortlist de 3 opções por cidade, com preço, política de cancelamento e link. Reservar cedo com cancelamento grátis e monitorar queda de preço, reaproveitando a infraestrutura da Etapa 1.
+- **Entrega:**
+  - Shortlist de 3 opções por cidade, com preço, política de cancelamento e link.
+  - Uma tabela de custo total por opção de roteiro (base, só trem e barco, mais Puglia, ida e volta por Roma), somando passagens, hospedagem, transporte e ingressos. Reservar cedo com cancelamento grátis e monitorar queda de preço, reaproveitando a infraestrutura da Etapa 1.
 
 ## 6. Etapa 3 — Passeios e ingressos
 
@@ -151,13 +156,23 @@ Cada resumo:
 - Ferries na Costa Amalfitana: a frequência cai no fim de outubro.
 - Documentos: passaporte, ETIAS (verificar se já vale), seguro-viagem Schengen (mínimo de € 30 mil) e eSIM.
 
-## 8. Decisões em aberto
+## 8. Decisões tomadas (29/11/2026)
 
-1. Orçamento total e teto de preço por pessoa para a passagem.
-2. Pagar plano da SerpApi ou de outra fonte, ou ficar só no grátis?
-3. Ferramenta do dashboard (ver 4.4).
-4. Roteiro final: base, só trem ou mais Puglia. Isso define as rotas monitoradas.
-5. Aceitar duas passagens separadas (ida e volta em bilhetes diferentes), que é mais barato mas sem proteção de conexão?
+1. **Orçamento:** montado por opção de roteiro (custo total estimado de cada variação nas Etapas 2 a 4). **Teto das passagens: R$ 10.000 para as duas, ida e volta (R$ 5.000 por pessoa).**
+2. **Só fontes gratuitas.** Nenhum plano pago; a coleta se ajusta à cota grátis de cada API.
+3. **Dashboard no mesmo padrão do Mission Control:** página servida por webhook GET do n8n, protegida por token e com abas (`?aba=`). Ver 4.4.
+4. **Monitorar todas as opções de roteiro:** chegada em Roma e volta por Roma, Nápoles, Bari ou Brindisi.
+5. **Bilhetes separados são aceitos** (ida e volta em companhias ou reservas diferentes), sempre sinalizados como tal na mensagem e no painel.
+
+### Impacto na Etapa 1
+
+- **Preço-alvo:** 🟢 quando o total para 2 ficar ≤ R$ 10.000. O veredito também compara com o histórico (4.3).
+- **Rotas monitoradas (4):** GRU⇄FCO, GRU→FCO / NAP→GRU, GRU→FCO / BRI→GRU e GRU→FCO / BDS→GRU (nova, para a variação com mais Puglia).
+- **Combinações no Google Voos:** 4 rotas × 11 datas de ida = 44. Com a cota grátis da SerpApi (~8 buscas por dia, a confirmar), cada combinação é revisitada a cada ~5 a 6 dias. Para encurtar o ciclo:
+  - priorizar as combinações mais baratas do histórico;
+  - deixar o Aviasales (grátis e com o mês inteiro numa busca) cobrir a varredura ampla.
+- **Bilhetes separados:** somar a melhor ida (GRU→FCO) com a melhor volta (NAP/BRI/BDS/FCO→GRU) de cada fonte, como o Aviasales já faz. Mostrar com o selo "2 bilhetes", e o painel compara o preço com e sem bilhete separado.
+- **Fontes extras só se tiverem plano gratuito utilizável:** Duffel, Amadeus Self-Service e APIs do RapidAPI com camada grátis. Confirmar cota e termos antes de integrar.
 
 ## 9. Restrições
 
