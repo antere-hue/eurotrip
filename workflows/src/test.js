@@ -530,6 +530,37 @@ teste('10.1 #23 — nenhum JSON de workflow deste projeto tem telefone ou token 
   if (outros.length) INFORMES.push('#23, fora do escopo do projeto: ' + outros.join('; '));
 });
 
+// ================================================================== 22: a cópia do veredito nos nodes
+
+const crypto = require('crypto');
+const sha256 = (txt) => crypto.createHash('sha256').update(txt).digest('hex');
+
+// Confere uma cópia: o jsCode do node tem de começar exatamente com o texto do veredito.js.
+function copiaConfere(jsCode, textoVeredito) {
+  return typeof jsCode === 'string' && sha256(jsCode.slice(0, textoVeredito.length)) === sha256(textoVeredito);
+}
+
+teste('10.1 #22 (parcial até o passo 7) — veredito.js confere com o manifesto; as cópias dos nodes que já existirem também', () => {
+  const texto = fs.readFileSync(path.join(SRC, 'veredito.js'), 'utf8');
+  const manifesto = JSON.parse(fs.readFileSync(path.join(SRC, 'manifesto_sha256.json'), 'utf8'));
+  assert.strictEqual(sha256(texto), manifesto.arquivos['veredito.js'],
+    'veredito.js mudou e o manifesto não: atualize o manifesto E recopie o texto nos dois nodes');
+  // a conferência pega uma vírgula a mais
+  assert.notStrictEqual(sha256(texto + ' '), manifesto.arquivos['veredito.js']);
+  assert.strictEqual(copiaConfere(texto + '\n// código do node', texto), true);
+  assert.strictEqual(copiaConfere(texto.replace('Veredito', 'Veredit0') + '\n', texto), false);
+  const pendentes = [];
+  for (const c of manifesto.copias_nos_nodes) {
+    const arq = path.join(SRC, '..', c.arquivo_json);
+    if (!fs.existsSync(arq)) { pendentes.push(c.no + ' (' + c.situacao + ')'); continue; }
+    const wf = JSON.parse(fs.readFileSync(arq, 'utf8'));
+    const no = (wf.nodes || []).find((n) => n.name === c.no);
+    assert.ok(no, c.workflow + ': node ' + c.no + ' não existe no JSON');
+    assert.ok(copiaConfere(no.parameters && no.parameters.jsCode, texto), c.workflow + ': a cópia no node ' + c.no + ' diverge do veredito.js');
+  }
+  if (pendentes.length) INFORMES.push('#22 parcial, cópias ainda sem node: ' + pendentes.join('; '));
+});
+
 // ================================================================== execução
 
 const falharam = [];
