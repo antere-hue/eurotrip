@@ -1,19 +1,19 @@
 {
   "_sintetico": true,
-  "_nota": "Formato presumido do google_flights_calendar, type=1 (ida e volta, round_trip_days=10). Datas de ida de 2 em 2 dias de 01 a 21/10/2027. Trocar por resposta real no passo 6.",
+  "_nota": "Formato do google_flights_calendar conforme a documentação oficial da SerpApi consultada em 02/12/2026 (seção 5.8 da especificação v10): array prices, com outbound_date, return_date (só em type=1), price inteiro e low_price. Valores inventados. type=1, round_trip_days=10, idas de 2 em 2 dias de 01 a 21/10/2027. Trocar por resposta real no passo 6.",
   "search_metadata": { "status": "Success" },
-  "search_parameters": { "engine": "google_flights_calendar", "type": "1", "departure_id": "GRU", "arrival_id": "FCO", "round_trip_days": "10", "adults": "2", "currency": "BRL" },
-  "calendar": [
-    { "departure": "2027-10-01", "return": "2027-10-11", "price": 9900, "low_price": false },
-    { "departure": "2027-10-03", "return": "2027-10-13", "price": 9600, "low_price": false },
-    { "departure": "2027-10-05", "return": "2027-10-15", "price": 9300, "low_price": true },
-    { "departure": "2027-10-07", "return": "2027-10-17", "price": 9700, "low_price": false },
-    { "departure": "2027-10-09", "return": "2027-10-19", "price": 10200, "low_price": false },
-    { "departure": "2027-10-11", "return": "2027-10-21", "price": 10100, "low_price": false },
-    { "departure": "2027-10-13", "return": "2027-10-23", "price": 9800, "low_price": false },
-    { "departure": "2027-10-15", "return": "2027-10-25", "price": 9500, "low_price": false },
-    { "departure": "2027-10-17", "return": "2027-10-27", "price": 9450, "low_price": true },
-    { "departure": "2027-10-19", "return": "2027-10-29", "price": 9750, "low_price": false },
-    { "departure": "2027-10-21", "return": "2027-10-31", "price": null, "has_no_flights": true }
+  "search_parameters": { "engine": "google_flights_calendar", "type": "1", "departure_id": "GRU", "arrival_id": "FCO", "date_range_start": "2027-10-01", "date_range_end": "2027-10-21", "round_trip_days": "10", "adults": "2", "currency": "BRL", "stops": "2" },
+  "prices": [
+    { "outbound_date": "2027-10-01", "return_date": "2027-10-11", "price": 9900, "low_price": false },
+    { "outbound_date": "2027-10-03", "return_date": "2027-10-13", "price": 9600, "low_price": false },
+    { "outbound_date": "2027-10-05", "return_date": "2027-10-15", "price": 9300, "low_price": true },
+    { "outbound_date": "2027-10-07", "return_date": "2027-10-17", "price": 9700, "low_price": false },
+    { "outbound_date": "2027-10-09", "return_date": "2027-10-19", "price": 10200, "low_price": false },
+    { "outbound_date": "2027-10-11", "return_date": "2027-10-21", "price": 10100, "low_price": false },
+    { "outbound_date": "2027-10-13", "return_date": "2027-10-23", "price": 9800, "low_price": false },
+    { "outbound_date": "2027-10-15", "return_date": "2027-10-25", "price": 9500, "low_price": false },
+    { "outbound_date": "2027-10-17", "return_date": "2027-10-27", "price": 9450, "low_price": true },
+    { "outbound_date": "2027-10-19", "return_date": "2027-10-29", "price": 9750, "low_price": false },
+    { "outbound_date": "2027-10-21", "return_date": "2027-10-31", "price": 9850, "low_price": false }
   ]
 }

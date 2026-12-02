@@ -25,8 +25,9 @@ const Planejamento = (function () {
   }
 
   function calendario(type, rota, perna, origem, destino, intervalo, extra, cfg) {
+    // 5.8: o intervalo vai em date_range_start/date_range_end; round_trip_days só existe em type=1 (vem em extra).
     const requisicao = Object.assign({ engine: 'google_flights_calendar', type: String(type), departure_id: origem, arrival_id: destino,
-      outbound_date_start: intervalo.de, outbound_date_end: intervalo.ate }, extra || {}, cfg.serpapi_fixos);
+      date_range_start: intervalo.de, date_range_end: intervalo.ate }, extra || {}, cfg.serpapi_fixos);
     return { fonte: 'serpapi_calendar', modo: 'calendario', engine: 'google_flights_calendar', type, rota, perna,
       intervalo: intervalo, intervalo_pedido: '[' + intervalo.de + ',' + intervalo.ate + ']',
       round_trip_days: extra && extra.round_trip_days, requisicao };

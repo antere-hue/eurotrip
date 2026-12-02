@@ -35,10 +35,13 @@ const Mensagem = (function () {
   }
   function comparacao(item) {
     if (Number(item.oferta.bilhetes) !== 2) return '';
-    const u = item.comparacao && item.comparacao.preco_unico;
-    if (u === null || u === undefined) return ' · sem bilhete único comparável no período';
+    const c = item.comparacao || {};
+    const u = c.preco_unico;
+    if (u === null || u === undefined) return ' · sem bilhete único para comparar';
+    // 7.2 (v10): quando a comparação veio do fallback de 5.6, a mensagem diz a rota dela.
+    const rota = c.rota_unico && c.rota_unico !== item.oferta.rota ? c.rota_unico + ' ' : '';
     const dif = Number(u) - Number(item.oferta.preco_total);
-    return ' · vs 1 bilhete ' + reais(u) + (dif >= 0 ? ' (economia ' + reais(dif) + ')' : ' (' + reais(-dif) + ' a mais)');
+    return ' · vs 1 bilhete ' + rota + reais(u) + (dif >= 0 ? ' (economia ' + reais(dif) + ')' : ' (' + reais(-dif) + ' a mais)');
   }
   function links(o) {
     if (o.confirmada !== true) return [];

@@ -49,15 +49,29 @@ const DoisBilhetes = (function () {
     return ofertas;
   }
 
-  // Melhor bilhete único da mesma rota, mesma data de ida e mesma duração.
-  function melhorUnicoDoPeriodo(ofertaDois, unicos) {
+  // 5.6 (v10): o melhor bilhete único do mesmo período, nesta ordem:
+  //   1. mesma rota, mesma data de ida, mesmas noites;
+  //   2. senão, GRU⇄FCO com a mesma data de ida e as mesmas noites (a mensagem diz a rota);
+  //   3. senão, null: não há comparação, e a oferta não vai à confirmação.
+  // Devolve { oferta, rota, origem: 'mesma_rota' | 'fallback_gru_fco' } ou null.
+  const ROTA_FALLBACK = 'GRU⇄FCO';
+  function melhorDaRota(ofertaDois, unicos, rota) {
     let melhor = null;
     for (const u of unicos) {
       if (u.valido === false || Number(u.bilhetes) !== 1 || u.perna !== 'rt') continue;
-      if (u.rota !== ofertaDois.rota || u.data_ida !== ofertaDois.data_ida || Number(u.noites) !== Number(ofertaDois.noites)) continue;
+      if (u.rota !== rota || u.data_ida !== ofertaDois.data_ida || Number(u.noites) !== Number(ofertaDois.noites)) continue;
       if (!melhor || Number(u.preco_total) < Number(melhor.preco_total)) melhor = u;
     }
     return melhor;
+  }
+  function melhorUnicoDoPeriodo(ofertaDois, unicos) {
+    const mesma = melhorDaRota(ofertaDois, unicos, ofertaDois.rota);
+    if (mesma) return { oferta: mesma, rota: mesma.rota, origem: 'mesma_rota' };
+    if (ofertaDois.rota !== ROTA_FALLBACK) {
+      const fb = melhorDaRota(ofertaDois, unicos, ROTA_FALLBACK);
+      if (fb) return { oferta: fb, rota: fb.rota, origem: 'fallback_gru_fco' };
+    }
+    return null;
   }
 
   return { montar, melhorUnicoDoPeriodo, somaDias };

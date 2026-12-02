@@ -332,7 +332,8 @@ teste('borda — 2 bilhetes: soma as pernas, rota, noites, ids das duas buscas e
 function campea(economia) {
   const dois = DoisBilhetes.montar([IDA], [VOLTA], CFG)[0];
   const unico = { rota: dois.rota, perna: 'rt', bilhetes: 1, data_ida: dois.data_ida, noites: dois.noites, preco_total: dois.preco_total + economia };
-  return { dois, unico, decisao: Veredito.devePerseguirDoisBilhetes(dois, DoisBilhetes.melhorUnicoDoPeriodo(dois, [unico]), true, CFG) };
+  const comp = DoisBilhetes.melhorUnicoDoPeriodo(dois, [unico]);
+  return { dois, unico, decisao: Veredito.devePerseguirDoisBilhetes(dois, comp && comp.oferta, true, CFG) };
 }
 
 teste('10.1 #10 — 2 bilhetes campeão com economia de R$ 150: não vai à confirmação e segue "a confirmar"', () => {
@@ -364,7 +365,7 @@ teste('10.1 #11 — 2 bilhetes campeão com economia de R$ 600: duas buscas conf
   // com a comparação: 🟢, e a mensagem mostra a comparação
   const av = Veredito.avaliar(conf, ref({ dias_de_historico: 20, tem_comparacao_bilhete_unico: true }), CFG);
   assert.strictEqual(av.cor, Veredito.COR.VERDE);
-  const msg = Mensagem.montar({ quando: '10/12 12:00', periodo: 'manhã', janela: '7h → 12h', itens: [{ oferta: conf, av, ref: { dias_de_historico: 20 }, idade: 'há 3 h', comparacao: { preco_unico: unico.preco_total } }],
+  const msg = Mensagem.montar({ quando: '10/12 12:00', periodo: 'manhã', janela: '7h → 12h', itens: [{ oferta: conf, av, ref: { dias_de_historico: 20 }, idade: 'há 3 h', comparacao: { preco_unico: unico.preco_total, rota_unico: unico.rota } }],
     status: { janela: 'ok', horas_com_busca: 24, horas_esperadas: 24, cota_usadas: 52, cota_pct: 20.8, avisos: [] } }, CFG);
   assert.ok(msg.includes('bilhetes separados · vs 1 bilhete R$ 9.000 (economia R$ 600)'), msg);
 });
@@ -528,6 +529,121 @@ teste('10.1 #23 — nenhum JSON de workflow deste projeto tem telefone ou token 
   const outros = arquivos.filter((n) => !PROJETO.test(n)).map((n) => [n, varrer(fs.readFileSync(path.join(dir, n), 'utf8'))])
     .filter(([, v]) => v.tel || v.segredos).map(([n, v]) => n + ' (telefone: ' + v.tel + ', segredo: ' + v.segredos + ')');
   if (outros.length) INFORMES.push('#23, fora do escopo do projeto: ' + outros.join('; '));
+});
+
+// ================================================================== correções da v10
+
+teste('v10 #1 — calendário no formato de 5.8: prices, outbound_date, return_date só em type=1', () => {
+  for (const n of ['google_flights_calendar_type1.json', 'google_flights_calendar_type2.json']) {
+    const f = fixture(n);
+    assert.ok(Array.isArray(f.prices) && !('calendar' in f), n + ': fixture fora do formato de 5.8');
+    assert.ok(f.prices.every((p) => /^\d{4}-\d{2}-\d{2}$/.test(p.outbound_date) && Number.isInteger(p.price) && typeof p.low_price === 'boolean'), n);
+  }
+  assert.ok(fixture('google_flights_calendar_type1.json').prices.every((p) => p.return_date), 'type=1 sem return_date');
+  assert.ok(fixture('google_flights_calendar_type2.json').prices.every((p) => !('return_date' in p)), 'type=2 com return_date');
+  const r1 = NormSerp.normalizar(fixture('google_flights_calendar_type1.json'),
+    { engine: 'google_flights_calendar', type: 1, rota: 'GRU⇄FCO', perna: 'rt', round_trip_days: 10, intervalo: { de: '2027-10-01', ate: '2027-10-21' } }, CFG, Bagagem);
+  assert.deepStrictEqual([r1.status, r1.ofertas.length, r1.ofertas[2].data_ida, r1.ofertas[2].data_volta, r1.ofertas[2].noites, r1.ofertas[2].preco_total, r1.ofertas[2].low_price],
+    ['ok', 11, '2027-10-05', '2027-10-15', 10, 9300, true]);
+  const r2 = NormSerp.normalizar(fixture('google_flights_calendar_type2.json'),
+    { engine: 'google_flights_calendar', type: 2, rota: 'NAP→GRU', perna: 'volta', intervalo: { de: '2027-10-10', ate: '2027-11-01' } }, CFG, Bagagem);
+  assert.ok(r2.ofertas.length === 15 && r2.ofertas.every((o) => o.data_volta === null && o.noites === null && o.data_ida));
+});
+
+teste('v10 #1 — resposta com "calendar" no lugar de "prices" é ERRO registrado, não zero tarifas', () => {
+  const pedido = { engine: 'google_flights_calendar', type: 1, rota: 'GRU⇄FCO', perna: 'rt', round_trip_days: 10, intervalo: { de: '2027-10-01', ate: '2027-10-21' } };
+  const formatoAntigo = { calendar: [{ departure: '2027-10-05', return: '2027-10-15', price: 9300, low_price: true }] };
+  const r = NormSerp.normalizar(formatoAntigo, pedido, CFG, Bagagem);
+  assert.strictEqual(r.status, 'erro', 'formato inesperado passou como ' + r.status);
+  assert.ok(/sem "prices"/.test(r.erro_detalhe) && /calendar/.test(r.erro_detalhe), r.erro_detalhe);
+  const linha = Buscas.linhaBusca({ fonte: 'serpapi_calendar', modo: 'calendario', rota: 'GRU⇄FCO', perna: 'rt' }, r, { adultos: 2, hora: 0 });
+  assert.deepStrictEqual([linha.status, linha.cota_consumida], ['erro', 1]);
+  assert.ok(linha.erro_detalhe.includes('formato inesperado'));
+  // zero tarifas de verdade (prices vazio) é outra coisa: sem_tarifa, não erro
+  assert.strictEqual(NormSerp.normalizar({ prices: [] }, pedido, CFG, Bagagem).status, 'sem_tarifa');
+});
+
+teste('v10 #2 — toda requisição SerpApi montada leva stops: 2, e a linha de voos.buscas guarda isso', () => {
+  const { dois } = campea(600);
+  const pedidos = [];
+  for (const [data, hora, extra] of [['2026-12-10', 0], ['2026-12-11', 1, { dias_historico_rt: 20 }], ['2026-12-10', 2], ['2026-12-10', 3], ['2026-12-11', 4],
+    ['2026-12-10', 9, { alvo_manha: { rota: 'GRU→FCO / BRI→GRU', data_ida: '2027-10-05', data_volta: '2027-10-15', noites: 10 } }],
+    ['2026-12-10', 15, { fila_detalhe: [{ rota: 'GRU⇄FCO', data_ida: '2027-10-05', data_volta: '2027-10-15', noites: 10 }] }],
+    ['2026-12-10', 9, { campea_2b: { oferta: dois, perseguir: true } }], ['2026-12-10', 15, { campea_2b: { oferta: dois, perseguir: true } }]]) {
+    const p = Planejamento.planejar(Object.assign({ data, hora, cota_usadas: 10 }, extra || {}), CFG);
+    pedidos.push(p.serpapi);
+  }
+  assert.ok(pedidos.every(Boolean), 'algum slot sem busca');
+  for (const p of pedidos) {
+    assert.strictEqual(p.requisicao.stops, 2, p.engine + ' type ' + p.type + ' sem stops 2');
+    assert.ok(!('no_cache' in p.requisicao));
+    if (p.engine === 'google_flights_calendar') {
+      assert.ok(p.requisicao.date_range_start && p.requisicao.date_range_end && !('outbound_date' in p.requisicao), 'parâmetros do calendário fora de 5.8');
+      assert.strictEqual('round_trip_days' in p.requisicao, String(p.type) === '1', 'round_trip_days só em type=1');
+    }
+    assert.strictEqual(Buscas.linhaBusca(p, { status: 'ok' }, { adultos: 2, hora: 0 }).requisicao.stops, 2);
+  }
+});
+
+const UNICO_GF = (preco, extra) => Object.assign({ rota: 'GRU⇄FCO', perna: 'rt', bilhetes: 1, data_ida: '2027-10-05', noites: 10, preco_total: preco }, extra || {});
+
+teste('v10 #3 — comparação de 2 bilhetes: 1) mesma rota; 2) fallback GRU⇄FCO; 3) nenhuma', () => {
+  const dois = DoisBilhetes.montar([IDA], [VOLTA], CFG)[0];   // rota GRU→FCO / NAP→GRU
+  const mesma = { rota: dois.rota, perna: 'rt', bilhetes: 1, data_ida: dois.data_ida, noites: dois.noites, preco_total: 9100 };
+  const c1 = DoisBilhetes.melhorUnicoDoPeriodo(dois, [mesma, UNICO_GF(8000)]);
+  assert.deepStrictEqual([c1.origem, c1.rota, c1.oferta.preco_total], ['mesma_rota', 'GRU→FCO / NAP→GRU', 9100], 'a mesma rota tem prioridade, mesmo mais cara');
+  const c2 = DoisBilhetes.melhorUnicoDoPeriodo(dois, [UNICO_GF(9200), UNICO_GF(9050), UNICO_GF(7000, { noites: 9 }), UNICO_GF(7000, { data_ida: '2027-10-07' })]);
+  assert.deepStrictEqual([c2.origem, c2.rota, c2.oferta.preco_total], ['fallback_gru_fco', 'GRU⇄FCO', 9050], 'fallback só com a mesma data e noites');
+  const c3 = DoisBilhetes.melhorUnicoDoPeriodo(dois, [UNICO_GF(7000, { noites: 11 })]);
+  assert.strictEqual(c3, null);
+  assert.deepStrictEqual(Veredito.devePerseguirDoisBilhetes(dois, null, true, CFG), { perseguir: false, economia: null }, 'sem comparação não confirma');
+  const r = Veredito.avaliar(dois, ref({ dias_de_historico: 20, tem_comparacao_bilhete_unico: false }), CFG);
+  assert.ok(temRotulo(r, 'sem bilhete único para comparar'), JSON.stringify(r.rotulos));
+  assert.ok(!temRotulo(Veredito.avaliar(dois, ref({ dias_de_historico: 20, tem_comparacao_bilhete_unico: true }), CFG), 'sem bilhete único para comparar'));
+});
+
+teste('v10 #3 — 10.1 #10 e #11 numa rota open-jaw (NAP) comparando pelo fallback GRU⇄FCO', () => {
+  const dois = DoisBilhetes.montar([IDA], [VOLTA], CFG)[0];   // R$ 8.400, sem bilhete único NAP
+  // #10: economia de R$ 150 pelo fallback → não persegue
+  const c150 = DoisBilhetes.melhorUnicoDoPeriodo(dois, [UNICO_GF(dois.preco_total + 150)]);
+  assert.strictEqual(c150.origem, 'fallback_gru_fco');
+  assert.strictEqual(Veredito.devePerseguirDoisBilhetes(dois, c150.oferta, true, CFG).perseguir, false);
+  // #11: economia de R$ 600 pelo fallback → persegue: ida às 09:00, volta NAP→GRU às 15:00
+  const c600 = DoisBilhetes.melhorUnicoDoPeriodo(dois, [UNICO_GF(dois.preco_total + 600)]);
+  const d600 = Veredito.devePerseguirDoisBilhetes(dois, c600.oferta, true, CFG);
+  assert.deepStrictEqual(d600, { perseguir: true, economia: 600 });
+  const tarde = Planejamento.planejar({ data: '2026-12-10', hora: 15, cota_usadas: 51, campea_2b: { oferta: dois, perseguir: true } }, CFG);
+  assert.deepStrictEqual([tarde.serpapi.perna, tarde.serpapi.rota], ['volta', 'NAP→GRU']);
+  const conf = Object.assign({}, dois, { confirmada: true, nivel_google: 'low', link: 'https://exemplo.invalid/ida', link_volta: 'https://exemplo.invalid/volta' });
+  const av = Veredito.avaliar(conf, ref({ dias_de_historico: 20, tem_comparacao_bilhete_unico: true }), CFG);
+  assert.strictEqual(av.cor, Veredito.COR.VERDE);
+  const msg = Mensagem.montar({ quando: 'x', periodo: 'x', janela: 'x', status: STATUS,
+    itens: [{ oferta: conf, av, ref: { dias_de_historico: 20 }, idade: 'há 1 h', comparacao: { preco_unico: c600.oferta.preco_total, rota_unico: c600.rota } }] }, CFG);
+  assert.ok(msg.includes('bilhetes separados · vs 1 bilhete GRU⇄FCO R$ 9.000 (economia R$ 600)'), msg);
+  // na mesma rota, a mensagem não repete a rota
+  const msgMesma = Mensagem.montar({ quando: 'x', periodo: 'x', janela: 'x', status: STATUS,
+    itens: [{ oferta: conf, av, ref: {}, idade: 'há 1 h', comparacao: { preco_unico: 9000, rota_unico: conf.rota } }] }, CFG);
+  assert.ok(msgMesma.includes('· vs 1 bilhete R$ 9.000 (economia R$ 600)'));
+});
+
+teste('v10 #4 — painel: a resposta ao visitante é idêntica byte a byte nos quatro casos de negação', () => {
+  const SEGREDO = 'segredo-de-teste-inventado';
+  const agora = new Date('2026-12-10T12:00:00Z');
+  const linha = { segredo: SEGREDO, valido_ate: '2027-06-01T00:00:00Z' };
+  const casos = [
+    PainelToken.validar('', linha, agora),
+    PainelToken.validar('outro-valor-qualquer', linha, agora),
+    PainelToken.validar(SEGREDO, { segredo: SEGREDO, valido_ate: '2026-12-01T00:00:00Z' }, agora),
+    PainelToken.validar('qualquer', null, agora),
+  ];
+  // por dentro os quatro motivos são diferentes...
+  assert.deepStrictEqual(casos.map((c) => c.motivo), ['sem_token', 'token_errado', 'token_vencido', 'sem_token_cadastrado']);
+  // ...por fora a resposta é a mesma, byte a byte, e não diz o motivo
+  const respostas = casos.map((c) => Buffer.from(JSON.stringify(PainelToken.respostaPublica(c)), 'utf8'));
+  for (const r of respostas) assert.ok(r.equals(respostas[0]), 'respostas diferentes: ' + respostas.map(String).join(' | '));
+  const txt = respostas[0].toString();
+  for (const m of ['sem_token', 'errado', 'vencido', 'cadastrado', SEGREDO]) assert.ok(!txt.includes(m), 'a resposta revela: ' + m);
+  assert.strictEqual(PainelToken.respostaPublica(PainelToken.validar(SEGREDO, linha, agora)), null, 'token válido não é negado');
 });
 
 // ================================================================== 22: a cópia do veredito nos nodes

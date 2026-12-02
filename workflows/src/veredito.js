@@ -135,12 +135,14 @@ const Veredito = (function () {
       return Object.assign(base, { cor: COR.AMARELO, rotulos: [rotuloForte(dias, cfg)].concat(bagagemRotulo), forte_candidato: true });
     }
 
-    // 6: todos os rótulos que se aplicam, nesta ordem fixa.
+    // 6: todos os rótulos que se aplicam, nesta ordem fixa. Por último, o de 5.6 (v10): 2 bilhetes sem bilhete único
+    // para comparar nem na mesma rota nem em GRU⇄FCO.
     const rotulos = [];
     if (!confirmada) rotulos.push('a confirmar');
     if (!historicoOk) rotulos.push(rotuloHistorico(dias, cfg));
     else if (min === null && media === null) rotulos.push('sem referência');
-    return Object.assign(base, { cor: COR.AMARELO, rotulos: rotulos.concat(bagagemRotulo), forte_candidato: false });
+    const semComparacao = comparacaoOk ? [] : ['sem bilhete único para comparar'];
+    return Object.assign(base, { cor: COR.AMARELO, rotulos: rotulos.concat(bagagemRotulo, semComparacao), forte_candidato: false });
   }
 
   // ---------------------------------------------------------------- 5.6 perseguir 2 bilhetes

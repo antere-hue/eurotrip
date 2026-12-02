@@ -51,7 +51,8 @@ const CONFIG_PADRAO = {
     { origem: 'BDS', destino: 'GRU', ida_e_volta: false },
   ],
   aviasales_mes: '2027-10',
-  serpapi_fixos: { adults: 2, currency: 'BRL', hl: 'pt', gl: 'br' },
+  // 5.2: stops 2 = no máximo 1 escala (0 qualquer, 1 só direto, 3 até 2), em toda busca SerpApi.
+  serpapi_fixos: { adults: 2, currency: 'BRL', hl: 'pt', gl: 'br', stops: 2 },
 
   // 7.2 e 7.4: mensagens
   top_n: 5,

@@ -1,16 +1,95 @@
 {
   "_sintetico": true,
-  "_nota": "Formato presumido do google_flights_calendar, type=2 (só ida), volta NAP→GRU pedida de 10/10 a 01/11/2027 (23 datas). TRUNCADA de propósito: só 15 datas voltam, para o teste 12. Trocar por resposta real no passo 6.",
-  "search_metadata": { "status": "Success" },
-  "search_parameters": { "engine": "google_flights_calendar", "type": "2", "departure_id": "NAP", "arrival_id": "GRU", "adults": "2", "currency": "BRL" },
-  "calendar": [
-    { "departure": "2027-10-10", "price": 4300 }, { "departure": "2027-10-11", "price": 4150 },
-    { "departure": "2027-10-12", "price": 4400 }, { "departure": "2027-10-13", "price": 4050 },
-    { "departure": "2027-10-14", "price": 4200 }, { "departure": "2027-10-15", "price": 3990 },
-    { "departure": "2027-10-16", "price": 4100 }, { "departure": "2027-10-17", "price": 4250 },
-    { "departure": "2027-10-18", "price": 4350 }, { "departure": "2027-10-19", "price": 4000 },
-    { "departure": "2027-10-20", "price": 4120 }, { "departure": "2027-10-21", "price": 4080 },
-    { "departure": "2027-10-22", "price": 4300 }, { "departure": "2027-10-23", "price": 4180 },
-    { "departure": "2027-10-24", "price": 4220 }
+  "_nota": "Formato do google_flights_calendar conforme a documentação oficial (seção 5.8 da v10): em type=2 não vem return_date. Valores inventados. Volta NAP→GRU pedida de 10/10 a 01/11/2027 (23 datas); TRUNCADA de propósito, só 15 datas voltam, para o teste 12. Trocar por resposta real no passo 6.",
+  "search_metadata": {
+    "status": "Success"
+  },
+  "search_parameters": {
+    "engine": "google_flights_calendar",
+    "type": "2",
+    "departure_id": "NAP",
+    "arrival_id": "GRU",
+    "date_range_start": "2027-10-10",
+    "date_range_end": "2027-11-01",
+    "adults": "2",
+    "currency": "BRL",
+    "stops": "2"
+  },
+  "prices": [
+    {
+      "outbound_date": "2027-10-10",
+      "price": 4300,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-10-11",
+      "price": 4150,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-10-12",
+      "price": 4400,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-10-13",
+      "price": 4050,
+      "low_price": true
+    },
+    {
+      "outbound_date": "2027-10-14",
+      "price": 4200,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-10-15",
+      "price": 3990,
+      "low_price": true
+    },
+    {
+      "outbound_date": "2027-10-16",
+      "price": 4100,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-10-17",
+      "price": 4250,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-10-18",
+      "price": 4350,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-10-19",
+      "price": 4000,
+      "low_price": true
+    },
+    {
+      "outbound_date": "2027-10-20",
+      "price": 4120,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-10-21",
+      "price": 4080,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-10-22",
+      "price": 4300,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-10-23",
+      "price": 4180,
+      "low_price": false
+    },
+    {
+      "outbound_date": "2027-10-24",
+      "price": 4220,
+      "low_price": false
+    }
   ]
 }

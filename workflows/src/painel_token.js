@@ -24,13 +24,22 @@ const PainelToken = (function () {
     return { token_valido: true, motivo: null, token: MASCARA };
   }
 
+  // 7.5 (v10): o que o visitante recebe quando é negado. É UMA constante, a mesma sem token, com token errado,
+  // vencido ou sem token cadastrado: o motivo fica só na saída interna de validar(), nunca aqui. Assim quem está de
+  // fora não descobre se existe token, nem se o que tentou chegou perto.
+  const NEGACAO = Object.freeze({ status: 401, content_type: 'text/plain; charset=utf-8', corpo: 'Acesso negado' });
+  function respostaPublica(resultado) {
+    if (resultado && resultado.token_valido === true) return null; // segue para o painel
+    return { status: NEGACAO.status, content_type: NEGACAO.content_type, corpo: NEGACAO.corpo };
+  }
+
   // Para qualquer texto que vá a log ou erro: troca o token, onde aparecer, pela máscara.
   function mascarar(texto, token) {
     if (!token) return String(texto);
     return String(texto).split(String(token)).join(MASCARA);
   }
 
-  return { validar, mascarar, MASCARA };
+  return { validar, respostaPublica, mascarar, MASCARA };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = PainelToken;

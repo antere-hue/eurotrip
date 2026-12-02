@@ -23,16 +23,24 @@ const NormalizarSerpApi = (function () {
     return detalhe(resposta, pedido, cfg, Bagagem);
   }
 
+  // 5.8: { prices: [{ outbound_date, return_date (só type=1), price (inteiro), low_price }] }.
+  // Resposta sem o array "prices" é FORMATO INESPERADO, não zero tarifas: vira status 'erro' com o motivo, para o
+  // W1 nunca coletar vazio sem acusar (foi o que o formato presumido no passo 3 faria).
   function calendario(resposta, pedido, cfg) {
-    const linhas = Array.isArray(resposta.calendar) ? resposta.calendar : [];
+    if (!Array.isArray(resposta.prices)) {
+      const chaves = Object.keys(resposta).filter((k) => k !== 'search_metadata' && k !== 'search_parameters').join(', ');
+      return { status: 'erro', erro_detalhe: 'formato inesperado: resposta do calendário sem "prices" (chaves: ' + (chaves || 'nenhuma') + ')',
+        datas_recebidas: null, datas_esperadas: null, truncado: false, ofertas: [] };
+    }
+    const linhas = resposta.prices;
     const ofertas = [];
     for (const l of linhas) {
-      if (l.price == null || l.has_no_flights) continue;
+      if (l.price == null) continue;
       const rt = pedido.perna === 'rt';
       ofertas.push({
-        rota: pedido.rota, perna: pedido.perna, data_ida: l.departure,
-        data_volta: rt ? (l.return || null) : null,
-        noites: rt ? (l.return ? diasEntre(l.departure, l.return) : Number(pedido.round_trip_days)) : null,
+        rota: pedido.rota, perna: pedido.perna, data_ida: l.outbound_date,
+        data_volta: rt ? (l.return_date || null) : null,
+        noites: rt ? (l.return_date ? diasEntre(l.outbound_date, l.return_date) : Number(pedido.round_trip_days)) : null,
         bilhetes: 1, preco_total: Number(l.price), preco_pp: Number(l.price) / cfg.adultos, moeda: cfg.moeda,
         confirmada: false, bagagem_despachada: 'nao_informada', regra_normalizacao: 'nenhuma',
         low_price: l.low_price === true ? true : (l.low_price === false ? false : null),
