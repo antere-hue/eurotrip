@@ -1,6 +1,6 @@
 # Prompt de construção — Etapa 1 do monitor de passagens Itália Out/2027
 
-**Versão 4, 02/12/2026.** Alinhada com a especificação v7. Substitui a v2, que ficou desatualizada em bagagem, contagem de tabelas e índices, chamadas do Aviasales, ordem das etapas e número de testes.
+**Versão 5, 02/12/2026.** Alinhada com a especificação v8 (decisão 33: deploy pelo conector Cloudfy). Substitui a v2, que ficou desatualizada em bagagem, contagem de tabelas e índices, chamadas do Aviasales, ordem das etapas e número de testes.
 
 ---
 
@@ -16,7 +16,7 @@ Você é o engenheiro de automação desta Etapa 1. A especificação é a fonte
 
 ## Leia antes de qualquer coisa
 
-1. **`projeto-italia/ESPECIFICACAO-ETAPA-1.md`** (v7) no branch. Contrato completo: schema, coleta, veredito, mensagem, nodes, configuração obrigatória, critérios de pronto e os **26 testes de aceitação**. Se não estiver lá, **pare e peça**.
+1. **`projeto-italia/ESPECIFICACAO-ETAPA-1.md`** (v8) no branch. Contrato completo: schema, coleta, veredito, mensagem, nodes, configuração obrigatória, critérios de pronto e os **26 testes de aceitação**. Se não estiver lá, **pare e peça**.
 2. **`projeto-italia/CONTEXTO.md`**, de 29/11, para a viagem. **Não existe versão mais nova**: o que foi decidido depois está na especificação.
 3. **`projeto-italia/voos_schema.sql`** (v7).
 4. **`workflows/Painel_Operacional_GET.json`** antes do W3, e **`.claude/scripts/n8n_workflow_put.sh`** antes do deploy.
@@ -146,8 +146,11 @@ Seção 8.6. Nenhum é entregue sem isso:
 
 ### Deploy, em cada etapa
 
-- Só com `.claude/scripts/n8n_workflow_put.sh <id> <payload.json> <saida.json>`. É `PUT`: **`GET` antes**, payload completo, `settings` preservadas.
-- **`N8N_KEY`:** o script lê de `.n8n_key`, que não existe no ambiente e **não está no `.gitignore`** do eurotrip (ele só ignora `.claude/settings.local.json`). Acrescente `.n8n_key` ao `.gitignore` **antes** do primeiro deploy. A chave é exportada pelo Rodrigo na hora; você nunca lê o valor.
+- **Pelo conector Cloudfy, `n8n_update_workflow`, com o clique do Rodrigo. Não use o `n8n_workflow_put.sh` e não peça a `N8N_KEY`.** O token do conector já tem escopo `n8n:write`; foi assim que os 4 workflows vazios nasceram. Seção 9.1 da especificação.
+- **`n8n_get_workflow` antes**, payload completo, `settings` preservadas: o update substitui o workflow.
+- **Depois de gravar, confira pela definição:** o nome da credencial de cada node (o n8n preenche sozinho com a primeira do mesmo tipo quando a associação não vem no payload) e as posições dos nodes (posição define ordem de execução de ramos irmãos).
+- **Se a credencial não colar nos nodes HTTP** por esse caminho, pare e avise: o plano B é você commitar o JSON e o Rodrigo rodar o script na máquina dele. **A chave nunca entra na sessão nem no ambiente.**
+- Acrescente `.n8n_key` ao `.gitignore` de todo modo, como seguro contra um `git add -A` futuro.
 - JSON em `workflows/Voos_Italia_*.json`; `src/` e `fixtures/` no mesmo commit.
 - Branch `claude/sweet-brown-139kou`. Sem merge para `main`.
 
@@ -169,6 +172,10 @@ Seção 8.6. Nenhum é entregue sem isso:
 11. **`recebe_operacional`** no lugar de `recebe_aviso_vazio`: cota, coletor parado, erro do W4 e "sem tarifas" vão só para quem opera. O aviso de cota sai pelo node de envio do alerta, com o filtro de destinatário trocado.
 12. **O W4 não tem workflow de erro e fica inativo** — é o estado correto, não pendência. O n8n dispara o workflow de erro de outro workflow mesmo inativo.
 13. **Aviasales não cobre as voltas de 01/11** (`departure_at=2027-10`). Quem cobre é o calendário da SerpApi. Não acrescente chamadas de novembro antes do passo 6 mostrar que a data importa.
+
+14. **Deploy pelo conector Cloudfy** (`n8n_update_workflow`), com o clique do Rodrigo. Sem `N8N_KEY`, sem o script, sem chave no ambiente.
+15. **`preco_suspeito_pp` inclui as duas pontas:** `0,45 x min <= preco <= 0,55 x min`. Exatamente 45% é suspeito; abaixo de 45% é `preco_implausivel`.
+16. **Teste 26 não é de laboratório.** Entra na tabela final como "depende de operação real" e deve se provar sozinho nas 48h do passo 6.
 
 ## Formato da sua resposta
 

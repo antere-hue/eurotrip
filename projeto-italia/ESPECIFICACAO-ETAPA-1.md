@@ -1,12 +1,14 @@
 # Etapa 1 — Especificação: passagens com histórico, resumos e painel
 
-Projeto Viagem Itália · Out/2027. **Versão 7, 02/12/2026.**
+Projeto Viagem Itália · Out/2027. **Versão 8, 02/12/2026.**
 
 Complementa o `projeto-italia/CONTEXTO.md`; onde divergir, **este documento vale para a Etapa 1**. Não existe versão mais nova do CONTEXTO: ele é de 29/11 e tudo decidido depois está aqui.
 
 A v6 incorporou 14 achados da primeira rodada de construção. Três mudaram o desenho: a migração da v5 **não rodava**, a SerpApi **não tem campo de bagagem**, e o `eurotrip` é **público**.
 
-A v7 incorpora 5 achados da segunda rodada, dois deles de desenho: o `preco_suspeito_pp` como piso **suprimiria a tarifa ótima** que o sistema existe para achar, e o slot adaptativo das 01:00 **não tem pernas frescas** para confirmar 2 bilhetes.
+A v7 incorporou 5 achados da segunda rodada, dois deles de desenho: o `preco_suspeito_pp` como piso **suprimiria a tarifa ótima** que o sistema existe para achar, e o slot adaptativo das 01:00 **não tem pernas frescas** para confirmar 2 bilhetes.
+
+A v8 resolve o deploy sem chave da API do n8n (decisão 33 e seção 9.1), explicita as pontas da faixa do `preco_suspeito_pp` e marca o teste 26 como não testável em laboratório. **O `voos_schema.sql` não muda da v7 para a v8.**
 
 Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 e os 14 dias de histórico exigidos pelo veredito.
 
@@ -48,6 +50,7 @@ Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 
 | 30 | **`recebe_operacional`** no lugar de `recebe_aviso_vazio`: cota, coletor parado, erros e "sem tarifas" são avisos operacionais, de um destinatário só (3.5) | 02/12 |
 | 31 | **O `preco_suspeito_pp` passa a ser uma faixa em torno da metade**, não um piso. Um piso de 60% suprimiria justamente a tarifa ótima que o sistema existe para achar (4.1) | 02/12 |
 | 32 | **O slot adaptativo das 01:00 confirma só bilhete único.** A confirmação de 2 bilhetes usa os slots das 09:00 e 15:00, depois de as pernas da noite rodarem (5.3) | 02/12 |
+| 33 | **O deploy vai pelo conector Cloudfy (`n8n_update_workflow`), com o clique do Rodrigo, não pelo `n8n_workflow_put.sh`.** Nenhuma chave da API do n8n entra na sessão nem no ambiente (9.1) | 02/12 |
 
 **Alvo:** 4 rotas — `GRU⇄FCO`, `GRU→FCO / NAP→GRU`, `GRU→FCO / BRI→GRU`, `GRU→FCO / BDS→GRU`. 11 datas de ida, de 2 em 2 dias: 01, 03, 05, 07, 09, 11, 13, 15, 17, 19 e 21/10/2027. Voltas de 10/10 a 01/11/2027 (9 a 11 noites). 2 adultos, BRL.
 
@@ -151,8 +154,8 @@ A marca `recebe_operacional` substitui o `recebe_aviso_vazio` da v6: misturar av
 | `preco_zero` | `preco_total` nulo, zero ou negativo |
 | `moeda_errada` | `moeda <> 'BRL'` |
 | `passageiros_errados` | Busca de origem com `adultos <> 2` |
-| `preco_suspeito_pp` | `preco_total` entre **45% e 55%** do menor `preco_total` válido já visto na rota **com a mesma `perna`** |
-| `preco_implausivel` | `preco_total` **abaixo de 45%** desse mesmo mínimo |
+| `preco_suspeito_pp` | `0,45 × min <= preco_total <= 0,55 × min`, onde `min` é o menor `preco_total` válido já visto na rota **com a mesma `perna`**. **As duas pontas entram** |
+| `preco_implausivel` | `preco_total < 0,45 × min` |
 | `data_fora_janela` | Fora da janela da `perna` (3.2) |
 | `noites_fora_janela` | `perna='rt'` com `noites` fora de 9–11, ou nulo |
 
@@ -493,13 +496,26 @@ O `CLAUDE.md` de lá diz: "Nenhum workflow do projeto fica sem dona. Os pessoais
 | O quê | Como |
 |---|---|
 | Branch | `claude/sweet-brown-139kou` do `eurotrip`. **Repositório público** — ver 3.5 |
-| Deploy | `.claude/scripts/n8n_workflow_put.sh <id> <payload.json> <saida.json>`. É `PUT`: **`GET` antes**, payload completo, `settings` preservadas |
+| Deploy | Conector Cloudfy, `n8n_update_workflow`, com o clique do Rodrigo. Ver 9.1 |
 | Quando | **Ao fim de cada etapa**, não no fim de tudo (11) |
-| `N8N_KEY` | O script lê de `.n8n_key`, que **não está no `.gitignore`** do eurotrip (ele só ignora `.claude/settings.local.json`). Acrescentar `.n8n_key` antes de qualquer deploy |
+| `N8N_KEY` | **Não é usada.** O `.n8n_key` continua fora do `.gitignore` do eurotrip (que só ignora `.claude/settings.local.json`): acrescente de todo modo, como seguro contra um `git add -A` futuro |
 | JSON | `workflows/Voos_Italia_*.json` |
 | Lógica testável | `workflows/src/`, `workflows/fixtures/`, runner `node workflows/src/test.js` |
 | Este documento | `projeto-italia/ESPECIFICACAO-ETAPA-1.md` |
 | Dados pessoais e segredos | Telefones em `voos.destinatarios`, token em `voos.painel_tokens`, chaves nas credenciais do n8n. **Nunca** em código, arquivo, prompt, log, commit ou `staticData` |
+
+### 9.1 O deploy não usa a chave da API do n8n
+
+O `n8n_workflow_put.sh` precisa da `N8N_KEY`, e a sessão de construção roda na nuvem: não há como o Rodrigo exportar a chave no shell dela. As duas saídas óbvias são ruins. Injetar a chave no ambiente por proxy a torna válida para toda sessão daquele ambiente, e a chave da API do n8n dá **controle total da instância raregoat** — inclusive dos workflows de produção da Antere, que o `antere-automacao` protege com disciplina de dona, simulação e sha256. E o Rodrigo rodar os 4 deploys à mão funciona, mas é fricção sem necessidade.
+
+**A saída é que já existe um caminho autenticado que não envolve chave nenhuma:** o conector Cloudfy, cujo token já tem escopo `n8n:write`. O `n8n_update_workflow` grava o workflow a partir de nodes e conexões, e o clique de aprovação do Rodrigo é o portão. Foi assim que os 4 workflows vazios nasceram.
+
+Regras de uso, herdadas do que o `antere-automacao` aprendeu na prática:
+
+- **Ler antes de gravar.** `n8n_get_workflow`, montar o payload completo, gravar. O update substitui o workflow.
+- **Conferir a credencial pela definição depois de gravar.** O n8n preenche sozinho com a primeira credencial do mesmo tipo quando a associação não vem no payload — em 26/09 isso pôs um token do Chatwoot num node que chamava outro serviço. Leia os nomes de credencial por node na definição gravada e compare com a tabela de 8.2.
+- **Conferir posições depois de gravar.** Se a gravação mexer nas posições, a ordem de execução dos ramos irmãos muda (8.6). Releia e compare com o payload.
+- **Se a credencial não colar** nos nodes HTTP por esse caminho, aí sim cai no plano B: a sessão commita o JSON e o Rodrigo roda o `n8n_workflow_put.sh` na máquina dele. Nunca a chave no ambiente.
 
 ---
 
@@ -552,7 +568,7 @@ O `CLAUDE.md` de lá diz: "Nenhum workflow do projeto fica sem dona. Os pessoais
 | 23 | Qualquer JSON de workflow no repositório | Nenhum telefone, nenhum token |
 | 24 | Slot das 01:00 com uma campeã de 2 bilhetes vinda das pernas da noite anterior | **Não confirma.** O slot das 01:00 só confirma bilhete único; a de 2 bilhetes espera as 09:00 e 15:00 |
 | 25 | Aviso de cota em 80% | Vai só para quem tem `recebe_operacional`, não para quem tem só `recebe_resumo` |
-| 26 | W1 falha com o W4 inativo | O n8n dispara o W4 de todo modo e o aviso sai |
+| 26 | W1 falha com o W4 inativo | O n8n dispara o W4 de todo modo e o aviso sai. **Não é testável em laboratório**: sem execução manual, a prova é a primeira falha real. Entra na tabela final como "depende de operação real", e deve aparecer sozinho durante as 48h do passo 6 — a SerpApi vai falhar em algum momento, por tempo-limite ou por limite de taxa |
 
 ---
 
