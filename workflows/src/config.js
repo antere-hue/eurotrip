@@ -1,0 +1,62 @@
+// config.js — os números da especificação v9 num lugar só, espelho do que vai no node 00_config do n8n.
+// Por que existe: a lógica (veredito.js e irmãos) não embute nenhum limite (seção 4.3 e 8.5). Ela recebe este
+// objeto. Mudar um limite é mudar aqui e no 00_config, nunca a lógica, e não invalida o histórico.
+// Nada aqui é segredo nem dado pessoal: telefones vêm de voos.destinatarios e o token de voos.painel_tokens.
+
+const CONFIG_PADRAO = {
+  adultos: 2,
+  moeda: 'BRL',
+
+  // 6 e 6.1: veredito
+  teto_total: 10000,
+  dias_minimos_historico: 14,
+  fator_abaixo_media: 0.90,   // (b) preco <= media_7d x 0,90
+  fator_caro: 1.10,           // 🔴 preco >= media_7d x 1,10
+
+  // 4.1: sanidade
+  faixa_suspeito_pp: [0.45, 0.55],   // as duas pontas entram
+  janelas: {
+    rt:    { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 11 },
+    ida:   { de: '2027-10-01', ate: '2027-10-21' },
+    volta: { de: '2027-10-10', ate: '2027-11-01' },
+  },
+
+  // 4.3: qualidade
+  max_escalas_por_perna: 1,
+  duracao_max_perna_min: 1320,
+  espera_max_conexao_min: 480,
+
+  // 5.6: 2 bilhetes
+  min_economia_2_bilhetes: 300,
+
+  // 5.1: cota SerpApi
+  cota_limite_mes: 250,
+  cota_aviso: 200,
+  cota_trava: 225,
+  max_retries_por_busca: 1,
+
+  // 5.2 a 5.5: coleta
+  intervalo_aviasales_horas: 1,
+  horas_slots: { cal_rt_10: 0, adaptativo: 1, cal_ida: 2, cal_volta_a: 3, cal_volta_b: 4, detalhe_manha: 9, detalhe_tarde: 15 },
+  round_trip_days: { base: 10, par: 9, impar: 11 },
+  volta_a: { par: 'FCO', impar: 'NAP' },
+  volta_b: { par: 'BRI', impar: 'BDS' },
+  rotas: ['GRU⇄FCO', 'GRU→FCO / NAP→GRU', 'GRU→FCO / BRI→GRU', 'GRU→FCO / BDS→GRU'],
+  aviasales_chamadas: [
+    { origem: 'GRU', destino: 'FCO', ida_e_volta: true },
+    { origem: 'GRU', destino: 'FCO', ida_e_volta: false },
+    { origem: 'FCO', destino: 'GRU', ida_e_volta: false },
+    { origem: 'NAP', destino: 'GRU', ida_e_volta: false },
+    { origem: 'BRI', destino: 'GRU', ida_e_volta: false },
+    { origem: 'BDS', destino: 'GRU', ida_e_volta: false },
+  ],
+  aviasales_mes: '2027-10',
+  serpapi_fixos: { adults: 2, currency: 'BRL', hl: 'pt', gl: 'br' },
+
+  // 7.2 e 7.4: mensagens
+  top_n: 5,
+  hora_conferencia_coletor: 7,
+  fracao_minima_horas_coletor: 0.5,
+};
+
+if (typeof module !== 'undefined' && module.exports) module.exports = CONFIG_PADRAO;
