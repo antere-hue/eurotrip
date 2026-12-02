@@ -1,6 +1,6 @@
 # Etapa 1 — Especificação: passagens com histórico, resumos e painel
 
-Projeto Viagem Itália · Out/2027. **Versão 8, 02/12/2026.**
+Projeto Viagem Itália · Out/2027. **Versão 9, 02/12/2026.**
 
 Complementa o `projeto-italia/CONTEXTO.md`; onde divergir, **este documento vale para a Etapa 1**. Não existe versão mais nova do CONTEXTO: ele é de 29/11 e tudo decidido depois está aqui.
 
@@ -8,7 +8,9 @@ A v6 incorporou 14 achados da primeira rodada de construção. Três mudaram o d
 
 A v7 incorporou 5 achados da segunda rodada, dois deles de desenho: o `preco_suspeito_pp` como piso **suprimiria a tarifa ótima** que o sistema existe para achar, e o slot adaptativo das 01:00 **não tem pernas frescas** para confirmar 2 bilhetes.
 
-A v8 resolve o deploy sem chave da API do n8n (decisão 33 e seção 9.1), explicita as pontas da faixa do `preco_suspeito_pp` e marca o teste 26 como não testável em laboratório. **O `voos_schema.sql` não muda da v7 para a v8.**
+A v8 resolveu o deploy sem chave da API do n8n (decisão 33 e seção 9.1), explicitou as pontas da faixa do `preco_suspeito_pp` e marcou o teste 26 como não testável em laboratório.
+
+A v9 corrige uma contradição interna achada na preparação do passo 3: **a seção 6 não dizia como os rótulos do 🟡 se combinam, e o teste 16 esperava `a confirmar` numa oferta já confirmada.** Agora os rótulos acumulam em ordem fixa (6) e o teste 16 espera o rótulo certo (10.1). **O `voos_schema.sql` não muda desde a v7.**
 
 Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 e os 14 dias de histórico exigidos pelo veredito.
 
@@ -51,6 +53,7 @@ Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 
 | 31 | **O `preco_suspeito_pp` passa a ser uma faixa em torno da metade**, não um piso. Um piso de 60% suprimiria justamente a tarifa ótima que o sistema existe para achar (4.1) | 02/12 |
 | 32 | **O slot adaptativo das 01:00 confirma só bilhete único.** A confirmação de 2 bilhetes usa os slots das 09:00 e 15:00, depois de as pernas da noite rodarem (5.3) | 02/12 |
 | 33 | **O deploy vai pelo conector Cloudfy (`n8n_update_workflow`), com o clique do Rodrigo, não pelo `n8n_workflow_put.sh`.** Nenhuma chave da API do n8n entra na sessão nem no ambiente (9.1) | 02/12 |
+| 34 | **O 🟡 traz todos os rótulos que se aplicam, em ordem fixa** (6). `a confirmar` quer dizer uma coisa só: a oferta não passou por busca detalhada. O forte candidato é destaque, não falta, e substitui os rótulos de falta de histórico (6.1) | 02/12 |
 
 **Alvo:** 4 rotas — `GRU⇄FCO`, `GRU→FCO / NAP→GRU`, `GRU→FCO / BRI→GRU`, `GRU→FCO / BDS→GRU`. 11 datas de ida, de 2 em 2 dias: 01, 03, 05, 07, 09, 11, 13, 15, 17, 19 e 21/10/2027. Voltas de 10/10 a 01/11/2027 (9 a 11 noites). 2 adultos, BRL.
 
@@ -89,7 +92,11 @@ Nenhuma tela afirma cobertura diária. Tudo mostra **a idade do dado**. Médias 
 
 ## 3. Banco de dados
 
-`voos_schema.sql`: **4 tabelas, 15 índices e 7 views** no schema `voos`. A v7 do arquivo foi aplicada num Postgres 16.15 descartável em 02/12/2026 (sha256 `3b82a115…c78f79f`); a v6 foi aplicada e exercitada antes, por duas sessões independentes, com o mesmo resultado.
+`voos_schema.sql`: **4 tabelas, 15 índices e 7 views** no schema `voos`.
+
+**Aplicado em produção em 02/12/2026**, no banco `db` da raregoat (PostgreSQL 17.6): 4 tabelas, 7 views e 19 índices (15 nomeados e 4 chaves primárias), nada criado no `public`. O arquivo (sha256 `3b82a115…c78f79f`) foi antes aplicado e exercitado em Postgres 16.15 descartável por duas sessões independentes, com o mesmo resultado, e uma impressão md5 do schema resultante bate entre os dois servidores. O histórico do passo está no `PROGRESSO-ETAPA-1.md`.
+
+**A credencial `postgres_cloudfy` (id `ESsOJiJVbTZ5O5Ux`) e o conector Cloudfy chegam ao mesmo banco `db`**, confirmado pelos dois lados. O schema está onde os workflows vão ler.
 
 > **Erro corrigido da v5.** O `ofertas_dedupe_idx` usava `array_to_string`, que o Postgres classifica como STABLE e recusa em expressão de índice. A migração inteira falhava e nada era criado. Agora é `coalesce(cias, '{}'::text[])`, que é imutável e ainda distingue `{Iberia,TAP}` de `{"Iberia,TAP"}` — coisa que o `array_to_string` colidia.
 
@@ -127,6 +134,8 @@ Oito índices, incluindo `pernas` (parcial, `perna <> 'rt'`) e o único de dedup
 
 `v_min_diario`, `v_referencias` (`min_hist_anterior` e `media_7d`, **ambos excluindo hoje**), `v_historico_rota`, `v_tipico_rota`, `v_cota_mes`, `v_execucoes_dia`, e `v_horas_coletadas_24h` (base do alerta de coletor parado). **As quatro primeiras filtram `perna = 'rt'`.**
 
+A exclusão do dia de hoje acontece **na view, em SQL**. O `veredito.js` recebe `min_hist_anterior` e `media_7d` já prontos e não recalcula nada disso: é por isso que essa regra se prova no banco, não no runner (10.1).
+
 ### 3.5 `voos.destinatarios` — porque o repositório é público
 
 O `antere-hue/eurotrip` é **público**. As constantes `RODRIGO` e `TODOS` do monitor atual carregam dois telefones reais: commitar o JSON de um workflow com elas publica os dois números na internet aberta. O `antere-automacao` já trata isso como regra ("as cópias do repositório são sanitizadas, ex. `[telefone removido]`").
@@ -139,7 +148,9 @@ A solução não é marcador no repositório: é **tirar os números do código*
 | `recebe_alerta` | Alerta imediato de preço (7.3) | os dois |
 | `recebe_operacional` | Cota em 80% e na trava, coletor parado, erro do W4 e o aviso de "nenhuma tarifa" | só quem opera |
 
-Assim o node não tem dado pessoal nenhum, o JSON versionado é limpo por construção, não há montagem de payload na hora do deploy, e "aviso operacional só para o Rodrigo" passa a ser dado em vez de código. As linhas são inseridas à mão, fora da migração.
+Assim o node não tem dado pessoal nenhum, o JSON versionado é limpo por construção, não há montagem de payload na hora do deploy, e "aviso operacional só para o Rodrigo" passa a ser dado em vez de código. As linhas são inseridas fora da migração.
+
+**Inseridas em 02/12/2026** (passo 2): Rodrigo com as três marcas, Fabi sem `recebe_operacional`. Os números foram **copiados por SQL dentro do banco**, a partir das constantes do monitor atual, sem passar por prompt, conversa, texto de nó ou repositório. Guardados no formato que o monitor já envia à Evolution: 13 dígitos, sem sufixo.
 
 A marca `recebe_operacional` substitui o `recebe_aviso_vazio` da v6: misturar aviso de cota com aviso de "sem tarifas" num campo chamado "vazio" era nome errado para a mesma coisa — notificação de operação, que a outra pessoa não quer.
 
@@ -163,7 +174,7 @@ O `preco_suspeito_pp` é a rede contra o erro que o monitor atual comete: preço
 
 > **Por que faixa e não piso.** A v6 reprovava tudo abaixo de 60% do mínimo. Mas o preço por pessoa é exatamente **metade** do total para 2: a assinatura do erro está em 50%, não em 60%. Um piso de 60% reprovaria uma queda real de 40% — ou seja, suprimiria justamente a tarifa excepcional que este sistema existe para encontrar. Detectar a assinatura (faixa de 45% a 55%) acerta o erro sem calar o achado. Abaixo de 45% não há tarifa crível: vira `preco_implausivel`.
 >
-> Nenhuma das duas dispara antes de existir um mínimo válido na rota e na perna. Para as primeiras ofertas, a rede é a conferência cruzada do passo 6 contra o Aviasales ×2.
+> **Só essas duas** dependem de existir um mínimo válido na rota e na perna, e nenhuma delas dispara antes disso. As outras cinco valem sempre. Para as primeiras ofertas, a rede é a conferência cruzada do passo 6 contra o Aviasales ×2.
 
 ### 4.2 Normalização obrigatória
 
@@ -191,7 +202,7 @@ Em vez de exigir prova de inclusão, reprova-se prova de exclusão. Mantém a in
 | Duração máxima | **1320 min (22h) por perna** | O típico com 1 escala fica entre 15h e 20h |
 | Espera máxima na conexão | **480 min (8h)** | Acima marca `pernoite_conexao = true` e sai do ranking |
 
-Valores num node `00_config`, não em coluna, para que mudar o limite não invalide o histórico.
+Valores num node `00_config`, não em coluna, para que mudar o limite não invalide o histórico. **A lógica do veredito não embute nenhum desses números**: eles entram por configuração, porque o texto dela é copiado para dois Code nodes (8.5).
 
 ---
 
@@ -215,6 +226,8 @@ Contador em `v_cota_mes`, lido **antes** de planejar o slot. **Trava dura em 225
 
 Fixos: `adults: 2`, `currency: BRL`, `hl: pt`, `gl: br`. **Nunca `no_cache=true`**. Consumo: 7/dia = **217/mês** (87% de 250).
 
+"Par" e "ímpar" são o **dia do mês no fuso de São Paulo**.
+
 ### 5.3 Slot adaptativo
 
 O slot das 01:00 **vira busca detalhada** quando o calendário das 00:00 marcar preço abaixo do `min_hist_anterior` da rota, **ou, nos primeiros 14 dias, qualquer preço dentro do teto**. Continua 7 buscas/dia.
@@ -228,7 +241,7 @@ O slot das 01:00 **vira busca detalhada** quando o calendário das 00:00 marcar 
 | Incerteza | Como o desenho absorve |
 |---|---|
 | `price_insights` pode não vir em `type=3` | `nivel_google`, `tipico_min` e `tipico_max` ficam nulos. A condição (c) do 🟢 não dispara; (a) e (b) bastam. **O "forte candidato" depende dela** — nota em 6.1 |
-| `google_flights_calendar` type=2 pode truncar o intervalo de 23 dias | `06a` grava `intervalo_pedido` e `datas_recebidas`. Se truncar, `03_planejar_slot` passa a pedir em duas metades em noites alternadas. A aba `saude` mostra a cobertura |
+| `google_flights_calendar` type=2 pode truncar o intervalo de 23 dias | `06a` grava `intervalo_pedido` e `datas_recebidas`. Se truncar, `03_planejar_slot` passa a pedir em duas metades em noites alternadas: a primeira metade do intervalo nas noites de dia par, a segunda nas de dia ímpar. A aba `saude` mostra a cobertura |
 
 O passo 6 revela as duas com dado real.
 
@@ -294,7 +307,20 @@ Referências da rota + noites + bilhetes: `min_hist_anterior`, `media_7d` (ambos
 
 **🔴 se:** `preco_total > 10.000` **ou** `preco_total >= media_7d × 1,10`.
 
-**🟡 em todo o resto**, com o rótulo do que falta: `forte candidato (histórico insuficiente)`, `a confirmar`, `histórico insuficiente (X de 14 dias)`, `bagagem não confirmada`, `sem referência`.
+**🟡 em todo o resto**, com os rótulos do que falta. Pode faltar mais de uma coisa, e nesse caso **aparecem todos os que se aplicam**, nesta ordem fixa:
+
+| Ordem | Rótulo | Quando |
+|---|---|---|
+| 1 | `a confirmar` | `confirmada = false` |
+| 2 | `histórico insuficiente (X de 14 dias)` | `dias_de_historico < 14` na rota |
+| 3 | `sem referência` | não há `min_hist_anterior` nem `media_7d` para a combinação, **e** `dias_de_historico >= 14` |
+| 4 | `bagagem não confirmada` | `bagagem_despachada = 'nao_informada'` |
+
+**`a confirmar` quer dizer uma coisa só: a oferta não passou por busca detalhada.** Não é rótulo guarda-chuva. Numa oferta já confirmada ele nunca aparece — faltar a faixa típica do Google não é "a confirmar", é só não haver condição (c) para o 🟢.
+
+Os rótulos 2 e 3 são **mutuamente exclusivos** de propósito: antes dos 14 dias o que falta é histórico, e dizer as duas coisas é ruído. O `sem referência` serve ao caso em que a rota já tem 14 dias mas aquela combinação de noites e bilhetes é nova.
+
+O **forte candidato** (6.1) não entra nessa lista: ele é destaque, não falta. Quando se aplica, o rótulo dele **substitui** os de ordem 1 a 3 — já diz que o histórico é insuficiente e quantos dias há — e o `bagagem não confirmada` pode continuar aparecendo ao lado.
 
 🔴 é avaliado antes de 🟢 e antes do "forte candidato". O teto é barreira dura. Toda linha mostra a **idade do dado**.
 
@@ -302,7 +328,7 @@ Referências da rota + noites + bilhetes: `min_hist_anterior`, `media_7d` (ambos
 
 Enquanto `dias_de_historico < 14` na rota, **nenhuma oferta recebe 🟢**. Mas uma oferta que reúne tudo o que se pode saber sem histórico é destacada.
 
-**Sai 🟡 `forte candidato (histórico insuficiente)` quando TODAS valerem:**
+**Sai 🟡 `forte candidato` quando TODAS valerem:**
 
 1. `confirmada = true`
 2. `bagagem_despachada <> 'nao_incluida'`
@@ -310,6 +336,8 @@ Enquanto `dias_de_historico < 14` na rota, **nenhuma oferta recebe 🟢**. Mas u
 4. `nivel_google = 'low'`
 5. `valido = true`, `perna = 'rt'` e passa nos demais filtros de qualidade
 6. Se `bilhetes = 2`, com a comparação contra bilhete único na mensagem
+
+O texto do rótulo é **`forte candidato (histórico insuficiente: X de 14 dias)`**, a grafia da seção 7.2, usada também na mensagem (em maiúsculas e com ⭐ no bloco do topo). As grafias mais curtas que apareceram nas v5 a v8 ficam sem efeito.
 
 Ela **vai ao topo da mensagem** com preço total e por pessoa, companhia, escalas, duração e link; **dispara o alerta imediato** respeitando 1 por rota por dia; e **continua 🟡**. Passados os 14 dias o rótulo deixa de ser emitido e vale a regra normal.
 
@@ -424,6 +452,8 @@ A instância já tem a credencial `UptimeRobot`. Um monitor apontando para a aba
 
 Instância `raregoat-n8n.cloudfy.live`, projeto pessoal do n8n, **tag `VIAGEM`**.
 
+Os dois ZZ temporários dos passos 1 e 2 — `ZZ_Voos_Schema_Aplica` (`23IZTablC2LmmsgR`) e `ZZ_Voos_Destinatarios` (`lU4Rz2MqoDjmTsvF`) — estão arquivados e não fazem parte da Etapa 1 em operação.
+
 ### 8.2 Credenciais — as 4 bastam
 
 | Para | Tipo | id | Nome |
@@ -447,7 +477,7 @@ Nenhuma credencial de Google Sheets é necessária. Nenhuma é criada, alterada 
 | `Buscar Aviasales (Travelpayouts)` | Migrado como está para `05b_buscar_aviasales` |
 | `Normalizar Aviasales` | Reescrito como `06b_normalizar_aviasales` |
 | `Juntar Fontes` | Migrado como `07_juntar` |
-| `Ranking e Mensagem` | Dividido: ranking e veredito em `05_ranking_veredito` (W2). **As constantes `RODRIGO` e `TODOS` não migram: viram linhas de `voos.destinatarios`** |
+| `Ranking e Mensagem` | Dividido: ranking e veredito em `05_ranking_veredito` (W2). **As constantes `RODRIGO` e `TODOS` não migram: viraram linhas de `voos.destinatarios`** (passo 2) |
 | `Enviar WhatsApp (Evolution API)` | Migrado para `07_enviar_whatsapp` (W2), reusado no W1 e no W4 |
 
 O monitor atual **não é editado** até o passo 8.
@@ -463,6 +493,8 @@ O monitor atual **não é editado** até o passo 8.
 O alerta imediato do W1 precisa do veredito, dos filtros de qualidade e da regra do forte candidato, que vivem no W2. Code nodes do n8n não importam arquivo local, então a duplicação é inevitável — o que não é inevitável é ela divergir.
 
 `workflows/src/veredito.js` é a fonte única. O conteúdo é copiado para `12_ha_alerta_imediato` (W1) e `05_ranking_veredito` (W2), e um teste do runner **compara o sha256 das duas cópias contra o do arquivo** e falha se divergirem. É o mesmo mecanismo que o `antere-automacao` usa (`sha_dist.js`).
+
+Por isso o arquivo não usa `require` nem `import`, não depende de API só de Node e **não embute limite numérico nenhum** (4.3): tudo entra por configuração, vinda do `00_config`. A lógica que aqueles dois nodes não usam fica em módulos irmãos em `workflows/src/`, não dentro dele.
 
 ### 8.6 Configuração obrigatória dos quatro
 
@@ -500,22 +532,27 @@ O `CLAUDE.md` de lá diz: "Nenhum workflow do projeto fica sem dona. Os pessoais
 | Quando | **Ao fim de cada etapa**, não no fim de tudo (11) |
 | `N8N_KEY` | **Não é usada.** O `.n8n_key` continua fora do `.gitignore` do eurotrip (que só ignora `.claude/settings.local.json`): acrescente de todo modo, como seguro contra um `git add -A` futuro |
 | JSON | `workflows/Voos_Italia_*.json` |
-| Lógica testável | `workflows/src/`, `workflows/fixtures/`, runner `node workflows/src/test.js` |
-| Este documento | `projeto-italia/ESPECIFICACAO-ETAPA-1.md` |
+| Lógica testável | `workflows/src/`, `workflows/fixtures/`, runner `node workflows/src/test.js`, sem dependência externa |
+| Este documento | `projeto-italia/ESPECIFICACAO-ETAPA-1.md`. **A cópia do branch tem de ser a mesma do Projeto do claude.ai**: as sessões de Code leem a do branch |
 | Dados pessoais e segredos | Telefones em `voos.destinatarios`, token em `voos.painel_tokens`, chaves nas credenciais do n8n. **Nunca** em código, arquivo, prompt, log, commit ou `staticData` |
 
 ### 9.1 O deploy não usa a chave da API do n8n
 
 O `n8n_workflow_put.sh` precisa da `N8N_KEY`, e a sessão de construção roda na nuvem: não há como o Rodrigo exportar a chave no shell dela. As duas saídas óbvias são ruins. Injetar a chave no ambiente por proxy a torna válida para toda sessão daquele ambiente, e a chave da API do n8n dá **controle total da instância raregoat** — inclusive dos workflows de produção da Antere, que o `antere-automacao` protege com disciplina de dona, simulação e sha256. E o Rodrigo rodar os 4 deploys à mão funciona, mas é fricção sem necessidade.
 
-**A saída é que já existe um caminho autenticado que não envolve chave nenhuma:** o conector Cloudfy, cujo token já tem escopo `n8n:write`. O `n8n_update_workflow` grava o workflow a partir de nodes e conexões, e o clique de aprovação do Rodrigo é o portão. Foi assim que os 4 workflows vazios nasceram.
+**A saída é que já existe um caminho autenticado que não envolve chave nenhuma:** o conector Cloudfy, cujo token já tem escopo `n8n:write`. O `n8n_update_workflow` grava o workflow a partir de nodes e conexões, e o clique de aprovação do Rodrigo é o portão. Foi assim que os 4 workflows vazios nasceram, e assim que os ZZ dos passos 1 e 2 foram gravados.
 
-Regras de uso, herdadas do que o `antere-automacao` aprendeu na prática:
+Regras de uso, herdadas do que o `antere-automacao` aprendeu na prática e confirmadas nos passos 1 e 2:
 
 - **Ler antes de gravar.** `n8n_get_workflow`, montar o payload completo, gravar. O update substitui o workflow.
+- **Mandar o campo inteiro.** Um update que mexe nas settings manda `settings` completo; um que mexe nos nodes manda `nodes` e `connections`. Mandar settings pela metade apaga as chaves que ficaram de fora.
 - **Conferir a credencial pela definição depois de gravar.** O n8n preenche sozinho com a primeira credencial do mesmo tipo quando a associação não vem no payload — em 26/09 isso pôs um token do Chatwoot num node que chamava outro serviço. Leia os nomes de credencial por node na definição gravada e compare com a tabela de 8.2.
 - **Conferir posições depois de gravar.** Se a gravação mexer nas posições, a ordem de execução dos ramos irmãos muda (8.6). Releia e compare com o payload.
 - **Se a credencial não colar** nos nodes HTTP por esse caminho, aí sim cai no plano B: a sessão commita o JSON e o Rodrigo roda o `n8n_workflow_put.sh` na máquina dele. Nunca a chave no ambiente.
+
+### 9.2 O token do conector não escreve no banco
+
+O token do conector Cloudfy tem `postgres:read`, `n8n:read` e `n8n:write`. **Não tem `postgres:write`.** Toda escrita no banco passa por um nó Postgres de um workflow do n8n, ou pelo psql do Rodrigo. Foi assim nos passos 1 e 2, e vale para o `insert` do token no passo 9.
 
 ---
 
@@ -538,6 +575,10 @@ Regras de uso, herdadas do que o `antere-automacao` aprendeu na prática:
 
 ### 10.1 Testes de aceitação
 
+São **29 itens**: 26 números, com o 5 desdobrado em 5a, 5b e 5c.
+
+**Os testes conferem que o rótulo esperado está entre os emitidos, não que seja o único.** Desde a v9 o 🟡 pode trazer mais de um rótulo (6), então a asserção é de conteúdo, não de igualdade.
+
 | # | Teste | Esperado |
 |---|---|---|
 | 1 | Dia 1, histórico vazio | Nenhum 🟢. `histórico insuficiente (1 de 14 dias)` |
@@ -556,39 +597,43 @@ Regras de uso, herdadas do que o `antere-automacao` aprendeu na prática:
 | 11 | 2 bilhetes campeão, economia de R$ 600 | Duas buscas detalhadas confirmam as pernas; só então pode 🟢, com a comparação na mensagem |
 | 12 | Calendário devolve menos datas que o intervalo pedido | `datas_recebidas < intervalo`; passa a duas metades; cobertura cai na aba `saude` |
 | 13 | Dois resumos seguidos sem mudança | O segundo é uma linha curta |
-| 14 | Dia 5. Confirmada, bagagem não excluída, R$ 9.400, `nivel_google = 'low'` | 🟡 `forte candidato (5 de 14 dias)`, no topo com cia, escalas, duração e link; 1 alerta; nunca 🟢 |
+| 14 | Dia 5. Confirmada, bagagem não excluída, R$ 9.400, `nivel_google = 'low'` | 🟡 `forte candidato (histórico insuficiente: 5 de 14 dias)`, no topo com cia, escalas, duração e link; 1 alerta; nunca 🟢 |
 | 15 | Dia 5. Dois fortes candidatos na mesma rota em horas diferentes | Os dois na mensagem; **1 alerta só** |
-| 16 | Dia 5. Confirmada, R$ 9.400, sem `nivel_google` | 🟡 `a confirmar`. Não é forte candidato, não alerta |
+| 16 | Dia 5. Confirmada, R$ 9.400, **sem** `nivel_google` | 🟡 `histórico insuficiente (5 de 14 dias)`. **Não é forte candidato e não alerta**, porque falta a condição 4 de 6.1. **Nunca `a confirmar`**: a oferta está confirmada |
 | 17 | Dia 15, a oferta do teste 14 | Sai 🟢; `forte candidato` não é mais emitido |
 | 18 | Oferta com `extensions` dizendo bagagem paga | `bagagem_despachada = 'nao_incluida'`; fora do ranking |
 | 19 | Oferta sem texto de bagagem | `nao_informada`; entra no ranking com `bagagem não confirmada` |
-| 20 | Perna de só ida a R$ 4.200 gravada | Não altera `v_min_diario`, `v_referencias` nem `v_historico_rota` |
-| 21 | Rotação do token | O antigo passa a ser negado; o índice único impede dois vigentes |
-| 22 | `veredito.js` alterado sem recopiar nos dois nodes | O runner falha na comparação de sha256 |
-| 23 | Qualquer JSON de workflow no repositório | Nenhum telefone, nenhum token |
+| 20 | Perna de só ida a R$ 4.200 gravada | Não altera `v_min_diario`, `v_referencias` nem `v_historico_rota`. **Prova no banco** |
+| 21 | Rotação do token | O antigo passa a ser negado; o índice único impede dois vigentes. **Prova no banco** |
+| 22 | `veredito.js` alterado sem recopiar nos dois nodes | O runner falha na comparação de sha256. **Parcial até o passo 7**: enquanto os nodes não existem, o runner confere o arquivo contra um manifesto versionado |
+| 23 | Qualquer JSON de workflow no repositório | Nenhum telefone, nenhum token. Varredura real de `workflows/*.json` |
 | 24 | Slot das 01:00 com uma campeã de 2 bilhetes vinda das pernas da noite anterior | **Não confirma.** O slot das 01:00 só confirma bilhete único; a de 2 bilhetes espera as 09:00 e 15:00 |
 | 25 | Aviso de cota em 80% | Vai só para quem tem `recebe_operacional`, não para quem tem só `recebe_resumo` |
 | 26 | W1 falha com o W4 inativo | O n8n dispara o W4 de todo modo e o aviso sai. **Não é testável em laboratório**: sem execução manual, a prova é a primeira falha real. Entra na tabela final como "depende de operação real", e deve aparecer sozinho durante as 48h do passo 6 — a SerpApi vai falhar em algum momento, por tempo-limite ou por limite de taxa |
+
+**Onde cada teste se prova.** 24 deles são lógica pura e rodam no runner: 1 a 5c, 6 a 19, 24 e 25. O 20 e o 21 dependem do banco e foram exercitados no Postgres descartável do passo 1 — reimplementá-los em JS testaria o dublê, não o banco. O 22 é parcial até o passo 7. O 23 é varredura de repositório. O 26 depende de operação real.
+
+Três casos de borda valem teste próprio, além da lista: o 🔴 vencendo o 🟢 quando as duas condições batem ao mesmo tempo; **nenhuma das duas regras de faixa de 4.1 disparando antes de existir um mínimo válido** na rota e na perna (as outras cinco de 4.1 valem sempre); e a exclusão do dia de hoje em `min_hist_anterior` e `media_7d`, que se prova **no banco** (3.4), não no runner.
 
 ---
 
 ## 11. Ordem de implementação
 
-Deploy e commit ao fim de cada etapa; a configuração de 8.6 entra em cada workflow quando ele é construído.
+Deploy e commit ao fim de cada etapa; a configuração de 8.6 entra em cada workflow quando ele é construído. O estado de cada passo fica no `PROGRESSO-ETAPA-1.md`.
 
-| # | Passo | Depende de |
-|---|---|---|
-| 1 | Aplicar `voos_schema.sql`: 4 tabelas, 15 índices, 7 views | — |
-| 2 | Inserir as linhas de `voos.destinatarios` (o Rodrigo) | 1 |
-| 3 | `workflows/src/` com `veredito.js`, fixtures sintéticas e runner passando | — |
-| 4 | Construir o **W4** (é o menor e os outros dependem dele como workflow de erro); deploy e commit | 1, 2 |
-| 5 | Construir o **W1** inativo; deploy e commit | 3, 4 |
-| 6 | Ativar o W1, coletar **48h** sem mensagem. Colher respostas reais, trocar as fixtures. Conferir: 7 buscas/dia, 144 Aviasales/dia, pernas gravadas e fora das views, 2 bilhetes, `regra_normalizacao`, inválidas por motivo, `datas_recebidas`, **se `price_insights` vem em `type=3`**, **se o `price` com `adults=2` é total**, e **quais textos de bagagem aparecem nos `extensions`** | 5 |
-| 7 | Construir o **W2** inativo; testar veredito e forte candidato com as ofertas do banco. Desligar o `saveDataSuccessExecution` do W1. Deploy e commit | 6 |
-| 8 | Ativar o W2 e desativar o monitor antigo no mesmo dia | 7 |
-| 9 | Inserir o token e construir o **W3**; deploy e commit | 1, 8 |
-| 10 | Apresentar a verificação externa (UptimeRobot) e, com OK, configurar | 9 |
-| 11 | Esperar **14 dias** de histórico: liberar `quando-comprar`, `fontes` e a possibilidade de 🟢 | 9 |
+| # | Passo | Depende de | Situação |
+|---|---|---|---|
+| 1 | Aplicar `voos_schema.sql`: 4 tabelas, 15 índices, 7 views | — | **Concluído 02/12/2026** |
+| 2 | Inserir as linhas de `voos.destinatarios` | 1 | **Concluído 02/12/2026** |
+| 3 | `workflows/src/` com `veredito.js`, fixtures sintéticas e runner passando | — | Em andamento |
+| 4 | Construir o **W4** (é o menor e os outros dependem dele como workflow de erro); deploy e commit | 1, 2 | Liberado |
+| 5 | Construir o **W1** inativo; deploy e commit | 3, 4 | |
+| 6 | Ativar o W1, coletar **48h** sem mensagem. Colher respostas reais, trocar as fixtures. Conferir: 7 buscas/dia, 144 Aviasales/dia, pernas gravadas e fora das views, 2 bilhetes, `regra_normalizacao`, inválidas por motivo, `datas_recebidas`, **se `price_insights` vem em `type=3`**, **se o `price` com `adults=2` é total**, e **quais textos de bagagem aparecem nos `extensions`** | 5 | |
+| 7 | Construir o **W2** inativo; testar veredito e forte candidato com as ofertas do banco. Desligar o `saveDataSuccessExecution` do W1. Deploy e commit | 6 | |
+| 8 | Ativar o W2 e desativar o monitor antigo no mesmo dia | 7 | |
+| 9 | Inserir o token e construir o **W3**; deploy e commit | 1, 8 | |
+| 10 | Apresentar a verificação externa (UptimeRobot) e, com OK, configurar | 9 | |
+| 11 | Esperar **14 dias** de histórico: liberar `quando-comprar`, `fontes` e a possibilidade de 🟢 | 9 | |
 
 Restrições em todos os passos: não executar workflow manualmente; snapshot antes de alterar workflow ativo; teste local com dados simulados; nenhuma credencial criada, alterada ou lida; nenhum segredo nem telefone em arquivo, mensagem ou repositório.
 
