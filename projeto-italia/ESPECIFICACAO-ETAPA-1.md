@@ -1,6 +1,6 @@
 # Etapa 1 — Especificação: passagens com histórico, resumos e painel
 
-Projeto Viagem Itália · Out/2027. **Versão 9, 02/12/2026.**
+Projeto Viagem Itália · Out/2027. **Versão 10, 02/12/2026.**
 
 Complementa o `projeto-italia/CONTEXTO.md`; onde divergir, **este documento vale para a Etapa 1**. Não existe versão mais nova do CONTEXTO: ele é de 29/11 e tudo decidido depois está aqui.
 
@@ -10,7 +10,9 @@ A v7 incorporou 5 achados da segunda rodada, dois deles de desenho: o `preco_sus
 
 A v8 resolveu o deploy sem chave da API do n8n (decisão 33 e seção 9.1), explicitou as pontas da faixa do `preco_suspeito_pp` e marcou o teste 26 como não testável em laboratório.
 
-A v9 corrige uma contradição interna achada na preparação do passo 3: **a seção 6 não dizia como os rótulos do 🟡 se combinam, e o teste 16 esperava `a confirmar` numa oferta já confirmada.** Agora os rótulos acumulam em ordem fixa (6) e o teste 16 espera o rótulo certo (10.1). **O `voos_schema.sql` não muda desde a v7.**
+A v9 corrige uma contradição interna achada na preparação do passo 3: **a seção 6 não dizia como os rótulos do 🟡 se combinam, e o teste 16 esperava `a confirmar` numa oferta já confirmada.** Agora os rótulos acumulam em ordem fixa (6) e o teste 16 espera o rótulo certo (10.1).
+
+A v10 incorpora o fim do passo 3. A forma da resposta do `google_flights_calendar`, que a lógica tinha presumido, foi conferida na documentação oficial e **estava errada** (5.8). Os calendários passam a pedir `stops=2` (5.2). A comparação de 2 bilhetes ganha um fallback, sem o qual ela não funcionaria em 3 das 4 rotas (5.6). E as decisões de implementação do passo 3 ficam registradas. **O `voos_schema.sql` não muda desde a v7.**
 
 Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 e os 14 dias de histórico exigidos pelo veredito.
 
@@ -54,6 +56,10 @@ Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 
 | 32 | **O slot adaptativo das 01:00 confirma só bilhete único.** A confirmação de 2 bilhetes usa os slots das 09:00 e 15:00, depois de as pernas da noite rodarem (5.3) | 02/12 |
 | 33 | **O deploy vai pelo conector Cloudfy (`n8n_update_workflow`), com o clique do Rodrigo, não pelo `n8n_workflow_put.sh`.** Nenhuma chave da API do n8n entra na sessão nem no ambiente (9.1) | 02/12 |
 | 34 | **O 🟡 traz todos os rótulos que se aplicam, em ordem fixa** (6). `a confirmar` quer dizer uma coisa só: a oferta não passou por busca detalhada. O forte candidato é destaque, não falta, e substitui os rótulos de falta de histórico (6.1) | 02/12 |
+| 35 | **Formato do `google_flights_calendar` conferido na documentação oficial** em 02/12/2026: array `prices`, com `outbound_date`, `return_date`, `price` e `low_price` (5.8) | 02/12 |
+| 36 | **Toda busca SerpApi leva `stops=2`** (no máximo 1 escala), para o calendário medir o mesmo que o filtro de qualidade de 4.3 (5.2) | 02/12 |
+| 37 | **Comparação de 2 bilhetes com fallback**: mesma rota, data e noites; se não houver, `GRU⇄FCO` com a mesma data e noites, dizendo a rota na mensagem; se nenhum, não confirma (5.6) | 02/12 |
+| 38 | **A negação do painel é idêntica em todos os casos.** O motivo (`sem_token_cadastrado`, errado, vencido) fica só na saída interna, nunca na resposta (7.5) | 02/12 |
 
 **Alvo:** 4 rotas — `GRU⇄FCO`, `GRU→FCO / NAP→GRU`, `GRU→FCO / BRI→GRU`, `GRU→FCO / BDS→GRU`. 11 datas de ida, de 2 em 2 dias: 01, 03, 05, 07, 09, 11, 13, 15, 17, 19 e 21/10/2027. Voltas de 10/10 a 01/11/2027 (9 a 11 noites). 2 adultos, BRL.
 
@@ -194,6 +200,8 @@ A regra da v5 exigia `bagagem_despachada = 'incluida'` para 🟢. Com esses dado
 | `incluida` | O texto diz que está incluída | Passa |
 | `nao_informada` | Nenhum texto sobre bagagem | **Passa**, com o rótulo `bagagem não confirmada` na mensagem |
 
+Se o mesmo texto disser que a bagagem está incluída **e** que é paga, vale `nao_incluida`. **Provisório:** frases como "1ª bagagem grátis, 2ª paga" cairiam aí e reprovariam tarifa boa. O passo 6 colhe os textos reais e revê esta regra.
+
 Em vez de exigir prova de inclusão, reprova-se prova de exclusão. Mantém a intenção — não recomendar tarifa que vai custar mais R$ 400 em bagagem — sem travar o veredito. O rótulo avisa que a conferência fica para a hora da compra.
 
 | Outros filtros | Padrão | Observação |
@@ -224,7 +232,9 @@ Contador em `v_cota_mes`, lido **antes** de planejar o slot. **Trava dura em 225
 | 09:00 | manhã | `google_flights` detalhado na melhor combinação da madrugada |
 | 15:00 | tarde | `google_flights` detalhado no próximo alvo da fila |
 
-Fixos: `adults: 2`, `currency: BRL`, `hl: pt`, `gl: br`. **Nunca `no_cache=true`**. Consumo: 7/dia = **217/mês** (87% de 250).
+Fixos: `adults: 2`, `currency: BRL`, `hl: pt`, `gl: br`, **`stops: 2`**. **Nunca `no_cache=true`**. Consumo: 7/dia = **217/mês** (87% de 250).
+
+**`stops: 2` quer dizer no máximo 1 escala** (0 = qualquer, 1 = só direto, 2 = até 1 escala, 3 = até 2). Sem ele, o calendário devolve o preço mais barato do dia mesmo quando esse preço tem 2 escalas; o slot adaptativo gastaria uma busca detalhada perseguindo uma tarifa que o filtro de 4.3 reprovaria em seguida. Com ele, calendário e filtro medem a mesma coisa, sem custo a mais. O passo 6 confere que o filtro é respeitado nos três tipos de busca.
 
 "Par" e "ímpar" são o **dia do mês no fuso de São Paulo**.
 
@@ -267,6 +277,16 @@ para cada data_ida D em 01..21/10/2027:
 
 Sempre marcadas **"bilhetes separados"**, com o aviso de que perdem bagagem, proteção de conexão e remarcação conjuntas, e somam preços de datas diferentes vindas de cache. Sempre comparadas com o melhor bilhete único do mesmo período, mostrando a diferença.
 
+**Qual é o "melhor bilhete único do mesmo período"**, nesta ordem:
+
+1. **Mesma rota, mesma data de ida, mesmo número de noites.**
+2. Se não houver, **`GRU⇄FCO` com a mesma data de ida e o mesmo número de noites.** A mensagem diz a rota da comparação.
+3. Se nenhum dos dois existir, **não há comparação**: a oferta não vai à confirmação e sai com o rótulo `sem bilhete único para comparar`.
+
+O passo 2 é necessário, não opcional. Bilhete único nas rotas open-jaw (`NAP`, `BRI`, `BDS` na volta) só aparece em busca detalhada `type=3`, que acontece 2 a 3 vezes por dia. Sem o fallback, quase nunca haveria comparação nessas três rotas, e a regra dos R$ 300 travaria todas as ofertas de 2 bilhetes nelas. O `GRU⇄FCO` tem calendário todo dia (5.2), então a comparação quase sempre existe.
+
+Gravação: `regra_normalizacao = 'soma_2_bilhetes'`. `escalas` e `duracao_min` guardam **o maior valor entre as duas pernas**, porque o filtro de 4.3 é por perna.
+
 **Confirmação custa 2 buscas**, porque são duas reservas: uma `google_flights` type=2 para a ida e outra para a volta. Com 2 a 3 detalhes por dia, isso consome o orçamento quase todo. Então só vale a pena perseguir quando o ganho paga o incômodo:
 
 > Uma oferta de 2 bilhetes só é levada à confirmação quando é a campeã do dia **e** economiza ao menos **R$ 300** (`MIN_ECONOMIA_2_BILHETES`, no `00_config`) contra o melhor bilhete único do mesmo período. Fora disso, nenhuma cota é gasta confirmando 2 bilhetes, e ela segue 🟡 `a confirmar` no ranking.
@@ -289,6 +309,30 @@ Sem as duas pernas confirmadas, uma oferta de 2 bilhetes nunca chega a 🟢 nem 
 | Campeã da rota | **confirmada** | **~1 dia** |
 | Top 10 | **confirmada** | **5 a 6 dias** |
 | Varredura mês inteiro | preço, Aviasales | **1 hora** |
+
+### 5.8 Formato das respostas da SerpApi
+
+**`google_flights_calendar`**, conferido na documentação oficial em 02/12/2026 (`serpapi.com/google-flights-calendar-api`):
+
+```json
+{ "prices": [
+    { "outbound_date": "2027-10-01", "return_date": "2027-10-11", "price": 9400, "low_price": true }
+] }
+```
+
+| Campo | Tipo | Observação |
+|---|---|---|
+| `prices` | array | Um item por data do intervalo pedido |
+| `outbound_date` | texto `AAAA-MM-DD` | |
+| `return_date` | texto `AAAA-MM-DD` | **Só em ida e volta** (`type=1`). Ausente em `type=2` |
+| `price` | inteiro | Na moeda pedida (`currency=BRL`) |
+| `low_price` | booleano | Verdadeiro quando o preço está a até 5% do mínimo do intervalo. É o único indicador de preço baixo |
+
+Parâmetros do calendário: `date_range_start` e `date_range_end` definem o intervalo de datas de ida; `round_trip_days` é a duração e **só vale com `type=1`**. Não existe `outbound_date` como parâmetro deste engine.
+
+> **Erro corrigido no fim do passo 3.** Sem acesso à rede, a lógica e as fixtures do passo 3 presumiram `calendar: [{departure, return, price, low_price}]`. Com essa forma, o `06a` não acharia nenhum preço numa resposta real e o W1 coletaria vazio **sem acusar erro**. A forma correta é a da tabela acima.
+
+O formato do `google_flights` detalhado (`best_flights`, `other_flights`, `price_insights`, `extensions`) segue a seção 4.3 e o que o passo 6 colher.
 
 ---
 
@@ -385,6 +429,8 @@ O `Painel_Operacional_GET.json` versionado tem o `08_monta_html` com 9.840 carac
 📊 <link do painel>  ⚠️ não compartilhe
 ```
 
+A comparação de 2 bilhetes sai como `vs 1 bilhete R$ <x> (economia R$ <y>)`, ou `vs 1 bilhete GRU⇄FCO R$ <x> (economia R$ <y>)` quando veio do fallback de 5.6. A linha do veredito é a cor seguida dos rótulos da melhor oferta. Com dois fortes candidatos, saem dois blocos ⭐.
+
 Destinatários vêm de `voos.destinatarios` (`recebe_resumo`). Até 5 opções deduplicadas; link só em oferta confirmada; `bilhetes separados` sempre explícito e sempre com a comparação; idade do dado em toda linha; faixa típica desaparece quando o campo não veio. O forte candidato aparece no bloco do topo **e** na sua posição no Top 5, sem contar duas vezes.
 
 **O link do painel carrega o token**, então o W2 também lê `voos.painel_tokens`. Enquanto não houver token vigente, a linha 📊 simplesmente não sai. O token fica no histórico do WhatsApp: é o custo aceito, e é para isso que ele tem validade e rotação.
@@ -420,12 +466,14 @@ O `staticData` guarda **só dois** contadores de supressão: o limite de alerta 
 | `02_ler_token` | postgres | `select segredo, valido_ate from voos.painel_tokens where servico='voos_italia_painel' and revogado_em is null` |
 | `02b_compara_token` | code | Compara com `query.token` e confere `valido_ate`; **mascara o token em qualquer saída** |
 | `02c_valida_token` | if | `token_valido` |
-| `02d_nega_acesso` | respondToWebhook | Nega, sem pista do token |
+| `02d_nega_acesso` | respondToWebhook | Nega, sem pista do token. **A resposta é a mesma** sem token, com token errado, vencido ou sem token cadastrado: o motivo fica só na saída interna |
 | `03_qual_aba` | switch | `resumo` (padrão), `grafico`, `quando-comprar`, `fontes`, `saude` |
 | `04a..04e_ler_<aba>` | postgres | Uma consulta agregada por aba |
 | `04f_leitura_falhou` / `04g_nova_tentativa` / `04h_desistir` / `04i_esperar_1s` | if / code / if / wait | Retentativa. **Renumerados**: na v5 o `04e` colidia com `04e_ler_saude` |
 | `05_montar_html` | code | Página e SVG inline |
 | `06_responde_webhook` | respondToWebhook | |
+
+Em toda saída, o token aparece como `[token mascarado]`.
 
 Parâmetro **`?token=`**. Paleta: `#3A34D6`, `#12786B`, `#D9822B`, `#DC2626`, `#F7F5F1`, `#1B1E27`.
 
@@ -611,6 +659,8 @@ São **29 itens**: 26 números, com o 5 desdobrado em 5a, 5b e 5c.
 | 25 | Aviso de cota em 80% | Vai só para quem tem `recebe_operacional`, não para quem tem só `recebe_resumo` |
 | 26 | W1 falha com o W4 inativo | O n8n dispara o W4 de todo modo e o aviso sai. **Não é testável em laboratório**: sem execução manual, a prova é a primeira falha real. Entra na tabela final como "depende de operação real", e deve aparecer sozinho durante as 48h do passo 6 — a SerpApi vai falhar em algum momento, por tempo-limite ou por limite de taxa |
 
+As fixtures do calendário seguem o formato de 5.8. Um teste que passa com o formato errado não prova nada: o runner tem de ter ao menos um caso que **falha** quando a resposta vem com `calendar` no lugar de `prices`.
+
 **Onde cada teste se prova.** 24 deles são lógica pura e rodam no runner: 1 a 5c, 6 a 19, 24 e 25. O 20 e o 21 dependem do banco e foram exercitados no Postgres descartável do passo 1 — reimplementá-los em JS testaria o dublê, não o banco. O 22 é parcial até o passo 7. O 23 é varredura de repositório. O 26 depende de operação real.
 
 Três casos de borda valem teste próprio, além da lista: o 🔴 vencendo o 🟢 quando as duas condições batem ao mesmo tempo; **nenhuma das duas regras de faixa de 4.1 disparando antes de existir um mínimo válido** na rota e na perna (as outras cinco de 4.1 valem sempre); e a exclusão do dia de hoje em `min_hist_anterior` e `media_7d`, que se prova **no banco** (3.4), não no runner.
@@ -625,8 +675,8 @@ Deploy e commit ao fim de cada etapa; a configuração de 8.6 entra em cada work
 |---|---|---|---|
 | 1 | Aplicar `voos_schema.sql`: 4 tabelas, 15 índices, 7 views | — | **Concluído 02/12/2026** |
 | 2 | Inserir as linhas de `voos.destinatarios` | 1 | **Concluído 02/12/2026** |
-| 3 | `workflows/src/` com `veredito.js`, fixtures sintéticas e runner passando | — | Em andamento |
-| 4 | Construir o **W4** (é o menor e os outros dependem dele como workflow de erro); deploy e commit | 1, 2 | Liberado |
+| 3 | `workflows/src/` com `veredito.js`, fixtures sintéticas e runner passando | — | **Concluído 02/12/2026**, com as correções da v10 pendentes |
+| 4 | Construir o **W4** (é o menor e os outros dependem dele como workflow de erro); deploy e commit | 1, 2 | Em andamento |
 | 5 | Construir o **W1** inativo; deploy e commit | 3, 4 | |
 | 6 | Ativar o W1, coletar **48h** sem mensagem. Colher respostas reais, trocar as fixtures. Conferir: 7 buscas/dia, 144 Aviasales/dia, pernas gravadas e fora das views, 2 bilhetes, `regra_normalizacao`, inválidas por motivo, `datas_recebidas`, **se `price_insights` vem em `type=3`**, **se o `price` com `adults=2` é total**, e **quais textos de bagagem aparecem nos `extensions`** | 5 | |
 | 7 | Construir o **W2** inativo; testar veredito e forte candidato com as ofertas do banco. Desligar o `saveDataSuccessExecution` do W1. Deploy e commit | 6 | |
