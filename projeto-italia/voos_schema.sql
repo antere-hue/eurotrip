@@ -1,7 +1,11 @@
 -- Etapa 1 · Viagem Itália Out/2027 — schema de coleta de passagens
--- ESPECIFICACAO-ETAPA-1.md versão 6 (02/12/2026), seção 3. Passo 1 da ordem.
+-- ESPECIFICACAO-ETAPA-1.md versão 7 (02/12/2026), seção 3. Passo 1 da ordem.
 --
--- v6 corrige e acrescenta, em relação à v5:
+-- v7: destinatarios.recebe_aviso_vazio virou recebe_operacional (cota, coletor
+--     parado, erro e "sem tarifas" são a mesma classe de aviso, de um destinatário só).
+--     Nenhuma outra mudança estrutural em relação à v6.
+--
+-- v6 corrigiu e acrescentou, em relação à v5:
 --   * ofertas_dedupe_idx usava array_to_string, que é STABLE e o Postgres recusa em
 --     índice ("functions in index expression must be marked IMMUTABLE"): a migração
 --     inteira falhava e nada era criado. Agora usa coalesce(cias,'{}'::text[]),
@@ -138,13 +142,16 @@ create unique index painel_tokens_vigente_idx on voos.painel_tokens (servico) wh
 -- ===========================================================================
 -- voos.destinatarios — telefones fora do código dos nós (o eurotrip é público)
 -- ===========================================================================
+-- recebe_resumo      : os 3 resumos diarios
+-- recebe_alerta      : alerta imediato de preco
+-- recebe_operacional : cota, coletor parado, erro do W4 e aviso de "sem tarifas"
 create table voos.destinatarios (
   id                 bigserial   primary key,
   nome               text        not null,
   numero             text        not null,
   recebe_resumo      boolean     not null default true,
   recebe_alerta      boolean     not null default true,
-  recebe_aviso_vazio boolean     not null default false,
+  recebe_operacional boolean     not null default false,
   ativo              boolean     not null default true,
   criado_em          timestamptz not null default now()
 );
@@ -238,9 +245,9 @@ commit;
 --   insert into voos.painel_tokens (servico, segredo, valido_ate)
 --   values ('voos_italia_painel', '<segredo>', now() + interval '180 days');
 --
---   insert into voos.destinatarios (nome, numero, recebe_resumo, recebe_alerta, recebe_aviso_vazio)
---   values ('<nome>', '<numero>', true, true, true),
---          ('<nome>', '<numero>', true, true, false);
+--   insert into voos.destinatarios (nome, numero, recebe_resumo, recebe_alerta, recebe_operacional)
+--   values ('<quem opera>', '<numero>', true, true, true),
+--          ('<a outra pessoa>', '<numero>', true, true, false);
 
 -- Conferência:
 --   select table_name from information_schema.tables where table_schema='voos';  -- 4 tabelas + 7 views
