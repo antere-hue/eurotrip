@@ -1,0 +1,180 @@
+{
+  "id": "23IZTablC2LmmsgR",
+  "name": "ZZ_Voos_Schema_Aplica",
+  "description": "ZZ temporário: aplica o schema voos (Etapa 1, viagem Itália Out/2027), seção 3 da ESPECIFICACAO-ETAPA-1.md v8. Só DDL, sem dado pessoal. Arquivar depois do uso.",
+  "active": false,
+  "isArchived": true,
+  "versionId": "b833062f-eed9-416d-8b69-6278f9324fcd",
+  "nodes": [
+    {
+      "id": "9607443d-aedd-4bcf-9b05-7062c1529c66",
+      "name": "Início manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "9d7a38b7-258d-42a5-8061-85e8a13b3029",
+      "name": "00 Onde estou",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "select current_database() as banco,\n       current_user       as usuario,\n       (select count(*) from information_schema.schemata where schema_name='voos') as voos_existe;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "227b880e-b0c2-4156-a8dc-b408daeb33df",
+      "name": "01 Simular",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- Etapa 1 · Viagem Itália Out/2027 — schema de coleta de passagens\n-- ESPECIFICACAO-ETAPA-1.md versão 7 (02/12/2026), seção 3. Passo 1 da ordem.\n--\n-- v7: destinatarios.recebe_aviso_vazio virou recebe_operacional (cota, coletor\n--     parado, erro e \"sem tarifas\" são a mesma classe de aviso, de um destinatário só).\n--     Nenhuma outra mudança estrutural em relação à v6.\n--\n-- v6 corrigiu e acrescentou, em relação à v5:\n--   * ofertas_dedupe_idx usava array_to_string, que é STABLE e o Postgres recusa em\n--     índice (\"functions in index expression must be marked IMMUTABLE\"): a migração\n--     inteira falhava e nada era criado. Agora usa coalesce(cias,'{}'::text[]),\n--     que é imutável e ainda distingue {'a','b'} de {'a,b'};\n--   * ofertas.perna, para guardar os preços de só ida do calendário sem que eles\n--     poluam mínimos, médias e histórico (só perna='rt' entra nas views);\n--   * voos.destinatarios, para os telefones saírem do código dos nós (o eurotrip é\n--     um repositório público).\n--\n-- Rodar no Postgres da raregoat. Schema próprio: NÃO toca no public, que é do Evolution.\n-- Transação única: em caso de erro, nada é aplicado.\n--\n-- Os CHECK aqui são só de domínio. A janela de datas e a regra de noites NÃO entram\n-- como CHECK de propósito: dado fora da janela tem de poder ser gravado com\n-- valido = false e motivo_invalido, nunca recusado pelo banco.\n\nbegin;\n\ncreate schema if not exists voos;\n\n-- ===========================================================================\n-- voos.buscas — uma linha por chamada de API, inclusive as que falharam\n-- ===========================================================================\ncreate table voos.buscas (\n  id               bigserial    primary key,\n  fonte            text         not null,  -- serpapi_flights | serpapi_calendar | aviasales_dates\n  modo             text         not null,  -- calendario | detalhe | varredura\n  rota             text         not null,\n  perna            text         not null,  -- rt | ida | volta\n  data_ida         date,\n  data_volta       date,\n  noites           smallint,\n  adultos          smallint     not null default 2,\n  buscado_em       timestamptz  not null default now(),\n  periodo          text         not null,  -- madrugada | manha | tarde\n  status           text         not null,  -- ok | sem_tarifa | erro\n  erro_detalhe     text,\n  cota_consumida   smallint     not null default 1,  -- 0 = cache da SerpApi ou Aviasales\n  retry            boolean      not null default false, -- no máximo 1 retry por busca\n  latencia_ms      integer,\n  intervalo_pedido daterange,              -- intervalo pedido ao google_flights_calendar\n  datas_recebidas  smallint,               -- quantas datas voltaram; detecta truncamento\n  requisicao       jsonb,                  -- query enviada, SEM api_key e SEM token\n  constraint buscas_fonte_ck   check (fonte in ('serpapi_flights','serpapi_calendar','aviasales_dates')),\n  constraint buscas_modo_ck    check (modo in ('calendario','detalhe','varredura')),\n  constraint buscas_perna_ck   check (perna in ('rt','ida','volta')),\n  constraint buscas_periodo_ck check (periodo in ('madrugada','manha','tarde')),\n  constraint buscas_status_ck  check (status in ('ok','sem_tarifa','erro'))\n);\n\ncreate index buscas_tempo_idx   on voos.buscas (buscado_em desc);\ncreate index buscas_rota_idx    on voos.buscas (rota, data_ida);\ncreate index buscas_cota_idx    on voos.buscas (fonte, buscado_em) where cota_consumida > 0;\ncreate index buscas_periodo_idx on voos.buscas (periodo, buscado_em desc);\ncreate index buscas_detalhe_idx on voos.buscas (rota, data_ida, buscado_em desc) where modo = 'detalhe';\n\n-- ===========================================================================\n-- voos.ofertas — uma linha por opção.\n-- perna = 'rt'   : viagem completa (1 bilhete, ou os 2 bilhetes somados). Entra no ranking.\n-- perna = 'ida'  : preço de só ida GRU→FCO vindo do calendário. Insumo, não entra no ranking.\n-- perna = 'volta': preço de só ida X→GRU vindo do calendário. Idem.\n-- Em 'ida' e 'volta', preco_total é o total para 2 daquela perna e noites fica nulo.\n-- Nada é apagado: dado sujo fica com valido = false e motivo_invalido.\n-- ===========================================================================\ncreate table voos.ofertas (\n  id                  bigserial     primary key,\n  busca_id            bigint        not null references voos.buscas(id) on delete cascade,\n  busca_ida_id        bigint        references voos.buscas(id) on delete cascade,\n  busca_volta_id      bigint        references voos.buscas(id) on delete cascade,\n  rota                text          not null,\n  perna               text          not null default 'rt',\n  data_ida            date          not null,\n  data_volta          date,\n  noites              smallint,\n  bilhetes            smallint      not null default 1,  -- 1 = único, 2 = reservas separadas\n  preco_total         numeric(10,2) not null,            -- total para 2 adultos, BRL\n  preco_pp            numeric(10,2) not null,\n  moeda               text          not null default 'BRL',\n  cias                text[],\n  escalas             smallint,\n  via                 text[],\n  duracao_min         integer,\n  espera_conexao_min  integer,\n  pernoite_conexao    boolean,\n  bagagem_despachada  text          not null default 'nao_informada',\n  link                text,\n  link_volta          text,                               -- só para bilhetes = 2\n  confirmada          boolean       not null default false,\n  valido              boolean       not null default true,\n  motivo_invalido     text,\n  regra_normalizacao  text,\n  nivel_google        text,                               -- price_insights.price_level\n  tipico_min          numeric(10,2),\n  tipico_max          numeric(10,2),\n  low_price           boolean,\n  encontrado_em       timestamptz,                        -- found_at do Aviasales\n  expira_em           timestamptz,                        -- expires_at do Aviasales\n  criado_em           timestamptz   not null default now(),\n  constraint ofertas_perna_ck    check (perna in ('rt','ida','volta')),\n  constraint ofertas_bilhetes_ck check (bilhetes in (1,2)),\n  constraint ofertas_nivel_ck    check (nivel_google is null or nivel_google in ('low','typical','high')),\n  constraint ofertas_bagagem_ck  check (bagagem_despachada in ('incluida','nao_incluida','nao_informada')),\n  constraint ofertas_invalido_ck check (valido or motivo_invalido is not null)\n);\n\ncreate index ofertas_rota_ida_idx    on voos.ofertas (rota, data_ida, preco_total);\ncreate index ofertas_tempo_idx       on voos.ofertas (criado_em desc);\ncreate index ofertas_barato_idx      on voos.ofertas (preco_total, criado_em desc);\ncreate index ofertas_busca_idx       on voos.ofertas (busca_id);\ncreate index ofertas_validas_idx     on voos.ofertas (rota, noites, bilhetes, preco_total) where valido and perna = 'rt';\ncreate index ofertas_confirmadas_idx on voos.ofertas (rota, data_ida, criado_em desc) where confirmada and valido;\ncreate index ofertas_pernas_idx      on voos.ofertas (perna, rota, data_ida, preco_total) where valido and perna <> 'rt';\n\n-- impede a mesma oferta duas vezes na MESMA busca; entre buscas a repetição é o histórico\ncreate unique index ofertas_dedupe_idx on voos.ofertas\n  (busca_id, rota, perna, data_ida, coalesce(data_volta, '1900-01-01'::date), bilhetes,\n   coalesce(escalas, -1), coalesce(cias, '{}'::text[]), preco_total);\n\n-- ===========================================================================\n-- voos.painel_tokens — token do painel, fora da planilha compartilhada\n-- ===========================================================================\ncreate table voos.painel_tokens (\n  id          bigserial   primary key,\n  servico     text        not null,\n  segredo     text        not null,\n  valido_ate  timestamptz,\n  criado_em   timestamptz not null default now(),\n  revogado_em timestamptz\n);\n\n-- um token vigente por serviço; rotação = inserir o novo e revogar o antigo\ncreate unique index painel_tokens_vigente_idx on voos.painel_tokens (servico) where revogado_em is null;\n\n-- ===========================================================================\n-- voos.destinatarios — telefones fora do código dos nós (o eurotrip é público)\n-- ===========================================================================\n-- recebe_resumo      : os 3 resumos diarios\n-- recebe_alerta      : alerta imediato de preco\n-- recebe_operacional : cota, coletor parado, erro do W4 e aviso de \"sem tarifas\"\ncreate table voos.destinatarios (\n  id                 bigserial   primary key,\n  nome               text        not null,\n  numero             text        not null,\n  recebe_resumo      boolean     not null default true,\n  recebe_alerta      boolean     not null default true,\n  recebe_operacional boolean     not null default false,\n  ativo              boolean     not null default true,\n  criado_em          timestamptz not null default now()\n);\n\ncreate unique index destinatarios_numero_idx on voos.destinatarios (numero) where ativo;\n\n-- ===========================================================================\n-- Views. Só perna = 'rt' alimenta histórico, mínimos e médias: um preço de\n-- só ida é cerca de metade de uma viagem e destruiria o mínimo da rota.\n-- ===========================================================================\n\n-- 1. mínimo por rota + duração + tipo de bilhete + dia\ncreate view voos.v_min_diario as\nselect rota,\n       noites,\n       bilhetes,\n       (criado_em at time zone 'America/Sao_Paulo')::date as dia,\n       min(preco_total) as preco_min\nfrom voos.ofertas\nwhere valido and perna = 'rt'\ngroup by 1,2,3,4;\n\n-- 2. referências do veredito, por combinação comparável.\n--    min_hist_anterior e media_7d EXCLUEM hoje: a oferta não se compara consigo mesma.\ncreate view voos.v_referencias as\nselect d.rota,\n       d.noites,\n       d.bilhetes,\n       min(d.preco_min) filter (\n         where d.dia < (now() at time zone 'America/Sao_Paulo')::date\n       ) as min_hist_anterior,\n       avg(d.preco_min) filter (\n         where d.dia >= (now() at time zone 'America/Sao_Paulo')::date - 7\n           and d.dia <  (now() at time zone 'America/Sao_Paulo')::date\n       ) as media_7d,\n       count(distinct d.dia) as dias_na_combinacao\nfrom voos.v_min_diario d\ngroup by 1,2,3;\n\n-- 3. dias de histórico POR ROTA: o veredito exige >= 14\ncreate view voos.v_historico_rota as\nselect rota,\n       count(distinct (criado_em at time zone 'America/Sao_Paulo')::date) as dias_de_historico,\n       min(criado_em) as primeira_coleta,\n       max(criado_em) as ultima_coleta\nfrom voos.ofertas\nwhere valido and perna = 'rt'\ngroup by 1;\n\n-- 4. faixa típica do Google mais recente por rota\ncreate view voos.v_tipico_rota as\nselect distinct on (rota)\n       rota, tipico_min, tipico_max, criado_em\nfrom voos.ofertas\nwhere valido and perna = 'rt' and tipico_min is not null\norder by rota, criado_em desc;\n\n-- 5. cota SerpApi do mês. Plano Free: 250. Trava operacional: 225 (90%).\ncreate view voos.v_cota_mes as\nselect date_trunc('month', buscado_em at time zone 'America/Sao_Paulo') as mes,\n       coalesce(sum(cota_consumida) filter (where fonte like 'serpapi%'), 0) as serpapi_usadas,\n       250 as serpapi_limite,\n       225 as serpapi_trava,\n       round(100.0 * coalesce(sum(cota_consumida) filter (where fonte like 'serpapi%'), 0) / 250, 1) as pct,\n       coalesce(sum(cota_consumida) filter (where fonte like 'serpapi%'), 0) >= 225 as travado,\n       coalesce(sum(cota_consumida) filter (where fonte like 'serpapi%'), 0) >= 200 as aviso_80\nfrom voos.buscas\ngroup by 1;\n\n-- 6. execuções por dia: aviso diário e conferência de coletor parado\ncreate view voos.v_execucoes_dia as\nselect (buscado_em at time zone 'America/Sao_Paulo')::date as dia,\n       fonte, modo, status,\n       count(*) as n,\n       count(*) filter (where retry) as n_retry\nfrom voos.buscas\ngroup by 1,2,3,4;\n\n-- 7. horas com coleta nas últimas 24h: base do alerta de coletor parado\ncreate view voos.v_horas_coletadas_24h as\nselect count(distinct date_trunc('hour', buscado_em)) as horas_com_busca,\n       24                                             as horas_esperadas,\n       max(buscado_em)                                as ultima_busca\nfrom voos.buscas\nwhere buscado_em >= now() - interval '24 hours';\n\nselect current_database()                                                                                         as banco,\n       (select count(*) from information_schema.tables  where table_schema='voos' and table_type='BASE TABLE')    as tabelas,\n       (select count(*) from information_schema.views   where table_schema='voos')                                as views,\n       (select count(*) from pg_indexes                 where schemaname  ='voos')                                as indices;\nrollback;\n\n-- Dados pessoais e segredos NÃO entram nesta migração nem em arquivo versionado.\n-- Rode à mão, uma vez:\n--   insert into voos.painel_tokens (servico, segredo, valido_ate)\n--   values ('voos_italia_painel', '<segredo>', now() + interval '180 days');\n--\n--   insert into voos.destinatarios (nome, numero, recebe_resumo, recebe_alerta, recebe_operacional)\n--   values ('<quem opera>', '<numero>', true, true, true),\n--          ('<a outra pessoa>', '<numero>', true, true, false);\n\n-- Conferência:\n--   select table_name from information_schema.tables where table_schema='voos';  -- 4 tabelas + 7 views\n--   select indexname from pg_indexes where schemaname='voos' order by 1;         -- 19 = 15 índices + 4 PK\n--\n-- Esta versão foi aplicada e exercitada num Postgres 16.15 descartável em 02/12/2026:\n-- 4 tabelas, 7 views, 19 índices; linha inválida gravável; perna de só ida fora das views;\n-- dedupe recusando a repetição e distinguindo {Iberia,TAP} de {\"Iberia,TAP\"}; um token\n-- vigente por serviço; destinatário ativo repetido recusado.\n",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "f43ba535-288c-4dbd-9485-a83867f21324",
+      "name": "02 Aplicar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- Etapa 1 · Viagem Itália Out/2027 — schema de coleta de passagens\n-- ESPECIFICACAO-ETAPA-1.md versão 7 (02/12/2026), seção 3. Passo 1 da ordem.\n--\n-- v7: destinatarios.recebe_aviso_vazio virou recebe_operacional (cota, coletor\n--     parado, erro e \"sem tarifas\" são a mesma classe de aviso, de um destinatário só).\n--     Nenhuma outra mudança estrutural em relação à v6.\n--\n-- v6 corrigiu e acrescentou, em relação à v5:\n--   * ofertas_dedupe_idx usava array_to_string, que é STABLE e o Postgres recusa em\n--     índice (\"functions in index expression must be marked IMMUTABLE\"): a migração\n--     inteira falhava e nada era criado. Agora usa coalesce(cias,'{}'::text[]),\n--     que é imutável e ainda distingue {'a','b'} de {'a,b'};\n--   * ofertas.perna, para guardar os preços de só ida do calendário sem que eles\n--     poluam mínimos, médias e histórico (só perna='rt' entra nas views);\n--   * voos.destinatarios, para os telefones saírem do código dos nós (o eurotrip é\n--     um repositório público).\n--\n-- Rodar no Postgres da raregoat. Schema próprio: NÃO toca no public, que é do Evolution.\n-- Transação única: em caso de erro, nada é aplicado.\n--\n-- Os CHECK aqui são só de domínio. A janela de datas e a regra de noites NÃO entram\n-- como CHECK de propósito: dado fora da janela tem de poder ser gravado com\n-- valido = false e motivo_invalido, nunca recusado pelo banco.\n\nbegin;\n\ncreate schema if not exists voos;\n\n-- ===========================================================================\n-- voos.buscas — uma linha por chamada de API, inclusive as que falharam\n-- ===========================================================================\ncreate table voos.buscas (\n  id               bigserial    primary key,\n  fonte            text         not null,  -- serpapi_flights | serpapi_calendar | aviasales_dates\n  modo             text         not null,  -- calendario | detalhe | varredura\n  rota             text         not null,\n  perna            text         not null,  -- rt | ida | volta\n  data_ida         date,\n  data_volta       date,\n  noites           smallint,\n  adultos          smallint     not null default 2,\n  buscado_em       timestamptz  not null default now(),\n  periodo          text         not null,  -- madrugada | manha | tarde\n  status           text         not null,  -- ok | sem_tarifa | erro\n  erro_detalhe     text,\n  cota_consumida   smallint     not null default 1,  -- 0 = cache da SerpApi ou Aviasales\n  retry            boolean      not null default false, -- no máximo 1 retry por busca\n  latencia_ms      integer,\n  intervalo_pedido daterange,              -- intervalo pedido ao google_flights_calendar\n  datas_recebidas  smallint,               -- quantas datas voltaram; detecta truncamento\n  requisicao       jsonb,                  -- query enviada, SEM api_key e SEM token\n  constraint buscas_fonte_ck   check (fonte in ('serpapi_flights','serpapi_calendar','aviasales_dates')),\n  constraint buscas_modo_ck    check (modo in ('calendario','detalhe','varredura')),\n  constraint buscas_perna_ck   check (perna in ('rt','ida','volta')),\n  constraint buscas_periodo_ck check (periodo in ('madrugada','manha','tarde')),\n  constraint buscas_status_ck  check (status in ('ok','sem_tarifa','erro'))\n);\n\ncreate index buscas_tempo_idx   on voos.buscas (buscado_em desc);\ncreate index buscas_rota_idx    on voos.buscas (rota, data_ida);\ncreate index buscas_cota_idx    on voos.buscas (fonte, buscado_em) where cota_consumida > 0;\ncreate index buscas_periodo_idx on voos.buscas (periodo, buscado_em desc);\ncreate index buscas_detalhe_idx on voos.buscas (rota, data_ida, buscado_em desc) where modo = 'detalhe';\n\n-- ===========================================================================\n-- voos.ofertas — uma linha por opção.\n-- perna = 'rt'   : viagem completa (1 bilhete, ou os 2 bilhetes somados). Entra no ranking.\n-- perna = 'ida'  : preço de só ida GRU→FCO vindo do calendário. Insumo, não entra no ranking.\n-- perna = 'volta': preço de só ida X→GRU vindo do calendário. Idem.\n-- Em 'ida' e 'volta', preco_total é o total para 2 daquela perna e noites fica nulo.\n-- Nada é apagado: dado sujo fica com valido = false e motivo_invalido.\n-- ===========================================================================\ncreate table voos.ofertas (\n  id                  bigserial     primary key,\n  busca_id            bigint        not null references voos.buscas(id) on delete cascade,\n  busca_ida_id        bigint        references voos.buscas(id) on delete cascade,\n  busca_volta_id      bigint        references voos.buscas(id) on delete cascade,\n  rota                text          not null,\n  perna               text          not null default 'rt',\n  data_ida            date          not null,\n  data_volta          date,\n  noites              smallint,\n  bilhetes            smallint      not null default 1,  -- 1 = único, 2 = reservas separadas\n  preco_total         numeric(10,2) not null,            -- total para 2 adultos, BRL\n  preco_pp            numeric(10,2) not null,\n  moeda               text          not null default 'BRL',\n  cias                text[],\n  escalas             smallint,\n  via                 text[],\n  duracao_min         integer,\n  espera_conexao_min  integer,\n  pernoite_conexao    boolean,\n  bagagem_despachada  text          not null default 'nao_informada',\n  link                text,\n  link_volta          text,                               -- só para bilhetes = 2\n  confirmada          boolean       not null default false,\n  valido              boolean       not null default true,\n  motivo_invalido     text,\n  regra_normalizacao  text,\n  nivel_google        text,                               -- price_insights.price_level\n  tipico_min          numeric(10,2),\n  tipico_max          numeric(10,2),\n  low_price           boolean,\n  encontrado_em       timestamptz,                        -- found_at do Aviasales\n  expira_em           timestamptz,                        -- expires_at do Aviasales\n  criado_em           timestamptz   not null default now(),\n  constraint ofertas_perna_ck    check (perna in ('rt','ida','volta')),\n  constraint ofertas_bilhetes_ck check (bilhetes in (1,2)),\n  constraint ofertas_nivel_ck    check (nivel_google is null or nivel_google in ('low','typical','high')),\n  constraint ofertas_bagagem_ck  check (bagagem_despachada in ('incluida','nao_incluida','nao_informada')),\n  constraint ofertas_invalido_ck check (valido or motivo_invalido is not null)\n);\n\ncreate index ofertas_rota_ida_idx    on voos.ofertas (rota, data_ida, preco_total);\ncreate index ofertas_tempo_idx       on voos.ofertas (criado_em desc);\ncreate index ofertas_barato_idx      on voos.ofertas (preco_total, criado_em desc);\ncreate index ofertas_busca_idx       on voos.ofertas (busca_id);\ncreate index ofertas_validas_idx     on voos.ofertas (rota, noites, bilhetes, preco_total) where valido and perna = 'rt';\ncreate index ofertas_confirmadas_idx on voos.ofertas (rota, data_ida, criado_em desc) where confirmada and valido;\ncreate index ofertas_pernas_idx      on voos.ofertas (perna, rota, data_ida, preco_total) where valido and perna <> 'rt';\n\n-- impede a mesma oferta duas vezes na MESMA busca; entre buscas a repetição é o histórico\ncreate unique index ofertas_dedupe_idx on voos.ofertas\n  (busca_id, rota, perna, data_ida, coalesce(data_volta, '1900-01-01'::date), bilhetes,\n   coalesce(escalas, -1), coalesce(cias, '{}'::text[]), preco_total);\n\n-- ===========================================================================\n-- voos.painel_tokens — token do painel, fora da planilha compartilhada\n-- ===========================================================================\ncreate table voos.painel_tokens (\n  id          bigserial   primary key,\n  servico     text        not null,\n  segredo     text        not null,\n  valido_ate  timestamptz,\n  criado_em   timestamptz not null default now(),\n  revogado_em timestamptz\n);\n\n-- um token vigente por serviço; rotação = inserir o novo e revogar o antigo\ncreate unique index painel_tokens_vigente_idx on voos.painel_tokens (servico) where revogado_em is null;\n\n-- ===========================================================================\n-- voos.destinatarios — telefones fora do código dos nós (o eurotrip é público)\n-- ===========================================================================\n-- recebe_resumo      : os 3 resumos diarios\n-- recebe_alerta      : alerta imediato de preco\n-- recebe_operacional : cota, coletor parado, erro do W4 e aviso de \"sem tarifas\"\ncreate table voos.destinatarios (\n  id                 bigserial   primary key,\n  nome               text        not null,\n  numero             text        not null,\n  recebe_resumo      boolean     not null default true,\n  recebe_alerta      boolean     not null default true,\n  recebe_operacional boolean     not null default false,\n  ativo              boolean     not null default true,\n  criado_em          timestamptz not null default now()\n);\n\ncreate unique index destinatarios_numero_idx on voos.destinatarios (numero) where ativo;\n\n-- ===========================================================================\n-- Views. Só perna = 'rt' alimenta histórico, mínimos e médias: um preço de\n-- só ida é cerca de metade de uma viagem e destruiria o mínimo da rota.\n-- ===========================================================================\n\n-- 1. mínimo por rota + duração + tipo de bilhete + dia\ncreate view voos.v_min_diario as\nselect rota,\n       noites,\n       bilhetes,\n       (criado_em at time zone 'America/Sao_Paulo')::date as dia,\n       min(preco_total) as preco_min\nfrom voos.ofertas\nwhere valido and perna = 'rt'\ngroup by 1,2,3,4;\n\n-- 2. referências do veredito, por combinação comparável.\n--    min_hist_anterior e media_7d EXCLUEM hoje: a oferta não se compara consigo mesma.\ncreate view voos.v_referencias as\nselect d.rota,\n       d.noites,\n       d.bilhetes,\n       min(d.preco_min) filter (\n         where d.dia < (now() at time zone 'America/Sao_Paulo')::date\n       ) as min_hist_anterior,\n       avg(d.preco_min) filter (\n         where d.dia >= (now() at time zone 'America/Sao_Paulo')::date - 7\n           and d.dia <  (now() at time zone 'America/Sao_Paulo')::date\n       ) as media_7d,\n       count(distinct d.dia) as dias_na_combinacao\nfrom voos.v_min_diario d\ngroup by 1,2,3;\n\n-- 3. dias de histórico POR ROTA: o veredito exige >= 14\ncreate view voos.v_historico_rota as\nselect rota,\n       count(distinct (criado_em at time zone 'America/Sao_Paulo')::date) as dias_de_historico,\n       min(criado_em) as primeira_coleta,\n       max(criado_em) as ultima_coleta\nfrom voos.ofertas\nwhere valido and perna = 'rt'\ngroup by 1;\n\n-- 4. faixa típica do Google mais recente por rota\ncreate view voos.v_tipico_rota as\nselect distinct on (rota)\n       rota, tipico_min, tipico_max, criado_em\nfrom voos.ofertas\nwhere valido and perna = 'rt' and tipico_min is not null\norder by rota, criado_em desc;\n\n-- 5. cota SerpApi do mês. Plano Free: 250. Trava operacional: 225 (90%).\ncreate view voos.v_cota_mes as\nselect date_trunc('month', buscado_em at time zone 'America/Sao_Paulo') as mes,\n       coalesce(sum(cota_consumida) filter (where fonte like 'serpapi%'), 0) as serpapi_usadas,\n       250 as serpapi_limite,\n       225 as serpapi_trava,\n       round(100.0 * coalesce(sum(cota_consumida) filter (where fonte like 'serpapi%'), 0) / 250, 1) as pct,\n       coalesce(sum(cota_consumida) filter (where fonte like 'serpapi%'), 0) >= 225 as travado,\n       coalesce(sum(cota_consumida) filter (where fonte like 'serpapi%'), 0) >= 200 as aviso_80\nfrom voos.buscas\ngroup by 1;\n\n-- 6. execuções por dia: aviso diário e conferência de coletor parado\ncreate view voos.v_execucoes_dia as\nselect (buscado_em at time zone 'America/Sao_Paulo')::date as dia,\n       fonte, modo, status,\n       count(*) as n,\n       count(*) filter (where retry) as n_retry\nfrom voos.buscas\ngroup by 1,2,3,4;\n\n-- 7. horas com coleta nas últimas 24h: base do alerta de coletor parado\ncreate view voos.v_horas_coletadas_24h as\nselect count(distinct date_trunc('hour', buscado_em)) as horas_com_busca,\n       24                                             as horas_esperadas,\n       max(buscado_em)                                as ultima_busca\nfrom voos.buscas\nwhere buscado_em >= now() - interval '24 hours';\n\ncommit;\n\n-- Dados pessoais e segredos NÃO entram nesta migração nem em arquivo versionado.\n-- Rode à mão, uma vez:\n--   insert into voos.painel_tokens (servico, segredo, valido_ate)\n--   values ('voos_italia_painel', '<segredo>', now() + interval '180 days');\n--\n--   insert into voos.destinatarios (nome, numero, recebe_resumo, recebe_alerta, recebe_operacional)\n--   values ('<quem opera>', '<numero>', true, true, true),\n--          ('<a outra pessoa>', '<numero>', true, true, false);\n\n-- Conferência:\n--   select table_name from information_schema.tables where table_schema='voos';  -- 4 tabelas + 7 views\n--   select indexname from pg_indexes where schemaname='voos' order by 1;         -- 19 = 15 índices + 4 PK\n--\n-- Esta versão foi aplicada e exercitada num Postgres 16.15 descartável em 02/12/2026:\n-- 4 tabelas, 7 views, 19 índices; linha inválida gravável; perna de só ida fora das views;\n-- dedupe recusando a repetição e distinguindo {Iberia,TAP} de {\"Iberia,TAP\"}; um token\n-- vigente por serviço; destinatário ativo repetido recusado.\n",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "3f9d28b5-c26d-4d67-a71f-61620f109198",
+      "name": "03 Conferir",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "select current_database()                                                                                         as banco,\n       (select count(*) from information_schema.tables  where table_schema='voos' and table_type='BASE TABLE')    as tabelas,\n       (select count(*) from information_schema.views   where table_schema='voos')                                as views,\n       (select count(*) from pg_indexes                 where schemaname  ='voos')                                as indices;\n\nselect table_name, table_type from information_schema.tables where table_schema='voos' order by 2,1;\nselect indexname from pg_indexes where schemaname='voos' order by 1;\n",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "e00831ba-2f0a-48ab-8d4f-91b4d05a03df",
+      "name": "Sticky Note d1517ec2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        160
+      ],
+      "parameters": {
+        "color": 4,
+        "content": "## ZZ_Voos_Schema_Aplica (temporário)\nCria o schema voos do monitor de passagens da viagem à Itália (seção 3 da ESPECIFICACAO-ETAPA-1.md v8). Só estrutura, sem dado pessoal.\n\n**00 Onde estou** mostra em que banco a credencial postgres_cloudfy grava. **01 Simular** cria tudo, conta e desfaz (rollback): não deixa nada no banco. **02 Aplicar** cria o schema de verdade, numa transação só. **03 Conferir** conta o que ficou.\n\nSe um nó falhar, os seguintes não rodam e a transação daquele nó é desfeita: nada fica pela metade. Rodar de novo depois de aplicado falha no 02 sem mexer em nada. Arquivar depois do uso.",
+        "height": 280,
+        "width": 1000
+      }
+    }
+  ],
+  "connections": {
+    "Início manual": {
+      "main": [
+        [
+          {
+            "node": "00 Onde estou",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "00 Onde estou": {
+      "main": [
+        [
+          {
+            "node": "01 Simular",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "01 Simular": {
+      "main": [
+        [
+          {
+            "node": "02 Aplicar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02 Aplicar": {
+      "main": [
+        [
+          {
+            "node": "03 Conferir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "timezone": "America/Sao_Paulo"
+  }
+}
