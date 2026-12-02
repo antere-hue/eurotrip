@@ -1,0 +1,114 @@
+{
+  "id": "lU4Rz2MqoDjmTsvF",
+  "name": "ZZ_Voos_Destinatarios",
+  "description": "ZZ temporário: insere as 2 linhas de voos.destinatarios (Etapa 1, viagem Itália Out/2027), copiando os números por SQL do monitor atual. O texto dos nós não contém nenhum telefone. Arquivar depois do uso.",
+  "active": false,
+  "isArchived": true,
+  "versionId": "71534719-c72a-4ab9-be90-e88d85092ef4",
+  "nodes": [
+    {
+      "id": "7815a892-f833-4fd6-8b9f-ca444804adae",
+      "name": "Início manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e1634137-3368-442d-a21a-8f455e12f6df",
+      "name": "01 Inserir destinatarios",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- Copia os dois números do monitor atual (GdDCLiTBlvLwJRQw, nó 'Ranking e Mensagem') para voos.destinatarios.\n-- Nenhum número aparece neste texto: eles são lidos por expressão regular dentro do banco.\n-- Trava: só insere se achar exatamente 2 números distintos, só dígitos, com 12 ou 13 dígitos.\nwith js as (\n  select n->'parameters'->>'jsCode' as c\n  from raregoat.workflow_entity w, jsonb_array_elements(w.nodes::jsonb) n\n  where w.id = 'GdDCLiTBlvLwJRQw' and n->>'name' = 'Ranking e Mensagem'\n), blocos as (\n  select substring(c from 'const RODRIGO = \\{[^}]*\\}') as b_rodrigo,\n         substring(c from 'const TODOS = \\[(.*?)\\];')  as b_todos\n  from js\n), rod as (\n  select substring(b_rodrigo from 'numero:\\s*''([0-9]+)''') as numero from blocos\n), todos as (\n  select m[1] as numero from blocos, regexp_matches(b_todos, 'numero:\\s*''([0-9]+)''', 'g') as m\n), fabi as (\n  select t.numero from todos t, rod r where t.numero <> r.numero\n), extraidos as (\n  select 'Rodrigo' as nome, numero from rod\n  union all\n  select 'Fabi', numero from fabi\n)\ninsert into voos.destinatarios (nome, numero, recebe_resumo, recebe_alerta, recebe_operacional)\nselect e.nome, e.numero, true, true, (e.nome = 'Rodrigo')\nfrom extraidos e\nwhere (select count(*) from js) = 1\n  and (select count(*) from extraidos) = 2\n  and (select count(distinct numero) from extraidos) = 2\n  and (select bool_and(numero ~ '^[0-9]{12,13}$') from extraidos)\n  and (select b_todos ~ '(^|[^A-Za-z_])RODRIGO([^A-Za-z_]|$)' from blocos);",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "b76ae8d8-9b6e-4657-9c65-a145709b6563",
+      "name": "02 Conferir",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "select count(*)                                    as total,\n       count(*) filter (where recebe_resumo)       as resumo,\n       count(*) filter (where recebe_alerta)       as alerta,\n       count(*) filter (where recebe_operacional)  as operacional,\n       count(*) filter (where ativo)               as ativos,\n       count(distinct numero)                      as numeros_distintos,\n       string_agg(nome || ':' || length(numero), ', ' order by nome) as nome_e_tamanho\nfrom voos.destinatarios;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "2cfcbd6f-76b9-4d05-97b1-fc61660f899f",
+      "name": "Sticky Note f2e4438a",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        224,
+        64
+      ],
+      "parameters": {
+        "color": 4,
+        "content": "## ZZ_Voos_Destinatarios (temporário)\nGrava quem recebe as mensagens do monitor de passagens da viagem à Itália: o Rodrigo (resumos, alertas e avisos de operação) e a Fabi (resumos e alertas).\n\n**Por que nenhum telefone aparece aqui:** o repositório deste projeto é público. Os números são copiados dentro do banco, direto do monitor atual, por SQL; eles nunca passam por este texto.\n\n**01 Inserir** só grava se achar exatamente dois números válidos; senão não grava nada. **02 Conferir** mostra só contagens e tamanhos. Rodar de novo falha no 01 sem mexer em nada (o mesmo número não entra duas vezes). Arquivar depois do uso.",
+        "height": 300,
+        "width": 700
+      }
+    }
+  ],
+  "connections": {
+    "Início manual": {
+      "main": [
+        [
+          {
+            "node": "01 Inserir destinatarios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "01 Inserir destinatarios": {
+      "main": [
+        [
+          {
+            "node": "02 Conferir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "timezone": "America/Sao_Paulo"
+  }
+}
