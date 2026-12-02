@@ -1,0 +1,31 @@
+{
+  "_sintetico": true,
+  "_nota": "Resposta inventada no formato presumido do google_flights da SerpApi, type=1 (ida e volta). Trocar por resposta real no passo 6.",
+  "search_metadata": { "status": "Success", "google_flights_url": "https://www.google.com/travel/flights?tfs=SINTETICO-RT" },
+  "search_parameters": { "engine": "google_flights", "type": "1", "departure_id": "GRU", "arrival_id": "FCO", "outbound_date": "2027-10-05", "return_date": "2027-10-15", "adults": "2", "currency": "BRL", "hl": "pt", "gl": "br" },
+  "best_flights": [
+    {
+      "flights": [
+        { "departure_airport": { "id": "GRU", "time": "2027-10-05 17:30" }, "arrival_airport": { "id": "LIS", "time": "2027-10-06 07:10" }, "duration": 580, "airline": "Companhia Ficticia A", "flight_number": "XA 101", "extensions": ["Average legroom (31 in)", "Carbon emissions estimate: 650 kg"] },
+        { "departure_airport": { "id": "LIS", "time": "2027-10-06 09:00" }, "arrival_airport": { "id": "FCO", "time": "2027-10-06 12:50" }, "duration": 170, "airline": "Companhia Ficticia A", "flight_number": "XA 202", "extensions": ["1 free checked bag"] }
+      ],
+      "layovers": [ { "duration": 110, "name": "Lisboa", "id": "LIS", "overnight": false } ],
+      "total_duration": 860,
+      "price": 9400,
+      "type": "Round trip"
+    }
+  ],
+  "other_flights": [
+    {
+      "flights": [
+        { "departure_airport": { "id": "GRU", "time": "2027-10-05 22:00" }, "arrival_airport": { "id": "MAD", "time": "2027-10-06 13:00" }, "duration": 600, "airline": "Companhia Ficticia B", "flight_number": "XB 300", "extensions": ["Checked baggage for a fee"] },
+        { "departure_airport": { "id": "MAD", "time": "2027-10-06 15:00" }, "arrival_airport": { "id": "FCO", "time": "2027-10-06 17:30" }, "duration": 150, "airline": "Companhia Ficticia B", "flight_number": "XB 301", "extensions": [] }
+      ],
+      "layovers": [ { "duration": 120, "name": "Madri", "id": "MAD", "overnight": false } ],
+      "total_duration": 870,
+      "price": 8900,
+      "type": "Round trip"
+    }
+  ],
+  "price_insights": { "lowest_price": 8900, "price_level": "low", "typical_price_range": [9800, 12500] }
+}

@@ -1,0 +1,11 @@
+{
+  "_sintetico": true,
+  "_nota": "Formato presumido do aviasales/v3/prices_for_dates, chamada GRU→FCO ida e volta, departure_at=2027-10. Preço por 1 adulto. Trocar por resposta real no passo 6.",
+  "success": true,
+  "currency": "brl",
+  "data": [
+    { "origin": "SAO", "destination": "ROM", "origin_airport": "GRU", "destination_airport": "FCO", "price": 4600, "airline": "XA", "flight_number": "101", "departure_at": "2027-10-05T17:30:00-03:00", "return_at": "2027-10-15T13:00:00+02:00", "transfers": 1, "return_transfers": 1, "duration": 1720, "duration_to": 860, "duration_back": 860, "link": "/search/SINTETICO1", "found_at": "2026-12-01T10:00:00Z", "expires_at": "2026-12-08T10:00:00Z" },
+    { "origin": "SAO", "destination": "ROM", "origin_airport": "GRU", "destination_airport": "FCO", "price": 4850, "airline": "XB", "flight_number": "300", "departure_at": "2027-10-09T22:00:00-03:00", "return_at": "2027-10-19T14:00:00+02:00", "transfers": 1, "return_transfers": 2, "duration": 1800, "duration_to": 870, "duration_back": 930, "link": "/search/SINTETICO2", "found_at": "2026-12-01T11:00:00Z", "expires_at": "2026-12-08T11:00:00Z" },
+    { "origin": "SAO", "destination": "ROM", "origin_airport": "VCP", "destination_airport": "FCO", "price": 3900, "airline": "XD", "flight_number": "77", "departure_at": "2027-10-07T20:00:00-03:00", "return_at": "2027-10-17T12:00:00+02:00", "transfers": 1, "return_transfers": 1, "duration": 1700, "duration_to": 850, "duration_back": 850, "link": "/search/SINTETICO3", "found_at": "2026-12-01T12:00:00Z", "expires_at": "2026-12-08T12:00:00Z" }
+  ]
+}
