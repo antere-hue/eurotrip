@@ -16,9 +16,9 @@ Atualizado em 02/12/2026.
 |---|---|---|
 | 1 | Aplicar o `voos_schema.sql` | **Concluído em 02/12/2026** |
 | 2 | Inserir as linhas de `voos.destinatarios` | **Concluído em 02/12/2026** |
-| 3 | `workflows/src/` com `veredito.js`, fixtures e runner | **Concluído em 02/12/2026**; correções da v10 pendentes |
-| 4 | Construir o W4 | Em andamento |
-| 5 | Construir o W1 inativo | Esperando as correções do 3 e o 4 |
+| 3 | `workflows/src/` com `veredito.js`, fixtures e runner | **Concluído em 02/12/2026**, com as correções da v10 |
+| 4 | Construir o W4 | Prompt enviado; W4 ainda intacto no n8n às 18h44 |
+| 5 | Construir o W1 inativo | Esperando o 4 |
 | 6 | Ativar o W1, coletar 48h | Não começado |
 | 7 | Construir o W2 inativo | Não começado |
 | 8 | Ativar o W2, desativar o monitor antigo | Não começado |
@@ -78,7 +78,7 @@ Commit **fa9d866**.
 
 ## Passo 3 — a lógica testável
 
-**42 testes, 42 passaram, saída 0.** Dos 29 itens da seção 10.1:
+**48 testes, 48 passaram, saída 0** depois das correções da v10 (eram 42). Dos 29 itens da seção 10.1:
 
 | Situação | Itens |
 |---|---|
@@ -115,27 +115,35 @@ atualizar o manifesto — e o teste certo falhou em cada uma.
 | `workflows/src/test.js` | O runner, Node puro |
 | `workflows/fixtures/*.json` (5) | Respostas inventadas, todas `"_sintetico": true` |
 
-`veredito.js`: `e2ecffa8…a98e917`. Manifesto: `37f9468e…d70a0bd3`.
+`veredito.js`: `ad47019b…bd975c7`. Manifesto: `8c704928…cba91f69b`. (Antes das correções: `e2ecffa8…a98e917` e `37f9468e…d70a0bd3`.)
 
-Commits: **91599e5** (especificação v9), **f25629c**, **5d5534b**, **9bbb205**.
+Commits: **91599e5** (especificação v9), **f25629c**, **5d5534b**, **9bbb205**, **54fe97f** (especificação v10 e este registro), **f7c36f1** (correções).
 
-### Correções pedidas pela v10
+### Correções da v10 — feitas
 
-A revisão do relatório achou um erro e três lacunas:
+A revisão do relatório achou um erro e três lacunas. As quatro foram corrigidas, e
+para cada uma a sessão desfez a correção e confirmou que o teste dela falha.
 
-1. **Formato do calendário errado.** As fixtures e o `normalizar_serpapi.js`
-   presumiram `calendar: [{departure, return, price, low_price}]`. A documentação
-   oficial da SerpApi, consultada em 02/12/2026, diz `prices: [{outbound_date,
-   return_date, price, low_price}]` (seção 5.8). Com o formato presumido, o W1
-   coletaria vazio sem acusar erro.
-2. **`stops=2`** em toda busca SerpApi (5.2).
-3. **Fallback da comparação de 2 bilhetes** para `GRU⇄FCO` (5.6). Sem ele, a regra
-   dos R$ 300 travaria as ofertas de 2 bilhetes nas três rotas open-jaw.
-4. **Negação do painel idêntica em todos os casos** (7.5). A sessão expunha
-   `sem_token_cadastrado` na resposta.
+| Correção | O que mudou | Teste |
+|---|---|---|
+| **Formato do calendário** (5.8) | Fixtures e `normalizar_serpapi.js` passam a ler `prices`, `outbound_date` e `return_date` (este só em `type=1`). Resposta com `calendar` no lugar de `prices` vira `status = 'erro'` em `voos.buscas`, com o motivo e a cota contada; `prices: []` continua `sem_tarifa` | falha se desfeita |
+| **`stops=2`** (5.2) | Nas 9 requisições SerpApi montadas (calendários, detalhes de bilhete único e as duas pernas da confirmação), gravado na `requisicao` | falha se desfeita |
+| **Fallback da comparação** (5.6) | Mesma rota, senão `GRU⇄FCO`, senão nenhuma. Testes 10 e 11 repetidos numa rota open-jaw: R$ 150 não confirma; R$ 600 confirma e sai `vs 1 bilhete GRU⇄FCO R$ 9.000 (economia R$ 600)` | falha se desfeita |
+| **Negação do painel** (7.5) | As quatro respostas são iguais byte a byte; os motivos ficam só na saída interna | falha se desfeita |
 
-As outras decisões da sessão foram aceitas e entraram na v10: `soma_2_bilhetes`,
-o maior valor entre as pernas para escalas e duração, os textos da mensagem, o
+**Achado a mais, que teria custado caro:** o planejamento montava o calendário com
+`outbound_date_start` e `outbound_date_end`, parâmetros que esse engine não
+reconhece. O certo é `date_range_start` e `date_range_end` (5.8). Sem a correção, a
+SerpApi provavelmente usaria o intervalo padrão — de hoje até o fim do mês
+seguinte — e nenhuma data de outubro de 2027 seria coletada. O teste do `stops=2`
+também confere isso, e que `round_trip_days` só aparece em `type=1`.
+
+**Rótulo novo:** `sem bilhete único para comparar` entrou no `veredito.js` como o
+**quinto** da ordem fixa da seção 6, depois de `bagagem não confirmada`. Aceito.
+A especificação ainda não lista essa posição; entra na próxima revisão dela.
+
+As outras decisões da sessão foram aceitas na v10: `soma_2_bilhetes`, o maior valor
+entre as pernas para escalas e duração, os textos da mensagem, o
 `[token mascarado]`, a bagagem mista como `nao_incluida` (provisória até o passo 6)
 e o aviso de coletor só abaixo da metade.
 
@@ -149,10 +157,11 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
 | `projeto-italia/voos_schema_sem_transacao.sql` (não usado) | `bc03dd62…cb3bb5ea` | c145afa |
 | `projeto-italia/voos_schema_01_simular.sql` | `62f33fdc…bbad745` | 32f0f81 |
 | `projeto-italia/voos_schema_03_conferir.sql` | `f8f7e617…c9c20fa` | 32f0f81 |
-| `projeto-italia/ESPECIFICACAO-ETAPA-1.md` | v9 `c69eeab1…deda569`; **v10 `d5f860ec…6328c8a` a commitar** | 91599e5 |
+| `projeto-italia/ESPECIFICACAO-ETAPA-1.md` | v10 `d5f860ec…6328c8a` | 54fe97f |
+| `projeto-italia/PROGRESSO-ETAPA-1.md` | versão de 54fe97f desatualizada; **esta a commitar** | 54fe97f |
 | `workflows/ZZ_Voos_Schema_Aplica.json` | — | 32f0f81 |
 | `workflows/ZZ_Voos_Destinatarios.json` | — | fa9d866 |
-| lógica do passo 3 | ver acima | 9bbb205 |
+| lógica do passo 3 | ver acima | f7c36f1 |
 
 ## Pendente com o Rodrigo
 
@@ -161,6 +170,15 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
    `Sub_Criar_Lead_RDStation`), num link `wa.me/` da assinatura de e-mail. Fora do
    escopo deste projeto: o teste 23 só informa esses arquivos, sem falhar.
 2. **O `insert` do `voos.painel_tokens`** — só antes do passo 9.
+
+## Para os próximos passos
+
+- A nota provisória do W2 (`tXocpPjqOa9GKJlP`) ainda diz que as constantes
+  `RODRIGO` e `TODOS` ficam no `05_ranking_veredito`. Contradiz a especificação;
+  reescrever no passo 7.
+- Nenhum dos quatro workflows tem a tag `VIAGEM` ainda.
+- No n8n, o `06a` precisa ter o `bagagem.js` colado antes do
+  `normalizar_serpapi.js` (passo 5).
 
 ## Observação de escopo
 
