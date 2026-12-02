@@ -1,7 +1,8 @@
 {
   "_nota": "Manifesto do teste 22 (seção 8.5 e 10.1 da especificação v9). O sha256 abaixo é o do veredito.js que vale. Todo node que cola o veredito.js tem de ter exatamente este texto no topo do jsCode. ESTADO PARCIAL: os dois nodes ainda não existem; o W1 nasce no passo 5 e o W2 no passo 7. Até lá o runner só confere o arquivo contra este manifesto. Quando o JSON do workflow entrar em workflows/, o runner passa a conferir a cópia do node sozinho.",
   "arquivos": {
-    "veredito.js": "ad47019bcb3849b518071424b841ce4142ee3ea5447efc8bea800096dbd975c7"
+    "veredito.js": "ad47019bcb3849b518071424b841ce4142ee3ea5447efc8bea800096dbd975c7",
+    "aviso_erro.js": "b46b30832c3ed61037080b91bafac8f3277d5d67b1213922975f0c044062ff8a"
   },
   "copias_nos_nodes": [
     {
@@ -17,6 +18,14 @@
       "arquivo_json": "Voos_Italia_Resumo.json",
       "no": "05_ranking_veredito",
       "situacao": "pendente: o node nasce no passo 7"
+    }
+  ],
+  "copias_aviso_erro": [
+    {
+      "workflow": "Voos_Italia_Erro",
+      "id": "FMJxBOdhzPi7e74h",
+      "arquivo_json": "Voos_Italia_Erro.json",
+      "no": "02_montar_aviso"
     }
   ]
 }

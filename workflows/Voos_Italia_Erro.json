@@ -1,0 +1,163 @@
+{
+  "id": "FMJxBOdhzPi7e74h",
+  "name": "Voos_Italia_Erro",
+  "description": "Workflow de erro da Etapa 1 (viagem Itália Out/2027): avisa por WhatsApp, só a quem opera, quando o W1, o W2 ou o W3 falham. Fica inativo de propósito; o n8n o chama mesmo assim.",
+  "active": false,
+  "versionId": "000922af-4f1f-414e-bd59-d9f42def9669",
+  "tags": [
+    "VIAGEM"
+  ],
+  "nodes": [
+    {
+      "name": "01_gatilho_erro",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "02_montar_aviso",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// aviso_erro.js — corpo do node 02_montar_aviso do W4 (Voos_Italia_Erro, seção 8.7 da especificação v10): monta o\n// aviso curto de falha do W1, do W2 ou do W3, e LIMPA a mensagem de erro antes, porque ela pode trazer segredo.\n// O risco concreto: a credencial da SerpApi é httpQueryAuth, a chave vai na query string, e a mensagem de erro de um\n// nó HTTP pode trazer a URL inteira. Sem limpeza, o aviso mandaria a chave por WhatsApp.\n//\n// COMO ESTE ARQUIVO É USADO, E O QUE PODE SER MEXIDO\n// Mesma regra do veredito.js (8.5): o texto inteiro é colado, sem mudar nada, no topo do Code node 02_montar_aviso,\n// e depois dele vem o código do node. O runner compara o sha256 da cópia com o deste arquivo.\n//   - Nada de require, import ou API só do Node.\n//   - Nenhum telefone, token ou chave aqui. O repositório é público.\n//   - A ÚLTIMA LINHA publica o objeto para o Node só quando \"module\" existe. Não apague e não ponha nada depois.\n\nconst AvisoErro = (function () {\n  const TAMANHO_MAXIMO_ERRO = 300;\n  const MASCARA = '***';\n  const PARAMETROS = ['api_key', 'apikey', 'access_token', 'token', 'secret', 'key'];\n  const CABECALHOS = ['authorization', 'x-access-token'];\n\n  // 1. Parâmetro sensível, em URL ou solto no texto: o que vem depois do sinal de igual vira ***\n  const RE_PARAMETRO = new RegExp('(^|[?&\\\\s,;(\\\\[{\"\\'])(' + PARAMETROS.join('|') + ')=([^&\\\\s\"\\'#,;)\\\\]}]*)', 'gi');\n  // 2. Cabeçalho sensível (Authorization ou X-Access-Token), escrito como texto ou como JSON: fica o nome, o valor vira ***.\n  const RE_CABECALHO = new RegExp('(\"?)(' + CABECALHOS.join('|') + ')(\"?)(\\\\s*[:=]\\\\s*)(\"?)(?:bearer\\\\s+|basic\\\\s+|token\\\\s+)?[^\\\\s\",}]+(\"?)', 'gi');\n  // 3. URL inteira: corta na \"?\", fica domínio e caminho.\n  const RE_URL_QUERY = /(https?:\\/\\/[^\\s\"'?#<>]+)\\?[^\\s\"'<>]*/gi;\n\n  function limpar(texto, limite) {\n    let t = String(texto == null ? '' : texto);\n    t = t.replace(RE_CABECALHO, (m, a1, nome, a2, sep, a3, a4) => a1 + nome + a2 + sep + a3 + MASCARA + a4);\n    t = t.replace(RE_PARAMETRO, (m, antes, nome) => antes + nome + '=' + MASCARA);\n    t = t.replace(RE_URL_QUERY, '$1');\n    const max = limite || TAMANHO_MAXIMO_ERRO;\n    return t.length > max ? t.slice(0, max - 1) + '…' : t;\n  }\n\n  function horaSaoPaulo(agora) {\n    try {\n      const p = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric',\n        hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(agora);\n      const v = (tipo) => (p.find((x) => x.type === tipo) || {}).value;\n      return v('day') + '/' + v('month') + '/' + v('year') + ' ' + v('hour') + ':' + v('minute');\n    } catch (e) {\n      return new Date(agora.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');\n    }\n  }\n\n  // entrada: o item do Error Trigger do n8n: { execution: { id, lastNodeExecuted, error: { message } }, workflow: { name } }\n  function montar(entrada, agora) {\n    const ex = (entrada && entrada.execution) || {};\n    const wf = (entrada && entrada.workflow) || {};\n    const erro = ex.error || {};\n    return [\n      '⚠️ *Monitor Itália: falha*',\n      'Workflow: ' + limpar(wf.name || 'desconhecido', 80),\n      'Nó: ' + limpar(ex.lastNodeExecuted || erro.node && erro.node.name || 'desconhecido', 80),\n      'Hora: ' + horaSaoPaulo(agora) + ' (São Paulo)',\n      'Erro: ' + limpar(erro.message || erro.description || 'sem mensagem'),\n      'Execução: ' + limpar(ex.id || '—', 40),\n    ].join('\\n');\n  }\n\n  return { limpar, montar, horaSaoPaulo, TAMANHO_MAXIMO_ERRO };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = AvisoErro;\n\n// ---- código do node 02_montar_aviso (W4). Acima: aviso_erro.js inteiro, sem mudança. ----\nconst entrada = $input.first().json;\nreturn [{ json: { mensagem: AvisoErro.montar(entrada, new Date()) } }];\n"
+      }
+    },
+    {
+      "name": "03_ler_destinatarios",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "select nome, numero\nfrom voos.destinatarios\nwhere ativo and recebe_operacional;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      }
+    },
+    {
+      "name": "04_enviar_whatsapp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://dominantgrouper-evolution.cloudfy.live/message/sendText/rodrigo-camburi",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"number\": $json.numero, \"text\": $('02_montar_aviso').first().json.mensagem } }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "HUdYU4DsaLiopzhL",
+          "name": "Header Auth - Evolution Camburí"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "name": "Titulo",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -420
+      ],
+      "parameters": {
+        "color": 4,
+        "content": "## Voos_Italia_Erro (W4) · Etapa 1, viagem Itália Out/2027\nWorkflow de erro do W1 (coleta), do W2 (resumos) e do W3 (painel). Especificação: seção 8.7.",
+        "width": 860,
+        "height": 120
+      }
+    },
+    {
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -280
+      ],
+      "parameters": {
+        "color": 7,
+        "content": "### Para que serve\nQuando o W1, o W2 ou o W3 falham, o n8n chama este workflow, mesmo com ele inativo (inativo é o estado certo).\n\n**01** recebe a falha. **02** monta um aviso curto (workflow, nó, hora de São Paulo, erro) e **limpa** o erro: chave de API em URL, cabeçalho de autorização e query string saem antes do envio. **03** lê quem opera em voos.destinatarios (nenhum telefone neste texto). **04** manda o aviso por WhatsApp, pela Evolution.\n\n### Se este workflow falhar\nEle não tem workflow de erro (apontar para si mesmo faria um laço). A falha fica só na lista de execuções do n8n, que guarda as execuções com erro. Se a Evolution estiver fora do ar, o aviso se perde: quem cobre é a verificação externa (seção 7.7).",
+        "width": 860,
+        "height": 240
+      }
+    }
+  ],
+  "connections": {
+    "01_gatilho_erro": {
+      "main": [
+        [
+          {
+            "node": "02_montar_aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02_montar_aviso": {
+      "main": [
+        [
+          {
+            "node": "03_ler_destinatarios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "03_ler_destinatarios": {
+      "main": [
+        [
+          {
+            "node": "04_enviar_whatsapp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "availableInMCP": false,
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all"
+  }
+}

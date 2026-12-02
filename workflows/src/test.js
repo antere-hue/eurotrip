@@ -524,7 +524,7 @@ teste('10.1 #23 — nenhum JSON de workflow deste projeto tem telefone ou token 
     assert.deepStrictEqual(v, { tel: 0, segredos: 0 }, n);
   }
   // A varredura acha falso positivo? Um telefone e um segredo plantados têm de ser pegos.
-  assert.deepStrictEqual(varrer('{"x":"' + '55' + '1100000000' + '0","token":"abcdefghij1234"}'), { tel: 1, segredos: 1 });
+  assert.deepStrictEqual(varrer('{"x":"' + '55' + '11' + '00000000' + '0","token":"abcdefghij1234"}'), { tel: 1, segredos: 1 });
   // Fora do escopo deste projeto (workflows da Antere): só informa, não falha. Decisão do Rodrigo.
   const outros = arquivos.filter((n) => !PROJETO.test(n)).map((n) => [n, varrer(fs.readFileSync(path.join(dir, n), 'utf8'))])
     .filter(([, v]) => v.tel || v.segredos).map(([n, v]) => n + ' (telefone: ' + v.tel + ', segredo: ' + v.segredos + ')');
@@ -646,6 +646,69 @@ teste('v10 #4 — painel: a resposta ao visitante é idêntica byte a byte nos q
   assert.strictEqual(PainelToken.respostaPublica(PainelToken.validar(SEGREDO, linha, agora)), null, 'token válido não é negado');
 });
 
+// ================================================================== W4: aviso de erro (passo 4)
+
+const AvisoErro = require(path.join(SRC, 'aviso_erro.js'));
+const CHAVE = 'CHAVE_FALSA_123';
+
+teste('W4 aviso — URL com api_key: a chave some e a URL é cortada na "?"', () => {
+  const msg = 'request to https://serpapi.com/search.json?engine=google_flights&api_key=' + CHAVE + '&adults=2 failed, reason: timeout';
+  const t = AvisoErro.limpar(msg);
+  assert.ok(!t.includes(CHAVE), t);
+  assert.ok(t.includes('https://serpapi.com/search.json') && !t.includes('?'), t);
+  assert.ok(t.includes('failed, reason: timeout'));
+});
+
+teste('W4 aviso — parâmetros sensíveis soltos no texto (api_key, key, token, apikey, access_token, secret) viram ***', () => {
+  for (const p of ['api_key', 'key', 'token', 'apikey', 'access_token', 'secret', 'API_KEY']) {
+    const t = AvisoErro.limpar('erro: ' + p + '=' + CHAVE + ' depois');
+    assert.ok(!t.includes(CHAVE) && t.includes(p + '=***'), p + ' → ' + t);
+  }
+  // parâmetro inofensivo que só termina em "key" não é mexido
+  assert.strictEqual(AvisoErro.limpar('monkey=banana'), 'monkey=banana');
+});
+
+teste('W4 aviso — cabeçalho Authorization e X-Access-Token: fica o nome, o valor vira ***', () => {
+  const ESQUEMA = 'Bearer'; // separado para a varredura pré-commit não ler a palavra como valor de cabeçalho
+  const casos = [
+    'Authorization: ' + ESQUEMA + ' ' + CHAVE,
+    'headers: {"authorization":"' + ESQUEMA + ' ' + CHAVE + '"}',
+    'X-Access-Token: ' + CHAVE,
+    '{"X-Access-Token":"' + CHAVE + '","Accept":"json"}',
+  ];
+  for (const c of casos) {
+    const t = AvisoErro.limpar(c);
+    assert.ok(!t.includes(CHAVE), c + ' → ' + t);
+    assert.ok(/authorization|x-access-token/i.test(t) && t.includes('***'), t);
+  }
+  assert.ok(AvisoErro.limpar('{"X-Access-Token":"' + CHAVE + '","Accept":"json"}').includes('"Accept":"json"'), 'comeu o resto do JSON');
+});
+
+teste('W4 aviso — mensagem sem nada sensível passa igual; mensagem longa é truncada em 300', () => {
+  const simples = 'Connection refused: dominantgrouper-evolution.cloudfy.live:443';
+  assert.strictEqual(AvisoErro.limpar(simples), simples);
+  const longa = 'x'.repeat(1000);
+  const t = AvisoErro.limpar(longa);
+  assert.strictEqual(t.length, 300);
+  assert.ok(t.endsWith('…'));
+  assert.strictEqual(AvisoErro.limpar('y'.repeat(300)).length, 300, '300 exatos não truncam');
+});
+
+teste('W4 aviso — o aviso montado tem workflow, nó, hora em São Paulo e o erro limpo, sem chave', () => {
+  const entrada = { execution: { id: '158999', lastNodeExecuted: '05a_buscar_serpapi',
+    error: { message: 'The service was not able to process your request: https://serpapi.com/search.json?api_key=' + CHAVE + '&q=x' } },
+    workflow: { id: '5yXBvFrm6PBBm77w', name: 'Voos_Italia_Coleta' } };
+  const t = AvisoErro.montar(entrada, new Date('2026-12-10T12:30:00Z'));
+  for (const s of ['Voos_Italia_Coleta', '05a_buscar_serpapi', '10/12/2026 09:30 (São Paulo)', 'https://serpapi.com/search.json', '158999']) assert.ok(t.includes(s), s + '\n' + t);
+  assert.ok(!t.includes(CHAVE) && !t.includes('?api_key'), t);
+  assert.ok(!/(?<![0-9])55[0-9]{10,11}(?![0-9])/.test(t));
+});
+
+teste('W4 aviso — aviso_erro.js sem require nem import (vai inteiro para o Code node)', () => {
+  const texto = fs.readFileSync(path.join(SRC, 'aviso_erro.js'), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
+  assert.ok(!/\brequire\s*\(|^\s*import\s/m.test(texto));
+});
+
 // ================================================================== 22: a cópia do veredito nos nodes
 
 const crypto = require('crypto');
@@ -675,6 +738,22 @@ teste('10.1 #22 (parcial até o passo 7) — veredito.js confere com o manifesto
     assert.ok(copiaConfere(no.parameters && no.parameters.jsCode, texto), c.workflow + ': a cópia no node ' + c.no + ' diverge do veredito.js');
   }
   if (pendentes.length) INFORMES.push('#22 parcial, cópias ainda sem node: ' + pendentes.join('; '));
+});
+
+teste('W4 — aviso_erro.js confere com o manifesto, e o 02_montar_aviso do JSON começa exatamente com ele', () => {
+  const texto = fs.readFileSync(path.join(SRC, 'aviso_erro.js'), 'utf8');
+  const manifesto = JSON.parse(fs.readFileSync(path.join(SRC, 'manifesto_sha256.json'), 'utf8'));
+  assert.strictEqual(sha256(texto), manifesto.arquivos['aviso_erro.js'],
+    'aviso_erro.js mudou e o manifesto não: atualize o manifesto E recopie o texto no 02_montar_aviso');
+  assert.ok(Array.isArray(manifesto.copias_aviso_erro) && manifesto.copias_aviso_erro.length === 1);
+  for (const c of manifesto.copias_aviso_erro) {
+    const wf = JSON.parse(fs.readFileSync(path.join(SRC, '..', c.arquivo_json), 'utf8'));
+    const no = (wf.nodes || []).find((n) => n.name === c.no);
+    assert.ok(no, c.workflow + ': node ' + c.no + ' não existe no JSON');
+    assert.ok(copiaConfere(no.parameters && no.parameters.jsCode, texto), c.workflow + ': a cópia no node ' + c.no + ' diverge do aviso_erro.js');
+    assert.strictEqual(wf.settings && wf.settings.errorWorkflow, undefined, 'o W4 não pode ter workflow de erro');
+    assert.strictEqual(wf.active, false, 'o W4 fica inativo');
+  }
 });
 
 // ================================================================== execução
