@@ -8,7 +8,7 @@ sobre uma decisão, a especificação vale.
 As duas cópias — a do branch e a do Projeto do claude.ai — têm de ser iguais. As
 sessões de Code leem a do branch.
 
-Atualizado em 02/12/2026.
+Atualizado em 03/12/2026.
 
 ## Os 11 passos da seção 11
 
@@ -18,8 +18,8 @@ Atualizado em 02/12/2026.
 | 2 | Inserir as linhas de `voos.destinatarios` | **Concluído em 02/12/2026** |
 | 3 | `workflows/src/` com `veredito.js`, fixtures e runner | **Concluído em 02/12/2026**, com as correções da v10 |
 | 4 | Construir o W4 | **Concluído em 02/12/2026** |
-| 5 | Construir o W1 inativo, com os envios desligados | Liberado |
-| 6 | Ativar o W1, coletar 48h | Não começado |
+| 5 | Construir o W1 inativo, com os envios desligados | **Concluído em 03/12/2026** |
+| 6 | Ativar o W1, coletar 48h | Liberado |
 | 7 | Construir o W2 inativo | Não começado |
 | 8 | Ativar o W2, desativar o monitor antigo | Não começado |
 | 9 | Inserir o token e construir o W3 | Não começado |
@@ -185,6 +185,40 @@ limpeza cobre `apikey=` mas não `apikey:`. Risco baixo — o n8n raramente impr
 cabeçalhos numa mensagem de erro —, mas a correção é acrescentar `apikey` à lista de
 cabeçalhos do `aviso_erro.js` e regravar o `02`.
 
+## Passo 5 — o W1
+
+**`Voos_Italia_Coleta`** (`5yXBvFrm6PBBm77w`), versão `613cf52f-9956-48b9-ab39-f19ffc778976`,
+**inativo e nunca executado**, tag `VIAGEM`, workflow de erro W4
+(`FMJxBOdhzPi7e74h`), fuso de São Paulo, `saveDataSuccessExecution: none`,
+`saveDataErrorExecution: all`, `availableInMCP: false`. 39 nós: 33 de fluxo, o título
+e 5 notas de etapa. `ENVIAR_ALERTAS: false` no `00_config`.
+
+Gerado por `workflows/src/montar_w1.js` (JSON em `workflows/Voos_Italia_Coleta.json`).
+Conferido em 03/12/2026 pelo conector, no schema interno do n8n: os 39 nós e as
+conexões têm o mesmo md5 (forma canônica do jsonb) que o JSON do repositório;
+credenciais as da 8.2; nenhuma sequência de 10+ dígitos fora de sha256, nenhum
+`@s.whatsapp.net`, `api_key=` ou cabeçalho de autenticação com valor.
+
+- **Toda hora grava, sem Merge:** as duas saídas do `04` vão ao `05f`, e as duas do
+  `05g` vão ao `07`; todo nó desse caminho devolve ao menos um item.
+- **Falha da SerpApi chega ao W4:** `05a` falha → `05c` decide 1 retry → `05e` → as
+  duas tentativas são gravadas → depois do alerta, `11b`/`11c` param com erro.
+- **Banco fora no início:** espera 20 s (`02e`), lê de novo (`02f`), e `02g` para com erro.
+- A Account API é lida **toda hora** (não gasta cota); a resposta crua só passa pelo `02b`.
+
+Descrição do workflow encurtada para "(7 h/dia)" pelo limite de 255 caracteres do
+MCP do n8n.
+
+Snapshots: `mws_BhDszdTobopw` (antes do `availableInMCP` temporário) e
+`mws_uBwogZReuER3` (antes da gravação completa). Runner: **81 de 81**, saída 0;
+24 mutações de desfazer-a-correção, todas pegas. No branch: **04e53c2** (parte A) e
+**70ab14b** (parte B).
+
+**Riscos para o passo 6:** a forma de lista do `queryReplacement`
+(`={{ [ JSON.stringify(x) ] }}`) não foi provada numa execução; o `cache` da SerpApi
+é tratado como falso (cada busca conta 1); o cruzamento de cota só vê o que esta
+execução gastou; o `json_restrictor` e as frases reais de bagagem ficam para o passo 6.
+
 ## Repositório
 
 Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
@@ -202,6 +236,7 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
 | lógica do passo 3 | ver acima | f7c36f1 |
 | `.gitignore` | — | 0dbdac0 |
 | `workflows/Voos_Italia_Erro.json`, `workflows/src/aviso_erro.js` | `aviso_erro.js` `b46b3083…062ff8a` | 41afa6d |
+| `workflows/Voos_Italia_Coleta.json`, `workflows/src/montar_w1.js`, testes do W1 | ver `manifesto_sha256.json` | 70ab14b |
 
 ## Pendente com o Rodrigo
 
@@ -216,11 +251,9 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
 - A nota provisória do W2 (`tXocpPjqOa9GKJlP`) ainda diz que as constantes
   `RODRIGO` e `TODOS` ficam no `05_ranking_veredito`. Contradiz a especificação;
   reescrever no passo 7.
-- O W1, o W2 e o W3 ainda não têm a tag `VIAGEM`; ela entra quando cada um for construído. Os três apontam para o W4 como workflow de erro.
+- O W2 e o W3 ainda não têm a tag `VIAGEM` (o W1 já tem); ela entra quando cada um for construído. Os três apontam para o W4 como workflow de erro.
 - **A cota passa a vir da Account API da SerpApi** (especificação v11, 5.1). O monitor antigo usa a mesma chave, e o ciclo da cota não é o mês do calendário.
 - **O W1 nasce com `ENVIAR_ALERTAS: false`** (v11, 7.3), para o passo 6 coletar 48h sem mensagem.
-- No n8n, o `06a` precisa ter o `bagagem.js` colado antes do
-  `normalizar_serpapi.js` (passo 5).
 
 ## Observação de escopo
 
