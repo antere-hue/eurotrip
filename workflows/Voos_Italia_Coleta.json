@@ -1,0 +1,1202 @@
+{
+  "id": "5yXBvFrm6PBBm77w",
+  "name": "Voos_Italia_Coleta",
+  "description": "Coletor da Etapa 1 (viagem Itália Out/2027): de hora em hora, busca preços na SerpApi (7 h/dia) e no Aviasales (todas), valida, grava em voos.* e decide o alerta imediato. Nasce com os envios desligados (ENVIAR_ALERTAS) para a coleta de 48h do passo 6.",
+  "active": false,
+  "tags": [
+    "VIAGEM"
+  ],
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "errorWorkflow": "FMJxBOdhzPi7e74h",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "availableInMCP": false
+  },
+  "nodes": [
+    {
+      "id": "33182857-4e46-4a17-89ae-c88ab44e6532",
+      "name": "01_agendamento_slot",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 * * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c54ee59e-cb63-4535-8e65-d204933f21e3",
+      "name": "00_config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// config.js — os números da especificação v11 num lugar só, espelho do que vai no node 00_config do n8n.\n// Por que existe: a lógica (veredito.js e irmãos) não embute nenhum limite (seção 4.3 e 8.5). Ela recebe este\n// objeto. Mudar um limite é mudar aqui e no 00_config, nunca a lógica, e não invalida o histórico.\n// Nada aqui é segredo nem dado pessoal: telefones vêm de voos.destinatarios e o token de voos.painel_tokens.\n\nconst CONFIG_PADRAO = {\n  adultos: 2,\n  moeda: 'BRL',\n\n  // 6 e 6.1: veredito\n  teto_total: 10000,\n  dias_minimos_historico: 14,\n  fator_abaixo_media: 0.90,   // (b) preco <= media_7d x 0,90\n  fator_caro: 1.10,           // 🔴 preco >= media_7d x 1,10\n\n  // 4.1: sanidade\n  faixa_suspeito_pp: [0.45, 0.55],   // as duas pontas entram\n  janelas: {\n    rt:    { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 11 },\n    ida:   { de: '2027-10-01', ate: '2027-10-21' },\n    volta: { de: '2027-10-10', ate: '2027-11-01' },\n  },\n\n  // 4.3: qualidade\n  max_escalas_por_perna: 1,\n  duracao_max_perna_min: 1320,\n  espera_max_conexao_min: 480,\n\n  // 5.6: 2 bilhetes\n  min_economia_2_bilhetes: 300,\n\n  // 5.1 (v11): cota SerpApi. A fonte é a Account API (buscas restantes); a contagem própria (usadas no mês da\n  // v_cota_mes) é o plano B quando a Account API falha ou responde fora do formato.\n  cota_limite_mes: 250,\n  cota_aviso_restantes: 50,   // Account API: aviso com total_searches_left <= 50 (80% de 250 usados)\n  cota_trava_restantes: 25,   // Account API: trava com total_searches_left <= 25 (90% usados)\n  cota_aviso: 200,            // plano B: aviso com 200 usadas\n  cota_trava: 225,            // plano B: trava com 225 usadas\n  max_retries_por_busca: 1,\n\n  // 7.3 (v11, decisão 41): o W1 nasce com os envios desligados. Desligado, decide tudo e diz o que enviaria, mas não\n  // envia nada e não gasta o limite de 1 alerta por rota por dia. O passo 8 liga aqui e no 00_config.\n  ENVIAR_ALERTAS: false,\n\n  // 5.2 a 5.5: coleta\n  intervalo_aviasales_horas: 1,\n  horas_slots: { cal_rt_10: 0, adaptativo: 1, cal_ida: 2, cal_volta_a: 3, cal_volta_b: 4, detalhe_manha: 9, detalhe_tarde: 15 },\n  round_trip_days: { base: 10, par: 9, impar: 11 },\n  volta_a: { par: 'FCO', impar: 'NAP' },\n  volta_b: { par: 'BRI', impar: 'BDS' },\n  rotas: ['GRU⇄FCO', 'GRU→FCO / NAP→GRU', 'GRU→FCO / BRI→GRU', 'GRU→FCO / BDS→GRU'],\n  aviasales_chamadas: [\n    { origem: 'GRU', destino: 'FCO', ida_e_volta: true },\n    { origem: 'GRU', destino: 'FCO', ida_e_volta: false },\n    { origem: 'FCO', destino: 'GRU', ida_e_volta: false },\n    { origem: 'NAP', destino: 'GRU', ida_e_volta: false },\n    { origem: 'BRI', destino: 'GRU', ida_e_volta: false },\n    { origem: 'BDS', destino: 'GRU', ida_e_volta: false },\n  ],\n  aviasales_mes: '2027-10',\n  // 5.2: stops 2 = no máximo 1 escala (0 qualquer, 1 só direto, 3 até 2), em toda busca SerpApi.\n  serpapi_fixos: { adults: 2, currency: 'BRL', hl: 'pt', gl: 'br', stops: 2 },\n\n  // 7.2 e 7.4: mensagens\n  top_n: 5,\n  hora_conferencia_coletor: 7,\n  fracao_minima_horas_coletor: 0.5,\n};\n\nif (typeof module !== 'undefined' && module.exports) module.exports = CONFIG_PADRAO;\n\n// ---- código do node 00_config (W1). Acima: config.js inteiros, sem mudança. ----\nreturn [{ json: CONFIG_PADRAO }];\n"
+      }
+    },
+    {
+      "id": "e88a420a-0ff8-4254-808c-8ab7d30da8f9",
+      "name": "02_ler_fila",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- 02_ler_fila (W1): tudo o que o planejamento e os nós seguintes precisam do banco, numa linha só.\n-- Só leitura, sem parâmetro. Datas saem como texto AAAA-MM-DD e preços como número, dentro de jsonb.\nwith agora as (\n  select now() at time zone 'America/Sao_Paulo' as sp,\n         date_trunc('day', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo' as inicio_dia\n),\nhoje as (\n  select o.*, b.fonte, b.periodo,\n         extract(hour from b.buscado_em at time zone 'America/Sao_Paulo')::int as hora_busca\n  from voos.ofertas o join voos.buscas b on b.id = o.busca_id, agora a\n  where o.criado_em >= a.inicio_dia\n),\npernas as (\n  -- 5.6: pernas de só ida da SerpApi das últimas 48 h, a mais recente por rota e data; as confirmadas só de hoje.\n  select distinct on (o.rota, o.data_ida, o.confirmada)\n         o.busca_id, b.buscado_em, o.rota, o.perna, o.data_ida, o.preco_total, o.valido, o.confirmada, o.link,\n         o.cias, o.escalas, o.via, o.duracao_min, o.espera_conexao_min, o.pernoite_conexao, o.bagagem_despachada\n  from voos.ofertas o join voos.buscas b on b.id = o.busca_id, agora a\n  where o.valido and o.perna in ('ida', 'volta') and b.fonte like 'serpapi%'\n    and b.buscado_em >= now() - interval '48 hours'\n    and (not o.confirmada or b.buscado_em >= a.inicio_dia)\n  order by o.rota, o.data_ida, o.confirmada, b.buscado_em desc, o.preco_total\n),\ncalendarios as (\n  -- 5.4: a rota está truncada quando o calendário mais recente com o intervalo inteiro devolveu menos datas.\n  select rota, buscado_em, datas_recebidas,\n         upper(intervalo_pedido) - lower(intervalo_pedido) as n,\n         max(upper(intervalo_pedido) - lower(intervalo_pedido)) over (partition by rota) as n_max\n  from voos.buscas\n  where fonte = 'serpapi_calendar' and perna in ('ida', 'volta') and intervalo_pedido is not null and datas_recebidas is not null\n),\nfila as (\n  -- 5.7: candidatas de bilhete único das últimas 24 h, a que está há mais tempo sem detalhe primeiro.\n  select c.rota, c.data_ida, c.data_volta, c.noites, c.preco_total,\n         (select max(b.buscado_em) from voos.buscas b\n           where b.modo = 'detalhe' and b.rota = c.rota and b.data_ida = c.data_ida\n             and b.data_volta is not distinct from c.data_volta) as ultimo_detalhe\n  from (select distinct on (rota, data_ida, data_volta) rota, data_ida, data_volta, noites, preco_total\n        from voos.ofertas\n        where perna = 'rt' and bilhetes = 1 and valido and not confirmada and criado_em >= now() - interval '24 hours'\n        order by rota, data_ida, data_volta, preco_total) c\n  order by c.preco_total\n  limit 10\n)\nselect\n  to_char(a.sp, 'YYYY-MM-DD') as data,\n  extract(hour from a.sp)::int as hora,\n  coalesce((select serpapi_usadas from voos.v_cota_mes where mes = date_trunc('month', a.sp)), 0)::int as cota_propria,\n  coalesce((select dias_de_historico from voos.v_historico_rota where rota = 'GRU⇄FCO'), 0)::int as dias_historico_rt,\n  (select min(min_hist_anterior) from voos.v_referencias where rota = 'GRU⇄FCO') as min_hist_anterior_rt,\n  coalesce((select jsonb_object_agg(rota, dias_de_historico) from voos.v_historico_rota), '{}'::jsonb) as historico,\n  coalesce((select jsonb_agg(to_jsonb(r)) from voos.v_referencias r), '[]'::jsonb) as referencias,\n  coalesce((select jsonb_object_agg(rota || '|' || perna, m)\n            from (select rota, perna, min(preco_total) as m from voos.ofertas where valido group by 1, 2) x), '{}'::jsonb) as min_valido,\n  coalesce((select jsonb_agg(jsonb_build_object('rota', rota, 'perna', perna, 'bilhetes', bilhetes, 'data_ida', data_ida,\n              'data_volta', data_volta, 'noites', noites, 'preco_total', preco_total, 'valido', valido) order by preco_total)\n            from hoje where fonte = 'serpapi_calendar' and rota = 'GRU⇄FCO' and perna = 'rt' and hora_busca = 0 and valido), '[]'::jsonb) as calendario_00h,\n  coalesce((select jsonb_agg(to_jsonb(u))\n            from (select distinct on (rota, data_ida, noites) rota, perna, bilhetes, data_ida, data_volta, noites, preco_total, valido\n                  from hoje where perna = 'rt' and bilhetes = 1 and valido\n                  order by rota, data_ida, noites, preco_total) u), '[]'::jsonb) as unicos_hoje,\n  (select to_jsonb(c) from (select id, busca_id, rota, perna, bilhetes, data_ida, data_volta, noites, preco_total, confirmada, valido\n                            from hoje where perna = 'rt' and valido\n                            order by preco_total, confirmada desc limit 1) c) as campea_dia,\n  (select to_jsonb(m) from (select rota, data_ida, data_volta, noites, preco_total\n                            from hoje where perna = 'rt' and bilhetes = 1 and valido and not confirmada and periodo = 'madrugada'\n                            order by preco_total limit 1) m) as alvo_manha,\n  coalesce((select jsonb_agg(to_jsonb(f) order by f.ultimo_detalhe nulls first, f.preco_total) from fila f), '[]'::jsonb) as fila_detalhe,\n  coalesce((select jsonb_agg(to_jsonb(p)) from pernas p), '[]'::jsonb) as pernas,\n  coalesce((select jsonb_object_agg(rota, truncada)\n            from (select distinct on (rota) rota, datas_recebidas < n as truncada\n                  from calendarios where n = n_max order by rota, buscado_em desc) t), '{}'::jsonb) as pernas_truncadas\nfrom agora a;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "cc9bf69d-303c-4ddd-8178-f1617a688ce7",
+      "name": "02a_ler_conta_serpapi",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "url": "https://serpapi.com/account.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "aaoIxZBpn4dZnmNw",
+          "name": "Google Voos (SerpApi)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "4e56ed33-1bf4-443a-80f6-72b92262315b",
+      "name": "02b_extrair_conta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// cota.js — a cota da SerpApi (5.1, v11): lida da Account API da própria SerpApi, com a contagem própria\n// (voos.v_cota_mes) como plano B; aviso e trava no cruzamento (7.4, sem estado); no máximo 1 retry por busca.\n// Usado pelo 02b_extrair_conta, pelo 03_planejar_slot e pelo 05c_conferir_serpapi do W1.\n//\n// A RESPOSTA DA ACCOUNT API TRAZ A CHAVE DA API EM TEXTO (campo api_key). extrairConta é a única porta de entrada\n// dessa resposta: devolve um objeto NOVO com só três campos (dois números e uma data). Nada da resposta crua segue\n// no fluxo. Nenhum número de regra aqui: aviso, trava e limite vêm do cfg (00_config).\n\nconst Cota = (function () {\n  const inteiroNaoNegativo = (x) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && Math.floor(x) === x;\n  const DATA = /^\\d{4}-\\d{2}-\\d{2}$/;\n\n  // resposta: o JSON cru de https://serpapi.com/account.json (ou qualquer coisa, se a chamada falhou).\n  // Devolve { total_searches_left, this_month_usage, plan_renewal_date } ou null (fora do formato).\n  function extrairConta(resposta) {\n    if (!resposta || typeof resposta !== 'object' || Array.isArray(resposta) || resposta.error) return null;\n    const left = resposta.total_searches_left;\n    const uso = resposta.this_month_usage;\n    const renova = resposta.plan_renewal_date;\n    if (!inteiroNaoNegativo(left) || !inteiroNaoNegativo(uso)) return null;\n    if (typeof renova !== 'string' || !DATA.test(renova.slice(0, 10))) return null;\n    return { total_searches_left: left, this_month_usage: uso, plan_renewal_date: renova.slice(0, 10) };\n  }\n\n  // conta: saída de extrairConta (ou null). usadasProprias: serpapi_usadas da v_cota_mes do mês corrente.\n  // Fonte 'account_api': aviso com restantes <= cfg.cota_aviso_restantes, trava com <= cfg.cota_trava_restantes.\n  // Fonte 'contagem_propria' (plano B): aviso com usadas >= cfg.cota_aviso, trava com >= cfg.cota_trava.\n  function estado(conta, usadasProprias, cfg) {\n    if (conta) {\n      const restantes = conta.total_searches_left;\n      return {\n        fonte: 'account_api',\n        restantes,\n        usadas: conta.this_month_usage,\n        renova_em: conta.plan_renewal_date,\n        aviso: restantes <= cfg.cota_aviso_restantes,\n        travado: restantes <= cfg.cota_trava_restantes,\n        pct: Math.round((1000 * (cfg.cota_limite_mes - restantes)) / cfg.cota_limite_mes) / 10,\n      };\n    }\n    const u = Number(usadasProprias) || 0;\n    return {\n      fonte: 'contagem_propria',\n      restantes: cfg.cota_limite_mes - u,\n      usadas: u,\n      renova_em: null,\n      aviso: u >= cfg.cota_aviso,\n      travado: u >= cfg.cota_trava,\n      pct: Math.round((1000 * u) / cfg.cota_limite_mes) / 10,\n    };\n  }\n\n  // O estado depois de gastar n buscas nesta execução, pela mesma fonte. A Account API foi lida antes da busca;\n  // o que esta execução gastou sai dos restantes (e entra nas usadas da contagem própria).\n  function depoisDoConsumo(e, n, cfg) {\n    const gasto = Number(n) || 0;\n    if (e.fonte === 'account_api') {\n      return estado({ total_searches_left: Math.max(0, e.restantes - gasto), this_month_usage: e.usadas + gasto, plan_renewal_date: e.renova_em }, null, cfg);\n    }\n    return estado(null, e.usadas + gasto, cfg);\n  }\n\n  // 7.4: o aviso sai na execução em que a cota CRUZA o limite, sem estado guardado. antes: o estado lido no início\n  // da execução; depois: depoisDoConsumo(antes, gasto). Devolve [] , ['aviso_80'], ['trava'] ou os dois.\n  function avisosDoCruzamento(antes, depois) {\n    const out = [];\n    if (!antes.aviso && depois.aviso) out.push('aviso_80');\n    if (!antes.travado && depois.travado) out.push('trava');\n    return out;\n  }\n\n  // No máximo cfg.max_retries_por_busca retries, e nunca um retry que passe pela trava. estadoAgora: o estado\n  // depois do que esta execução já gastou (depoisDoConsumo).\n  function decidirRetry(tentativasFeitas, ultimaFalhou, estadoAgora, cfg) {\n    const retriesFeitos = Math.max(0, tentativasFeitas - 1);\n    if (!ultimaFalhou) return { tentar_de_novo: false };\n    if (retriesFeitos >= cfg.max_retries_por_busca) return { tentar_de_novo: false };\n    if (!estadoAgora || estadoAgora.travado) return { tentar_de_novo: false };\n    return { tentar_de_novo: true, retry: true };\n  }\n\n  return { extrairConta, estado, depoisDoConsumo, avisosDoCruzamento, decidirRetry };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Cota;\n\n// ---- código do node 02b_extrair_conta (W1). Acima: cota.js inteiros, sem mudança. ----\n// A resposta crua da Account API traz a chave da API. Daqui sai SÓ o que Cota.extrairConta devolve: dois números e\n// uma data. Se a chamada falhou ou veio fora do formato, conta = null e o 03 usa a contagem própria (plano B).\nconst conta = Cota.extrairConta($input.first().json);\nreturn [{ json: { conta, conta_lida: conta !== null } }];\n"
+      }
+    },
+    {
+      "id": "d7ab8c68-b155-4cc5-821d-ba4e721a4d78",
+      "name": "03_planejar_slot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// veredito.js — fonte única da sanidade (4.1), da normalização (4.2), da qualidade (4.3), do veredito 🟢/🟡/🔴 (6),\n// do forte candidato (6.1) e da regra dos R$ 300 para perseguir 2 bilhetes (5.6). Especificação v9.\n//\n// COMO ESTE ARQUIVO É USADO, E O QUE PODE SER MEXIDO\n// O texto inteiro deste arquivo é colado, sem mudar nada, no topo de dois Code nodes do n8n:\n// 12_ha_alerta_imediato (W1) e 05_ranking_veredito (W2). Depois dele, cada node escreve o seu próprio código,\n// que usa o objeto Veredito. O runner (test.js) compara o sha256 deste arquivo com o das duas cópias: se você\n// mudar uma vírgula aqui, tem de recopiar nos dois nodes.\n//\n// Por isso:\n//   - Nada de require, import ou API só do Node. Só JavaScript comum, que roda igual no Node e no Code node.\n//   - Nenhum número de regra escrito aqui (teto, 14 dias, 0,90, 1,10, R$ 300, escalas, durações, faixa de 45% a\n//     55%). Todos entram pelo parâmetro cfg, que no n8n vem do node 00_config e no runner vem de config.js.\n//   - Nenhum telefone, token ou chave. O repositório é público.\n//   - Tudo fica dentro de uma função que devolve o objeto Veredito, para não vazar nomes soltos no Code node.\n//   - A ÚLTIMA LINHA publica o objeto para o Node só quando \"module\" existe. No Code node ela não faz nada.\n//     Não apague essa linha e não ponha nada depois dela.\n\nconst Veredito = (function () {\n  const COR = { VERDE: '🟢', AMARELO: '🟡', VERMELHO: '🔴' };\n\n  function numero(x) {\n    return x === null || x === undefined || x === '' ? null : Number(x);\n  }\n\n  // ---------------------------------------------------------------- 4.2 normalização\n  // Devolve o preço total para os adultos da viagem, o preço por pessoa e a regra aplicada (sempre preenchida).\n  function normalizar(precoBruto, fonte, cfg) {\n    const bruto = numero(precoBruto);\n    if (fonte === 'aviasales_dates') {\n      const total = bruto === null ? null : bruto * cfg.adultos;\n      return { preco_total: total, preco_pp: bruto, regra_normalizacao: 'aviasales_x' + cfg.adultos + '_adultos' };\n    }\n    // SerpApi: premissa da 4.2, o price com adults = cfg.adultos já é o total.\n    return {\n      preco_total: bruto,\n      preco_pp: bruto === null ? null : bruto / cfg.adultos,\n      regra_normalizacao: 'nenhuma',\n    };\n  }\n\n  // ---------------------------------------------------------------- 4.1 sanidade\n  // oferta: { perna, preco_total, moeda, data_ida, noites }\n  // ctx:    { adultos_busca, min_valido_rota_perna }  (min = menor preco_total válido já visto na rota e na perna)\n  // Devolve { valido, motivo_invalido }. Nunca apaga nada: quem grava usa isto para marcar a linha.\n  function sanidade(oferta, ctx, cfg) {\n    const preco = numero(oferta.preco_total);\n    const perna = oferta.perna || 'rt';\n    const motivo = (m) => ({ valido: false, motivo_invalido: m });\n\n    if (preco === null || !(preco > 0)) return motivo('preco_zero');\n    if ((oferta.moeda || '') !== cfg.moeda) return motivo('moeda_errada');\n    if (numero(ctx && ctx.adultos_busca) !== cfg.adultos) return motivo('passageiros_errados');\n\n    // Só estas duas dependem de existir um mínimo válido na rota e na perna (4.1, v9).\n    const min = numero(ctx && ctx.min_valido_rota_perna);\n    if (min !== null && min > 0) {\n      const [baixo, alto] = cfg.faixa_suspeito_pp;\n      if (preco >= baixo * min && preco <= alto * min) return motivo('preco_suspeito_pp');\n      if (preco < baixo * min) return motivo('preco_implausivel');\n    }\n\n    const d = oferta.data_ida || '';\n    if (perna === 'rt') {\n      const j = cfg.janelas.rt;\n      if (d < j.ida_de || d > j.ida_ate) return motivo('data_fora_janela');\n      const n = numero(oferta.noites);\n      if (n === null || n < j.noites_min || n > j.noites_max) return motivo('noites_fora_janela');\n    } else {\n      const j = cfg.janelas[perna];\n      if (!j || d < j.de || d > j.ate) return motivo('data_fora_janela');\n    }\n    return { valido: true, motivo_invalido: null };\n  }\n\n  // ---------------------------------------------------------------- 4.3 qualidade\n  // escalas e duracao_min são o MAIOR valor entre as pernas da oferta (o normalizador grava assim).\n  // Devolve { passa, motivos[] }. Bagagem só reprova quando está provadamente excluída.\n  function qualidade(oferta, cfg) {\n    const motivos = [];\n    if (oferta.bagagem_despachada === 'nao_incluida') motivos.push('bagagem_paga');\n    const esc = numero(oferta.escalas);\n    if (esc !== null && esc > cfg.max_escalas_por_perna) motivos.push('escalas');\n    const dur = numero(oferta.duracao_min);\n    if (dur !== null && dur > cfg.duracao_max_perna_min) motivos.push('duracao');\n    const esp = numero(oferta.espera_conexao_min);\n    if (oferta.pernoite_conexao === true || (esp !== null && esp > cfg.espera_max_conexao_min)) motivos.push('espera_conexao');\n    return { passa: motivos.length === 0, motivos };\n  }\n\n  // ---------------------------------------------------------------- 6 e 6.1 veredito\n  // oferta: { perna, valido, confirmada, bilhetes, preco_total, nivel_google, bagagem_despachada, ...qualidade }\n  // ref:    { min_hist_anterior, media_7d, dias_de_historico, tem_comparacao_bilhete_unico }\n  // Devolve { elegivel, cor, rotulos[], forte_candidato, novo_minimo, motivos_fora }\n  function rotuloHistorico(dias, cfg) {\n    return 'histórico insuficiente (' + dias + ' de ' + cfg.dias_minimos_historico + ' dias)';\n  }\n  function rotuloForte(dias, cfg) {\n    return 'forte candidato (histórico insuficiente: ' + dias + ' de ' + cfg.dias_minimos_historico + ' dias)';\n  }\n\n  function avaliar(oferta, ref, cfg) {\n    const fora = (motivos) => ({ elegivel: false, cor: null, rotulos: [], forte_candidato: false, novo_minimo: false, motivos_fora: motivos });\n    if (oferta.valido === false) return fora(['invalida']);\n    if ((oferta.perna || 'rt') !== 'rt') return fora(['perna_so_ida']);\n    const q = qualidade(oferta, cfg);\n    if (!q.passa) return fora(q.motivos);\n\n    const preco = numero(oferta.preco_total);\n    const min = numero(ref.min_hist_anterior);\n    const media = numero(ref.media_7d);\n    const dias = numero(ref.dias_de_historico) || 0;\n    const confirmada = oferta.confirmada === true;\n    const doisBilhetes = numero(oferta.bilhetes) === 2;\n    const comparacaoOk = !doisBilhetes || ref.tem_comparacao_bilhete_unico === true;\n    const novoMinimo = min !== null && preco < min;\n    const base = { elegivel: true, novo_minimo: novoMinimo, motivos_fora: [] };\n\n    // 🔴 primeiro: o teto é barreira dura, e caro demais contra a média vence qualquer outra condição.\n    if (preco > cfg.teto_total || (media !== null && preco >= media * cfg.fator_caro)) {\n      return Object.assign(base, { cor: COR.VERMELHO, rotulos: [], forte_candidato: false });\n    }\n\n    const historicoOk = dias >= cfg.dias_minimos_historico;\n    const abaixo = novoMinimo || (media !== null && preco <= media * cfg.fator_abaixo_media) || oferta.nivel_google === 'low';\n    if (confirmada && historicoOk && abaixo && comparacaoOk) {\n      return Object.assign(base, { cor: COR.VERDE, rotulos: [], forte_candidato: false });\n    }\n\n    const bagagemRotulo = oferta.bagagem_despachada === 'nao_informada' ? ['bagagem não confirmada'] : [];\n\n    // 6.1: destaque nos primeiros dias. Substitui os rótulos de ordem 1 a 3.\n    const forte = !historicoOk && confirmada && preco <= cfg.teto_total && oferta.nivel_google === 'low' && comparacaoOk;\n    if (forte) {\n      return Object.assign(base, { cor: COR.AMARELO, rotulos: [rotuloForte(dias, cfg)].concat(bagagemRotulo), forte_candidato: true });\n    }\n\n    // 6: todos os rótulos que se aplicam, nesta ordem fixa. Por último, o de 5.6 (v10): 2 bilhetes sem bilhete único\n    // para comparar nem na mesma rota nem em GRU⇄FCO.\n    const rotulos = [];\n    if (!confirmada) rotulos.push('a confirmar');\n    if (!historicoOk) rotulos.push(rotuloHistorico(dias, cfg));\n    else if (min === null && media === null) rotulos.push('sem referência');\n    const semComparacao = comparacaoOk ? [] : ['sem bilhete único para comparar'];\n    return Object.assign(base, { cor: COR.AMARELO, rotulos: rotulos.concat(bagagemRotulo, semComparacao), forte_candidato: false });\n  }\n\n  // ---------------------------------------------------------------- 5.6 perseguir 2 bilhetes\n  // Só vale gastar as 2 buscas quando a oferta de 2 bilhetes é a campeã do dia e economiza o mínimo configurado\n  // contra o melhor bilhete único do mesmo período.\n  function devePerseguirDoisBilhetes(ofertaDois, melhorUnico, ehCampea, cfg) {\n    if (!ehCampea || numero(ofertaDois.bilhetes) !== 2) return { perseguir: false, economia: null };\n    const unico = numero(melhorUnico && melhorUnico.preco_total);\n    if (unico === null) return { perseguir: false, economia: null };\n    const economia = unico - numero(ofertaDois.preco_total);\n    return { perseguir: economia >= cfg.min_economia_2_bilhetes, economia };\n  }\n\n  return { COR, normalizar, sanidade, qualidade, avaliar, devePerseguirDoisBilhetes };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Veredito;\n// dois_bilhetes.js — corpo do node 10_montar_2_bilhetes (W1): soma a melhor ida de só ida com a melhor volta de só ida\n// para cada data e duração (5.6), sem gastar busca. Também acha o melhor bilhete único do mesmo período, que toda\n// oferta de 2 bilhetes tem de mostrar ao lado (5.6 e 6, condição 6). Só usa pernas válidas.\n\nconst DoisBilhetes = (function () {\n  function somaDias(data, n) {\n    const [y, m, d] = data.split('-').map(Number);\n    const t = new Date(Date.UTC(y, m - 1, d + n));\n    return t.toISOString().slice(0, 10);\n  }\n  function melhorPor(linhas, chave) {\n    const m = {};\n    for (const l of linhas) {\n      if (l.valido === false) continue;\n      const k = chave(l);\n      if (!m[k] || Number(l.preco_total) < Number(m[k].preco_total)) m[k] = l;\n    }\n    return m;\n  }\n  const maisRecente = (a, b) => (String(a.buscado_em || '') >= String(b.buscado_em || '') ? a : b);\n  const vazio = (x) => x === null || x === undefined;\n  const maior = (a, b) => (vazio(a) && vazio(b) ? null : Math.max(vazio(a) ? -Infinity : Number(a), vazio(b) ? -Infinity : Number(b)));\n  function unir(a, b) {\n    const xs = [].concat(a || [], b || []).filter((x, i, t) => x && t.indexOf(x) === i);\n    return xs.length ? xs : null;\n  }\n  function bagagemDasDuas(a, b) {\n    if (a.bagagem_despachada === 'nao_incluida' || b.bagagem_despachada === 'nao_incluida') return 'nao_incluida';\n    if (a.bagagem_despachada === 'incluida' && b.bagagem_despachada === 'incluida') return 'incluida';\n    return 'nao_informada';\n  }\n\n  // idas: pernas 'ida' (rota GRU→FCO); voltas: pernas 'volta' (rota X→GRU). Cada uma com busca_id e buscado_em.\n  function montar(idas, voltas, cfg) {\n    const j = cfg.janelas.rt;\n    const melhorIda = melhorPor(idas.filter((l) => l.perna === 'ida'), (l) => l.data_ida);\n    const melhorVolta = melhorPor(voltas.filter((l) => l.perna === 'volta'), (l) => l.rota + '|' + l.data_ida);\n    const rotasVolta = Object.keys(melhorVolta).map((k) => k.split('|')[0]).filter((r, i, xs) => xs.indexOf(r) === i);\n    const ofertas = [];\n    for (const dataIda of Object.keys(melhorIda).sort()) {\n      if (dataIda < j.ida_de || dataIda > j.ida_ate) continue;\n      const ida = melhorIda[dataIda];\n      for (const rotaVolta of rotasVolta) {\n        const aeroporto = rotaVolta.split('→')[0];\n        for (let n = j.noites_min; n <= j.noites_max; n++) {\n          const volta = melhorVolta[rotaVolta + '|' + somaDias(dataIda, n)];\n          if (!volta) continue;\n          const total = Number(ida.preco_total) + Number(volta.preco_total);\n          // 5.6: confirmada só quando as DUAS pernas vieram de busca detalhada. escalas e duracao_min guardam o maior\n          // valor entre as pernas (o filtro de 4.3 é por perna); bagagem: paga em qualquer perna reprova, incluída só\n          // se incluída nas duas.\n          const confirmada = ida.confirmada === true && volta.confirmada === true;\n          ofertas.push({\n            rota: aeroporto === 'FCO' ? 'GRU⇄FCO' : 'GRU→FCO / ' + rotaVolta,\n            perna: 'rt', bilhetes: 2, data_ida: dataIda, data_volta: volta.data_ida, noites: n,\n            preco_total: total, preco_pp: total / cfg.adultos, moeda: cfg.moeda,\n            confirmada, bagagem_despachada: bagagemDasDuas(ida, volta), regra_normalizacao: 'soma_2_bilhetes',\n            busca_id: maisRecente(ida, volta).busca_id, busca_ida_id: ida.busca_id, busca_volta_id: volta.busca_id,\n            link: ida.link || null, link_volta: volta.link || null,\n            cias: unir(ida.cias, volta.cias), escalas: maior(ida.escalas, volta.escalas), duracao_min: maior(ida.duracao_min, volta.duracao_min),\n            via: unir(ida.via, volta.via), espera_conexao_min: maior(ida.espera_conexao_min, volta.espera_conexao_min),\n            pernoite_conexao: ida.pernoite_conexao === true || volta.pernoite_conexao === true ? true : null,\n          });\n        }\n      }\n    }\n    return ofertas;\n  }\n\n  // 5.6 (v10): o melhor bilhete único do mesmo período, nesta ordem:\n  //   1. mesma rota, mesma data de ida, mesmas noites;\n  //   2. senão, GRU⇄FCO com a mesma data de ida e as mesmas noites (a mensagem diz a rota);\n  //   3. senão, null: não há comparação, e a oferta não vai à confirmação.\n  // Devolve { oferta, rota, origem: 'mesma_rota' | 'fallback_gru_fco' } ou null.\n  const ROTA_FALLBACK = 'GRU⇄FCO';\n  function melhorDaRota(ofertaDois, unicos, rota) {\n    let melhor = null;\n    for (const u of unicos) {\n      if (u.valido === false || Number(u.bilhetes) !== 1 || u.perna !== 'rt') continue;\n      if (u.rota !== rota || u.data_ida !== ofertaDois.data_ida || Number(u.noites) !== Number(ofertaDois.noites)) continue;\n      if (!melhor || Number(u.preco_total) < Number(melhor.preco_total)) melhor = u;\n    }\n    return melhor;\n  }\n  function melhorUnicoDoPeriodo(ofertaDois, unicos) {\n    const mesma = melhorDaRota(ofertaDois, unicos, ofertaDois.rota);\n    if (mesma) return { oferta: mesma, rota: mesma.rota, origem: 'mesma_rota' };\n    if (ofertaDois.rota !== ROTA_FALLBACK) {\n      const fb = melhorDaRota(ofertaDois, unicos, ROTA_FALLBACK);\n      if (fb) return { oferta: fb, rota: fb.rota, origem: 'fallback_gru_fco' };\n    }\n    return null;\n  }\n\n  return { montar, melhorUnicoDoPeriodo, somaDias };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = DoisBilhetes;\n// cota.js — a cota da SerpApi (5.1, v11): lida da Account API da própria SerpApi, com a contagem própria\n// (voos.v_cota_mes) como plano B; aviso e trava no cruzamento (7.4, sem estado); no máximo 1 retry por busca.\n// Usado pelo 02b_extrair_conta, pelo 03_planejar_slot e pelo 05c_conferir_serpapi do W1.\n//\n// A RESPOSTA DA ACCOUNT API TRAZ A CHAVE DA API EM TEXTO (campo api_key). extrairConta é a única porta de entrada\n// dessa resposta: devolve um objeto NOVO com só três campos (dois números e uma data). Nada da resposta crua segue\n// no fluxo. Nenhum número de regra aqui: aviso, trava e limite vêm do cfg (00_config).\n\nconst Cota = (function () {\n  const inteiroNaoNegativo = (x) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && Math.floor(x) === x;\n  const DATA = /^\\d{4}-\\d{2}-\\d{2}$/;\n\n  // resposta: o JSON cru de https://serpapi.com/account.json (ou qualquer coisa, se a chamada falhou).\n  // Devolve { total_searches_left, this_month_usage, plan_renewal_date } ou null (fora do formato).\n  function extrairConta(resposta) {\n    if (!resposta || typeof resposta !== 'object' || Array.isArray(resposta) || resposta.error) return null;\n    const left = resposta.total_searches_left;\n    const uso = resposta.this_month_usage;\n    const renova = resposta.plan_renewal_date;\n    if (!inteiroNaoNegativo(left) || !inteiroNaoNegativo(uso)) return null;\n    if (typeof renova !== 'string' || !DATA.test(renova.slice(0, 10))) return null;\n    return { total_searches_left: left, this_month_usage: uso, plan_renewal_date: renova.slice(0, 10) };\n  }\n\n  // conta: saída de extrairConta (ou null). usadasProprias: serpapi_usadas da v_cota_mes do mês corrente.\n  // Fonte 'account_api': aviso com restantes <= cfg.cota_aviso_restantes, trava com <= cfg.cota_trava_restantes.\n  // Fonte 'contagem_propria' (plano B): aviso com usadas >= cfg.cota_aviso, trava com >= cfg.cota_trava.\n  function estado(conta, usadasProprias, cfg) {\n    if (conta) {\n      const restantes = conta.total_searches_left;\n      return {\n        fonte: 'account_api',\n        restantes,\n        usadas: conta.this_month_usage,\n        renova_em: conta.plan_renewal_date,\n        aviso: restantes <= cfg.cota_aviso_restantes,\n        travado: restantes <= cfg.cota_trava_restantes,\n        pct: Math.round((1000 * (cfg.cota_limite_mes - restantes)) / cfg.cota_limite_mes) / 10,\n      };\n    }\n    const u = Number(usadasProprias) || 0;\n    return {\n      fonte: 'contagem_propria',\n      restantes: cfg.cota_limite_mes - u,\n      usadas: u,\n      renova_em: null,\n      aviso: u >= cfg.cota_aviso,\n      travado: u >= cfg.cota_trava,\n      pct: Math.round((1000 * u) / cfg.cota_limite_mes) / 10,\n    };\n  }\n\n  // O estado depois de gastar n buscas nesta execução, pela mesma fonte. A Account API foi lida antes da busca;\n  // o que esta execução gastou sai dos restantes (e entra nas usadas da contagem própria).\n  function depoisDoConsumo(e, n, cfg) {\n    const gasto = Number(n) || 0;\n    if (e.fonte === 'account_api') {\n      return estado({ total_searches_left: Math.max(0, e.restantes - gasto), this_month_usage: e.usadas + gasto, plan_renewal_date: e.renova_em }, null, cfg);\n    }\n    return estado(null, e.usadas + gasto, cfg);\n  }\n\n  // 7.4: o aviso sai na execução em que a cota CRUZA o limite, sem estado guardado. antes: o estado lido no início\n  // da execução; depois: depoisDoConsumo(antes, gasto). Devolve [] , ['aviso_80'], ['trava'] ou os dois.\n  function avisosDoCruzamento(antes, depois) {\n    const out = [];\n    if (!antes.aviso && depois.aviso) out.push('aviso_80');\n    if (!antes.travado && depois.travado) out.push('trava');\n    return out;\n  }\n\n  // No máximo cfg.max_retries_por_busca retries, e nunca um retry que passe pela trava. estadoAgora: o estado\n  // depois do que esta execução já gastou (depoisDoConsumo).\n  function decidirRetry(tentativasFeitas, ultimaFalhou, estadoAgora, cfg) {\n    const retriesFeitos = Math.max(0, tentativasFeitas - 1);\n    if (!ultimaFalhou) return { tentar_de_novo: false };\n    if (retriesFeitos >= cfg.max_retries_por_busca) return { tentar_de_novo: false };\n    if (!estadoAgora || estadoAgora.travado) return { tentar_de_novo: false };\n    return { tentar_de_novo: true, retry: true };\n  }\n\n  return { extrairConta, estado, depoisDoConsumo, avisosDoCruzamento, decidirRetry };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Cota;\n// planejamento.js — corpo do node 03_planejar_slot (W1): decide, para a hora atual, qual busca SerpApi fazer (ou\n// nenhuma) e quais chamadas do Aviasales. Cobre a trava de cota lida antes de tudo (5.1), os 7 slots (5.2), o slot\n// adaptativo das 01:00 que só confirma bilhete único (5.3), as metades depois de truncamento (5.4) e a confirmação de\n// 2 bilhetes nos slots das 09:00 e 15:00 (5.6). Não chama nada: só devolve os pedidos.\n\nconst Planejamento = (function () {\n  function diaDoMes(data) { return Number(String(data).slice(8, 10)); }\n  const par = (data) => diaDoMes(data) % 2 === 0;\n  function somaDias(data, n) {\n    const [y, m, d] = data.split('-').map(Number);\n    return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);\n  }\n  function diasEntre(a, b) {\n    const [ya, ma, da] = a.split('-').map(Number);\n    const [yb, mb, db] = b.split('-').map(Number);\n    return Math.round((Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / 86400000);\n  }\n\n  // 5.4: depois de truncamento, a primeira metade do intervalo nas noites de dia par, a segunda nas de dia ímpar.\n  function intervaloDoDia(de, ate, truncado, data) {\n    if (!truncado) return { de, ate };\n    const total = diasEntre(de, ate) + 1;\n    const metade = Math.floor(total / 2);\n    return par(data) ? { de, ate: somaDias(de, metade - 1) } : { de: somaDias(de, metade), ate };\n  }\n\n  function calendario(type, rota, perna, origem, destino, intervalo, extra, cfg) {\n    // 5.8: o intervalo vai em date_range_start/date_range_end; round_trip_days só existe em type=1 (vem em extra).\n    const requisicao = Object.assign({ engine: 'google_flights_calendar', type: String(type), departure_id: origem, arrival_id: destino,\n      date_range_start: intervalo.de, date_range_end: intervalo.ate }, extra || {}, cfg.serpapi_fixos);\n    return { fonte: 'serpapi_calendar', modo: 'calendario', engine: 'google_flights_calendar', type, rota, perna,\n      intervalo: intervalo, intervalo_pedido: '[' + intervalo.de + ',' + intervalo.ate + ']',\n      round_trip_days: extra && extra.round_trip_days, requisicao };\n  }\n\n  function detalheUnico(alvo, cfg) {\n    const rt = alvo.rota === 'GRU⇄FCO';\n    const volta = rt ? 'FCO' : alvo.rota.split('/ ')[1].split('→')[0];\n    const requisicao = rt\n      ? Object.assign({ engine: 'google_flights', type: '1', departure_id: 'GRU', arrival_id: 'FCO', outbound_date: alvo.data_ida, return_date: alvo.data_volta }, cfg.serpapi_fixos)\n      : Object.assign({ engine: 'google_flights', type: '3', multi_city_json: JSON.stringify([\n        { departure_id: 'GRU', arrival_id: 'FCO', date: alvo.data_ida }, { departure_id: volta, arrival_id: 'GRU', date: alvo.data_volta }]) }, cfg.serpapi_fixos);\n    return { fonte: 'serpapi_flights', modo: 'detalhe', engine: 'google_flights', type: rt ? 1 : 3, rota: alvo.rota, perna: 'rt',\n      data_ida: alvo.data_ida, data_volta: alvo.data_volta, noites: alvo.noites, bilhetes: 1, requisicao };\n  }\n\n  function detalhePerna(oferta2, qual, cfg) {\n    const ehIda = qual === 'ida';\n    const volta = oferta2.rota === 'GRU⇄FCO' ? 'FCO' : oferta2.rota.split('/ ')[1].split('→')[0];\n    const origem = ehIda ? 'GRU' : volta;\n    const destino = ehIda ? 'FCO' : 'GRU';\n    const data = ehIda ? oferta2.data_ida : oferta2.data_volta;\n    return { fonte: 'serpapi_flights', modo: 'detalhe', engine: 'google_flights', type: 2, rota: origem + '→' + destino, perna: qual,\n      data_ida: data, para_dois_bilhetes: { rota: oferta2.rota, data_ida: oferta2.data_ida, noites: oferta2.noites },\n      requisicao: Object.assign({ engine: 'google_flights', type: '2', departure_id: origem, arrival_id: destino, outbound_date: data }, cfg.serpapi_fixos) };\n  }\n\n  // entrada: { data, hora, cota: Cota.estado(...), dias_historico_rt, min_hist_anterior_rt, calendario_00h: [ofertas rt de 1 bilhete],\n  //            campea_2b: { oferta, perseguir } | null, alvo_manha, fila_detalhe: [alvos], pernas_truncadas: { rota: bool } }\n  function planejar(e, cfg) {\n    const h = cfg.horas_slots;\n    const aviasales = e.hora % cfg.intervalo_aviasales_horas === 0\n      ? cfg.aviasales_chamadas.map((c) => ({ fonte: 'aviasales_dates', modo: 'varredura', origem: c.origem, destino: c.destino,\n        ida_e_volta: c.ida_e_volta, departure_at: cfg.aviasales_mes }))\n      : [];\n    const sai = (serpapi, motivo) => ({ serpapi, motivo, aviasales });\n\n    // 5.1 (v11): a cota é lida antes de planejar o slot (Account API, ou a contagem própria como plano B) e chega\n    // pronta em e.cota (Cota.estado). Sem estado de cota, nenhuma busca SerpApi: na dúvida, não gasta.\n    if (!e.cota || typeof e.cota.travado !== 'boolean') return sai(null, 'cota_desconhecida');\n    if (e.cota.travado) return sai(null, 'trava');\n\n    const jr = cfg.janelas.rt;\n    const jv = cfg.janelas.volta;\n    const truncada = (rota) => !!(e.pernas_truncadas && e.pernas_truncadas[rota]);\n\n    switch (e.hora) {\n      case h.cal_rt_10:\n        return sai(calendario(1, 'GRU⇄FCO', 'rt', 'GRU', 'FCO', { de: jr.ida_de, ate: jr.ida_ate }, { round_trip_days: cfg.round_trip_days.base }, cfg), 'calendario_rt_10');\n      case h.adaptativo: {\n        // 5.3: vira detalhe se o calendário das 00:00 achou preço abaixo do mínimo anterior, ou, nos primeiros dias,\n        // qualquer preço dentro do teto. SÓ bilhete único: a campeã de 2 bilhetes viria das pernas da noite anterior.\n        const cal = (e.calendario_00h || []).filter((o) => Number(o.bilhetes || 1) === 1 && o.valido !== false);\n        const min = e.min_hist_anterior_rt == null ? null : Number(e.min_hist_anterior_rt);\n        const cedo = (Number(e.dias_historico_rt) || 0) < cfg.dias_minimos_historico;\n        const qualifica = cal.filter((o) => (min !== null && Number(o.preco_total) < min) || (cedo && Number(o.preco_total) <= cfg.teto_total))\n          .sort((a, b) => Number(a.preco_total) - Number(b.preco_total));\n        if (qualifica.length) return sai(detalheUnico(qualifica[0], cfg), 'adaptativo_detalhe_unico');\n        const rtd = par(e.data) ? cfg.round_trip_days.par : cfg.round_trip_days.impar;\n        return sai(calendario(1, 'GRU⇄FCO', 'rt', 'GRU', 'FCO', { de: jr.ida_de, ate: jr.ida_ate }, { round_trip_days: rtd }, cfg), 'calendario_rt_' + rtd);\n      }\n      case h.cal_ida:\n        return sai(calendario(2, 'GRU→FCO', 'ida', 'GRU', 'FCO', intervaloDoDia(jr.ida_de, jr.ida_ate, truncada('GRU→FCO'), e.data), null, cfg), 'calendario_ida');\n      case h.cal_volta_a:\n      case h.cal_volta_b: {\n        const lado = e.hora === h.cal_volta_a ? cfg.volta_a : cfg.volta_b;\n        const aero = par(e.data) ? lado.par : lado.impar;\n        const rota = aero + '→GRU';\n        return sai(calendario(2, rota, 'volta', aero, 'GRU', intervaloDoDia(jv.de, jv.ate, truncada(rota), e.data), null, cfg), 'calendario_volta_' + aero);\n      }\n      case h.detalhe_manha:\n      case h.detalhe_tarde: {\n        // 5.6: 2 bilhetes só quando é a campeã e economiza o mínimo; ida às 09:00, volta às 15:00.\n        if (e.campea_2b && e.campea_2b.perseguir) {\n          return sai(detalhePerna(e.campea_2b.oferta, e.hora === h.detalhe_manha ? 'ida' : 'volta', cfg), 'confirma_2_bilhetes');\n        }\n        const alvo = e.hora === h.detalhe_manha ? (e.alvo_manha || (e.fila_detalhe || [])[0]) : (e.fila_detalhe || [])[0];\n        return alvo ? sai(detalheUnico(alvo, cfg), 'detalhe_unico') : sai(null, 'sem_alvo');\n      }\n      default:\n        return sai(null, 'sem_slot_serpapi');\n    }\n  }\n\n  return { planejar, intervaloDoDia };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Planejamento;\n\n// ---- código do node 03_planejar_slot (W1). Acima: veredito.js, dois_bilhetes.js, cota.js, planejamento.js inteiros, sem mudança. ----\nconst executado = (nome) => { try { const r = $(nome); if (r.isExecuted === false) return false; return r.all().length > 0; } catch (e) { return false; } };\nconst linhaFila = () => {\n  for (const nome of ['02f_ler_fila_de_novo', '02_ler_fila']) {\n    if (!executado(nome)) continue;\n    const j = $(nome).first().json;\n    if (j && j.hora !== undefined && j.hora !== null) return j;\n  }\n  throw new Error('02_ler_fila: a leitura do banco não chegou');\n};\nconst cfg = $('00_config').first().json;\nconst f = linhaFila();\nconst conta = $('02b_extrair_conta').first().json.conta;\nconst cota = Cota.estado(conta, f.cota_propria, cfg);\n// 5.6: a campeã do dia só vira confirmação de 2 bilhetes se for de 2 bilhetes e economizar o mínimo.\nlet campea_2b = null;\nconst c = f.campea_dia;\nif (c && Number(c.bilhetes) === 2 && c.confirmada !== true) {\n  const comp = DoisBilhetes.melhorUnicoDoPeriodo(c, f.unicos_hoje || []);\n  const d = Veredito.devePerseguirDoisBilhetes(c, comp && comp.oferta, true, cfg);\n  campea_2b = { oferta: c, perseguir: d.perseguir, economia: d.economia };\n}\nconst plano = Planejamento.planejar({\n  data: f.data, hora: Number(f.hora), cota,\n  dias_historico_rt: Number(f.dias_historico_rt || 0), min_hist_anterior_rt: f.min_hist_anterior_rt,\n  calendario_00h: f.calendario_00h || [], campea_2b, alvo_manha: f.alvo_manha || null,\n  fila_detalhe: f.fila_detalhe || [], pernas_truncadas: f.pernas_truncadas || {},\n}, cfg);\nreturn [{ json: { data: f.data, hora: Number(f.hora), cota_inicio: cota, plano, tem_serpapi: !!plano.serpapi } }];\n"
+      }
+    },
+    {
+      "id": "e6ad0141-874f-4613-8982-8e227713fa5a",
+      "name": "02e_esperar_banco",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        200
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 20,
+        "unit": "seconds"
+      },
+      "webhookId": "9c95f158-bd58-449b-8e93-1d1b244f22e1"
+    },
+    {
+      "id": "964abc5f-67f4-4673-8ce1-0d7ab79fc8c8",
+      "name": "02f_ler_fila_de_novo",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        880,
+        200
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- 02_ler_fila (W1): tudo o que o planejamento e os nós seguintes precisam do banco, numa linha só.\n-- Só leitura, sem parâmetro. Datas saem como texto AAAA-MM-DD e preços como número, dentro de jsonb.\nwith agora as (\n  select now() at time zone 'America/Sao_Paulo' as sp,\n         date_trunc('day', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo' as inicio_dia\n),\nhoje as (\n  select o.*, b.fonte, b.periodo,\n         extract(hour from b.buscado_em at time zone 'America/Sao_Paulo')::int as hora_busca\n  from voos.ofertas o join voos.buscas b on b.id = o.busca_id, agora a\n  where o.criado_em >= a.inicio_dia\n),\npernas as (\n  -- 5.6: pernas de só ida da SerpApi das últimas 48 h, a mais recente por rota e data; as confirmadas só de hoje.\n  select distinct on (o.rota, o.data_ida, o.confirmada)\n         o.busca_id, b.buscado_em, o.rota, o.perna, o.data_ida, o.preco_total, o.valido, o.confirmada, o.link,\n         o.cias, o.escalas, o.via, o.duracao_min, o.espera_conexao_min, o.pernoite_conexao, o.bagagem_despachada\n  from voos.ofertas o join voos.buscas b on b.id = o.busca_id, agora a\n  where o.valido and o.perna in ('ida', 'volta') and b.fonte like 'serpapi%'\n    and b.buscado_em >= now() - interval '48 hours'\n    and (not o.confirmada or b.buscado_em >= a.inicio_dia)\n  order by o.rota, o.data_ida, o.confirmada, b.buscado_em desc, o.preco_total\n),\ncalendarios as (\n  -- 5.4: a rota está truncada quando o calendário mais recente com o intervalo inteiro devolveu menos datas.\n  select rota, buscado_em, datas_recebidas,\n         upper(intervalo_pedido) - lower(intervalo_pedido) as n,\n         max(upper(intervalo_pedido) - lower(intervalo_pedido)) over (partition by rota) as n_max\n  from voos.buscas\n  where fonte = 'serpapi_calendar' and perna in ('ida', 'volta') and intervalo_pedido is not null and datas_recebidas is not null\n),\nfila as (\n  -- 5.7: candidatas de bilhete único das últimas 24 h, a que está há mais tempo sem detalhe primeiro.\n  select c.rota, c.data_ida, c.data_volta, c.noites, c.preco_total,\n         (select max(b.buscado_em) from voos.buscas b\n           where b.modo = 'detalhe' and b.rota = c.rota and b.data_ida = c.data_ida\n             and b.data_volta is not distinct from c.data_volta) as ultimo_detalhe\n  from (select distinct on (rota, data_ida, data_volta) rota, data_ida, data_volta, noites, preco_total\n        from voos.ofertas\n        where perna = 'rt' and bilhetes = 1 and valido and not confirmada and criado_em >= now() - interval '24 hours'\n        order by rota, data_ida, data_volta, preco_total) c\n  order by c.preco_total\n  limit 10\n)\nselect\n  to_char(a.sp, 'YYYY-MM-DD') as data,\n  extract(hour from a.sp)::int as hora,\n  coalesce((select serpapi_usadas from voos.v_cota_mes where mes = date_trunc('month', a.sp)), 0)::int as cota_propria,\n  coalesce((select dias_de_historico from voos.v_historico_rota where rota = 'GRU⇄FCO'), 0)::int as dias_historico_rt,\n  (select min(min_hist_anterior) from voos.v_referencias where rota = 'GRU⇄FCO') as min_hist_anterior_rt,\n  coalesce((select jsonb_object_agg(rota, dias_de_historico) from voos.v_historico_rota), '{}'::jsonb) as historico,\n  coalesce((select jsonb_agg(to_jsonb(r)) from voos.v_referencias r), '[]'::jsonb) as referencias,\n  coalesce((select jsonb_object_agg(rota || '|' || perna, m)\n            from (select rota, perna, min(preco_total) as m from voos.ofertas where valido group by 1, 2) x), '{}'::jsonb) as min_valido,\n  coalesce((select jsonb_agg(jsonb_build_object('rota', rota, 'perna', perna, 'bilhetes', bilhetes, 'data_ida', data_ida,\n              'data_volta', data_volta, 'noites', noites, 'preco_total', preco_total, 'valido', valido) order by preco_total)\n            from hoje where fonte = 'serpapi_calendar' and rota = 'GRU⇄FCO' and perna = 'rt' and hora_busca = 0 and valido), '[]'::jsonb) as calendario_00h,\n  coalesce((select jsonb_agg(to_jsonb(u))\n            from (select distinct on (rota, data_ida, noites) rota, perna, bilhetes, data_ida, data_volta, noites, preco_total, valido\n                  from hoje where perna = 'rt' and bilhetes = 1 and valido\n                  order by rota, data_ida, noites, preco_total) u), '[]'::jsonb) as unicos_hoje,\n  (select to_jsonb(c) from (select id, busca_id, rota, perna, bilhetes, data_ida, data_volta, noites, preco_total, confirmada, valido\n                            from hoje where perna = 'rt' and valido\n                            order by preco_total, confirmada desc limit 1) c) as campea_dia,\n  (select to_jsonb(m) from (select rota, data_ida, data_volta, noites, preco_total\n                            from hoje where perna = 'rt' and bilhetes = 1 and valido and not confirmada and periodo = 'madrugada'\n                            order by preco_total limit 1) m) as alvo_manha,\n  coalesce((select jsonb_agg(to_jsonb(f) order by f.ultimo_detalhe nulls first, f.preco_total) from fila f), '[]'::jsonb) as fila_detalhe,\n  coalesce((select jsonb_agg(to_jsonb(p)) from pernas p), '[]'::jsonb) as pernas,\n  coalesce((select jsonb_object_agg(rota, truncada)\n            from (select distinct on (rota) rota, datas_recebidas < n as truncada\n                  from calendarios where n = n_max order by rota, buscado_em desc) t), '{}'::jsonb) as pernas_truncadas\nfrom agora a;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "ba78a679-425e-41ed-8256-55eeaf9c19a2",
+      "name": "02g_parar_banco_fora",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "W1: o banco não respondeu ao 02_ler_fila nem na segunda tentativa (20 s depois). Nada foi buscado nem gravado nesta hora."
+      }
+    },
+    {
+      "id": "b400d922-e31f-4ee7-8fc0-cedc3cb4ad72",
+      "name": "04_tem_busca_serpapi",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        760
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8cf50475-7def-4907-8be2-5a3c62f96ea0",
+              "leftValue": "={{ $json.tem_serpapi }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6d65bb08-86a7-475f-8f54-6fd2f6e9b02e",
+      "name": "05a_buscar_serpapi",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        220,
+        760
+      ],
+      "parameters": {
+        "url": "https://serpapi.com/search.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "specifyQuery": "json",
+        "jsonQuery": "={{ JSON.stringify($('03_planejar_slot').first().json.plano.serpapi.requisicao) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "aaoIxZBpn4dZnmNw",
+          "name": "Google Voos (SerpApi)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "6dae0693-de13-4688-8beb-6ad39d85669c",
+      "name": "05c_conferir_serpapi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        760
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// cota.js — a cota da SerpApi (5.1, v11): lida da Account API da própria SerpApi, com a contagem própria\n// (voos.v_cota_mes) como plano B; aviso e trava no cruzamento (7.4, sem estado); no máximo 1 retry por busca.\n// Usado pelo 02b_extrair_conta, pelo 03_planejar_slot e pelo 05c_conferir_serpapi do W1.\n//\n// A RESPOSTA DA ACCOUNT API TRAZ A CHAVE DA API EM TEXTO (campo api_key). extrairConta é a única porta de entrada\n// dessa resposta: devolve um objeto NOVO com só três campos (dois números e uma data). Nada da resposta crua segue\n// no fluxo. Nenhum número de regra aqui: aviso, trava e limite vêm do cfg (00_config).\n\nconst Cota = (function () {\n  const inteiroNaoNegativo = (x) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && Math.floor(x) === x;\n  const DATA = /^\\d{4}-\\d{2}-\\d{2}$/;\n\n  // resposta: o JSON cru de https://serpapi.com/account.json (ou qualquer coisa, se a chamada falhou).\n  // Devolve { total_searches_left, this_month_usage, plan_renewal_date } ou null (fora do formato).\n  function extrairConta(resposta) {\n    if (!resposta || typeof resposta !== 'object' || Array.isArray(resposta) || resposta.error) return null;\n    const left = resposta.total_searches_left;\n    const uso = resposta.this_month_usage;\n    const renova = resposta.plan_renewal_date;\n    if (!inteiroNaoNegativo(left) || !inteiroNaoNegativo(uso)) return null;\n    if (typeof renova !== 'string' || !DATA.test(renova.slice(0, 10))) return null;\n    return { total_searches_left: left, this_month_usage: uso, plan_renewal_date: renova.slice(0, 10) };\n  }\n\n  // conta: saída de extrairConta (ou null). usadasProprias: serpapi_usadas da v_cota_mes do mês corrente.\n  // Fonte 'account_api': aviso com restantes <= cfg.cota_aviso_restantes, trava com <= cfg.cota_trava_restantes.\n  // Fonte 'contagem_propria' (plano B): aviso com usadas >= cfg.cota_aviso, trava com >= cfg.cota_trava.\n  function estado(conta, usadasProprias, cfg) {\n    if (conta) {\n      const restantes = conta.total_searches_left;\n      return {\n        fonte: 'account_api',\n        restantes,\n        usadas: conta.this_month_usage,\n        renova_em: conta.plan_renewal_date,\n        aviso: restantes <= cfg.cota_aviso_restantes,\n        travado: restantes <= cfg.cota_trava_restantes,\n        pct: Math.round((1000 * (cfg.cota_limite_mes - restantes)) / cfg.cota_limite_mes) / 10,\n      };\n    }\n    const u = Number(usadasProprias) || 0;\n    return {\n      fonte: 'contagem_propria',\n      restantes: cfg.cota_limite_mes - u,\n      usadas: u,\n      renova_em: null,\n      aviso: u >= cfg.cota_aviso,\n      travado: u >= cfg.cota_trava,\n      pct: Math.round((1000 * u) / cfg.cota_limite_mes) / 10,\n    };\n  }\n\n  // O estado depois de gastar n buscas nesta execução, pela mesma fonte. A Account API foi lida antes da busca;\n  // o que esta execução gastou sai dos restantes (e entra nas usadas da contagem própria).\n  function depoisDoConsumo(e, n, cfg) {\n    const gasto = Number(n) || 0;\n    if (e.fonte === 'account_api') {\n      return estado({ total_searches_left: Math.max(0, e.restantes - gasto), this_month_usage: e.usadas + gasto, plan_renewal_date: e.renova_em }, null, cfg);\n    }\n    return estado(null, e.usadas + gasto, cfg);\n  }\n\n  // 7.4: o aviso sai na execução em que a cota CRUZA o limite, sem estado guardado. antes: o estado lido no início\n  // da execução; depois: depoisDoConsumo(antes, gasto). Devolve [] , ['aviso_80'], ['trava'] ou os dois.\n  function avisosDoCruzamento(antes, depois) {\n    const out = [];\n    if (!antes.aviso && depois.aviso) out.push('aviso_80');\n    if (!antes.travado && depois.travado) out.push('trava');\n    return out;\n  }\n\n  // No máximo cfg.max_retries_por_busca retries, e nunca um retry que passe pela trava. estadoAgora: o estado\n  // depois do que esta execução já gastou (depoisDoConsumo).\n  function decidirRetry(tentativasFeitas, ultimaFalhou, estadoAgora, cfg) {\n    const retriesFeitos = Math.max(0, tentativasFeitas - 1);\n    if (!ultimaFalhou) return { tentar_de_novo: false };\n    if (retriesFeitos >= cfg.max_retries_por_busca) return { tentar_de_novo: false };\n    if (!estadoAgora || estadoAgora.travado) return { tentar_de_novo: false };\n    return { tentar_de_novo: true, retry: true };\n  }\n\n  return { extrairConta, estado, depoisDoConsumo, avisosDoCruzamento, decidirRetry };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Cota;\n\n// ---- código do node 05c_conferir_serpapi (W1). Acima: cota.js inteiros, sem mudança. ----\nconst cfg = $('00_config').first().json;\nconst p = $('03_planejar_slot').first().json;\nconst r = $input.first().json || {};\n// Erro de rede, de HTTP ou da própria SerpApi chega aqui como dado (o 05a não para o workflow).\nconst falhou = Boolean(r.error);\nconst d = Cota.decidirRetry(1, falhou, Cota.depoisDoConsumo(p.cota_inicio, 1, cfg), cfg);\nreturn [{ json: { primeira_falhou: falhou, tentar_de_novo: d.tentar_de_novo === true } }];\n"
+      }
+    },
+    {
+      "id": "d566bcbc-94ac-4cd3-87eb-3f53d3286678",
+      "name": "05d_tentar_de_novo",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        760
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a388dd55-8053-4aa7-8f95-e75c79fbee5d",
+              "leftValue": "={{ $json.tentar_de_novo }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c174c317-22f7-4d10-8759-ee5ed6cade03",
+      "name": "05e_buscar_serpapi_retry",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        880,
+        920
+      ],
+      "parameters": {
+        "url": "https://serpapi.com/search.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "specifyQuery": "json",
+        "jsonQuery": "={{ JSON.stringify($('03_planejar_slot').first().json.plano.serpapi.requisicao) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "aaoIxZBpn4dZnmNw",
+          "name": "Google Voos (SerpApi)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "9345fc22-6b0c-4e44-8d44-c85c6eca9085",
+      "name": "06a_normalizar_serpapi",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        760
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// bagagem.js — lê os textos de \"extensions\" da SerpApi e diz se a bagagem despachada está incluída (4.3, v9).\n// Fica fora do veredito.js porque quem usa é o normalizador do W1 (06a), na hora de gravar a oferta; o veredito só\n// lê o campo bagagem_despachada já gravado.\n// A SerpApi não tem campo de bagagem: só frases soltas. Regra: \"nao_incluida\" só quando o texto prova que é paga;\n// \"incluida\" quando prova que está incluída; sem texto sobre bagagem, \"nao_informada\" (passa no ranking).\n// Os padrões são suposições sobre frases em inglês e em português; o passo 6 troca por frases reais observadas.\n\nconst Bagagem = (function () {\n  const PAGA = [\n    /checked bag(?:gage)?s?\\s+(?:for a fee|fee)/i,\n    /fee for (?:a |the )?checked bag/i,\n    /bagagem despachada\\s+(?:paga|cobrada|por (?:uma )?taxa|mediante taxa)/i,\n    /taxa (?:de|para) bagagem despachada/i,\n  ];\n  const INCLUIDA = [\n    /\\b(?:one|two|\\d+)\\s+(?:free\\s+)?checked bags?\\b/i,\n    /checked bag(?:gage)?s?\\s+included/i,\n    /bagagem despachada\\s+inclu[ií]da/i,\n    /\\d+\\s+bagage(?:m|ns) despachada(?:s)?\\s+(?:gr[aá]tis|inclu[ií]da)/i,\n  ];\n\n  function ler(extensions) {\n    const textos = (Array.isArray(extensions) ? extensions : []).map((t) => String(t));\n    // Prova de exclusão vence: na dúvida entre \"incluída\" e \"paga\", não recomendar tarifa que vai custar mais.\n    if (textos.some((t) => PAGA.some((re) => re.test(t)))) return 'nao_incluida';\n    if (textos.some((t) => INCLUIDA.some((re) => re.test(t)))) return 'incluida';\n    return 'nao_informada';\n  }\n\n  return { ler };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Bagagem;\n// normalizar_serpapi.js — corpo do node 06a_normalizar_serpapi (W1): entra a resposta da SerpApi e o pedido que a\n// gerou, saem as linhas de ofertas e os dados da busca (datas_recebidas). Três formatos: google_flights type 1/3\n// (detalhe, oferta confirmada), google_flights type 2 (detalhe de uma perna de 2 bilhetes) e google_flights_calendar\n// type 1/2 (rastreio, nunca confirmada). Não decide validade: quem grava passa cada oferta pela sanidade do veredito.\n// Formatos presumidos (fixtures sintéticas); o passo 6 confirma com respostas reais.\n// Depende de Bagagem (bagagem.js), que no n8n é colado antes deste texto no mesmo node.\n\nconst NormalizarSerpApi = (function () {\n  function diasEntre(a, b) {\n    const [ya, ma, da] = a.split('-').map(Number);\n    const [yb, mb, db] = b.split('-').map(Number);\n    return Math.round((Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / 86400000);\n  }\n  function diasNoIntervalo(de, ate) { return diasEntre(de, ate) + 1; }\n  const unicos = (xs) => xs.filter((x, i) => x && xs.indexOf(x) === i);\n\n  // pedido: { engine, type, rota, perna, data_ida, data_volta, noites, intervalo: {de, ate}, round_trip_days }\n  function normalizar(resposta, pedido, cfg, Bagagem) {\n    if (!resposta || resposta.error) {\n      return { status: 'erro', erro_detalhe: String((resposta && resposta.error) || 'resposta vazia'), datas_recebidas: null, ofertas: [] };\n    }\n    if (pedido.engine === 'google_flights_calendar') return calendario(resposta, pedido, cfg);\n    return detalhe(resposta, pedido, cfg, Bagagem);\n  }\n\n  // 5.8: { prices: [{ outbound_date, return_date (só type=1), price (inteiro), low_price }] }.\n  // Resposta sem o array \"prices\" é FORMATO INESPERADO, não zero tarifas: vira status 'erro' com o motivo, para o\n  // W1 nunca coletar vazio sem acusar (foi o que o formato presumido no passo 3 faria).\n  function calendario(resposta, pedido, cfg) {\n    if (!Array.isArray(resposta.prices)) {\n      const chaves = Object.keys(resposta).filter((k) => k !== 'search_metadata' && k !== 'search_parameters').join(', ');\n      return { status: 'erro', erro_detalhe: 'formato inesperado: resposta do calendário sem \"prices\" (chaves: ' + (chaves || 'nenhuma') + ')',\n        datas_recebidas: null, datas_esperadas: null, truncado: false, ofertas: [] };\n    }\n    const linhas = resposta.prices;\n    const ofertas = [];\n    for (const l of linhas) {\n      if (l.price == null) continue;\n      const rt = pedido.perna === 'rt';\n      ofertas.push({\n        rota: pedido.rota, perna: pedido.perna, data_ida: l.outbound_date,\n        data_volta: rt ? (l.return_date || null) : null,\n        noites: rt ? (l.return_date ? diasEntre(l.outbound_date, l.return_date) : Number(pedido.round_trip_days)) : null,\n        bilhetes: 1, preco_total: Number(l.price), preco_pp: Number(l.price) / cfg.adultos, moeda: cfg.moeda,\n        confirmada: false, bagagem_despachada: 'nao_informada', regra_normalizacao: 'nenhuma',\n        low_price: l.low_price === true ? true : (l.low_price === false ? false : null),\n        link: null, cias: null, escalas: null,\n      });\n    }\n    const esperadas = pedido.intervalo ? diasNoIntervalo(pedido.intervalo.de, pedido.intervalo.ate) : null;\n    return {\n      status: ofertas.length ? 'ok' : 'sem_tarifa',\n      datas_recebidas: linhas.length,\n      datas_esperadas: esperadas,\n      truncado: esperadas !== null && pedido.perna !== 'rt' ? linhas.length < esperadas : false,\n      ofertas,\n    };\n  }\n\n  function detalhe(resposta, pedido, cfg, Bagagem) {\n    const itens = [].concat(resposta.best_flights || [], resposta.other_flights || []);\n    const pi = resposta.price_insights || null;\n    const faixa = pi && Array.isArray(pi.typical_price_range) ? pi.typical_price_range : null;\n    const link = (resposta.search_metadata && resposta.search_metadata.google_flights_url) || null;\n    const ofertas = itens.filter((it) => it.price != null).map((it) => {\n      const voos = it.flights || [];\n      const layovers = it.layovers || [];\n      const textos = [].concat(it.extensions || [], ...voos.map((v) => v.extensions || []));\n      const espera = layovers.length ? Math.max(...layovers.map((l) => Number(l.duration) || 0)) : 0;\n      return {\n        rota: pedido.rota, perna: pedido.perna, data_ida: pedido.data_ida, data_volta: pedido.data_volta || null,\n        noites: pedido.perna === 'rt' ? pedido.noites : null,\n        bilhetes: 1, preco_total: Number(it.price), preco_pp: Number(it.price) / cfg.adultos, moeda: cfg.moeda,\n        cias: unicos(voos.map((v) => v.airline)), escalas: layovers.length, via: unicos(layovers.map((l) => l.id)),\n        duracao_min: it.total_duration == null ? null : Number(it.total_duration),\n        espera_conexao_min: espera,\n        pernoite_conexao: layovers.some((l) => l.overnight === true) || espera > cfg.espera_max_conexao_min,\n        bagagem_despachada: Bagagem.ler(textos),\n        link, confirmada: true, regra_normalizacao: 'nenhuma',\n        nivel_google: pi && ['low', 'typical', 'high'].indexOf(pi.price_level) >= 0 ? pi.price_level : null,\n        tipico_min: faixa ? Number(faixa[0]) : null, tipico_max: faixa ? Number(faixa[1]) : null,\n      };\n    });\n    return { status: ofertas.length ? 'ok' : 'sem_tarifa', datas_recebidas: null, ofertas };\n  }\n\n  return { normalizar, diasEntre, diasNoIntervalo };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = NormalizarSerpApi;\n// buscas.js — monta a linha de voos.buscas de cada chamada (3.1): período, consumo de cota, retry e a requisição\n// limpa, SEM api_key e SEM token. Fica separado porque é usado pelos normalizadores (06a, 06b) e pela gravação (08),\n// não pelo veredito.\n\nconst Buscas = (function () {\n  // 4.2 do CONTEXTO: madrugada/noite 19h → 7h, manhã 7h → 12h, tarde 12h → 19h (hora de São Paulo).\n  function periodoDaHora(hora) {\n    const h = Number(hora);\n    if (h >= 7 && h < 12) return 'manha';\n    if (h >= 12 && h < 19) return 'tarde';\n    return 'madrugada';\n  }\n\n  // Tira da requisição qualquer chave que pareça credencial, em qualquer nível. Nunca grava segredo em requisicao.\n  const CHAVE_SENSIVEL = /(api_?key|token|secret|senha|auth)/i;\n  function limparRequisicao(req) {\n    if (Array.isArray(req)) return req.map(limparRequisicao);\n    if (req && typeof req === 'object') {\n      const out = {};\n      for (const k of Object.keys(req)) if (!CHAVE_SENSIVEL.test(k)) out[k] = limparRequisicao(req[k]);\n      return out;\n    }\n    return req;\n  }\n\n  // pedido: { fonte, modo, rota, perna, data_ida, data_volta, noites, intervalo_pedido, requisicao }\n  // resultado: { status, erro_detalhe, latencia_ms, datas_recebidas, cache }\n  function linhaBusca(pedido, resultado, ctx) {\n    const serpapi = String(pedido.fonte || '').indexOf('serpapi') === 0;\n    return {\n      fonte: pedido.fonte,\n      modo: pedido.modo,\n      rota: pedido.rota,\n      perna: pedido.perna,\n      data_ida: pedido.data_ida || null,\n      data_volta: pedido.data_volta || null,\n      noites: pedido.noites == null ? null : pedido.noites,\n      adultos: ctx.adultos,\n      periodo: periodoDaHora(ctx.hora),\n      status: resultado.status,\n      erro_detalhe: resultado.erro_detalhe || null,\n      // 3.1: 0 para cache da SerpApi e para Aviasales; 1 quando gastou busca, inclusive erro e retry.\n      cota_consumida: serpapi && !resultado.cache ? 1 : 0,\n      retry: ctx.retry === true,\n      latencia_ms: resultado.latencia_ms == null ? null : resultado.latencia_ms,\n      intervalo_pedido: pedido.intervalo_pedido || null,\n      datas_recebidas: resultado.datas_recebidas == null ? null : resultado.datas_recebidas,\n      requisicao: limparRequisicao(pedido.requisicao || {}),\n    };\n  }\n\n  return { periodoDaHora, limparRequisicao, linhaBusca };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Buscas;\n// aviso_erro.js — corpo do node 02_montar_aviso do W4 (Voos_Italia_Erro, seção 8.7 da especificação v10): monta o\n// aviso curto de falha do W1, do W2 ou do W3, e LIMPA a mensagem de erro antes, porque ela pode trazer segredo.\n// O risco concreto: a credencial da SerpApi é httpQueryAuth, a chave vai na query string, e a mensagem de erro de um\n// nó HTTP pode trazer a URL inteira. Sem limpeza, o aviso mandaria a chave por WhatsApp.\n//\n// COMO ESTE ARQUIVO É USADO, E O QUE PODE SER MEXIDO\n// Mesma regra do veredito.js (8.5): o texto inteiro é colado, sem mudar nada, no topo do Code node 02_montar_aviso,\n// e depois dele vem o código do node. O runner compara o sha256 da cópia com o deste arquivo.\n//   - Nada de require, import ou API só do Node.\n//   - Nenhum telefone, token ou chave aqui. O repositório é público.\n//   - A ÚLTIMA LINHA publica o objeto para o Node só quando \"module\" existe. Não apague e não ponha nada depois.\n\nconst AvisoErro = (function () {\n  const TAMANHO_MAXIMO_ERRO = 300;\n  const MASCARA = '***';\n  const PARAMETROS = ['api_key', 'apikey', 'access_token', 'token', 'secret', 'key'];\n  const CABECALHOS = ['authorization', 'x-access-token'];\n\n  // 1. Parâmetro sensível, em URL ou solto no texto: o que vem depois do sinal de igual vira ***\n  const RE_PARAMETRO = new RegExp('(^|[?&\\\\s,;(\\\\[{\"\\'])(' + PARAMETROS.join('|') + ')=([^&\\\\s\"\\'#,;)\\\\]}]*)', 'gi');\n  // 2. Cabeçalho sensível (Authorization ou X-Access-Token), escrito como texto ou como JSON: fica o nome, o valor vira ***.\n  const RE_CABECALHO = new RegExp('(\"?)(' + CABECALHOS.join('|') + ')(\"?)(\\\\s*[:=]\\\\s*)(\"?)(?:bearer\\\\s+|basic\\\\s+|token\\\\s+)?[^\\\\s\",}]+(\"?)', 'gi');\n  // 3. URL inteira: corta na \"?\", fica domínio e caminho.\n  const RE_URL_QUERY = /(https?:\\/\\/[^\\s\"'?#<>]+)\\?[^\\s\"'<>]*/gi;\n\n  function limpar(texto, limite) {\n    let t = String(texto == null ? '' : texto);\n    t = t.replace(RE_CABECALHO, (m, a1, nome, a2, sep, a3, a4) => a1 + nome + a2 + sep + a3 + MASCARA + a4);\n    t = t.replace(RE_PARAMETRO, (m, antes, nome) => antes + nome + '=' + MASCARA);\n    t = t.replace(RE_URL_QUERY, '$1');\n    const max = limite || TAMANHO_MAXIMO_ERRO;\n    return t.length > max ? t.slice(0, max - 1) + '…' : t;\n  }\n\n  function horaSaoPaulo(agora) {\n    try {\n      const p = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric',\n        hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(agora);\n      const v = (tipo) => (p.find((x) => x.type === tipo) || {}).value;\n      return v('day') + '/' + v('month') + '/' + v('year') + ' ' + v('hour') + ':' + v('minute');\n    } catch (e) {\n      return new Date(agora.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');\n    }\n  }\n\n  // entrada: o item do Error Trigger do n8n: { execution: { id, lastNodeExecuted, error: { message } }, workflow: { name } }\n  function montar(entrada, agora) {\n    const ex = (entrada && entrada.execution) || {};\n    const wf = (entrada && entrada.workflow) || {};\n    const erro = ex.error || {};\n    return [\n      '⚠️ *Monitor Itália: falha*',\n      'Workflow: ' + limpar(wf.name || 'desconhecido', 80),\n      'Nó: ' + limpar(ex.lastNodeExecuted || erro.node && erro.node.name || 'desconhecido', 80),\n      'Hora: ' + horaSaoPaulo(agora) + ' (São Paulo)',\n      'Erro: ' + limpar(erro.message || erro.description || 'sem mensagem'),\n      'Execução: ' + limpar(ex.id || '—', 40),\n    ].join('\\n');\n  }\n\n  return { limpar, montar, horaSaoPaulo, TAMANHO_MAXIMO_ERRO };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = AvisoErro;\n\n// ---- código do node 06a_normalizar_serpapi (W1). Acima: bagagem.js, normalizar_serpapi.js, buscas.js, aviso_erro.js inteiros, sem mudança. ----\nconst cfg = $('00_config').first().json;\nconst executado = (nome) => { try { const r = $(nome); if (r.isExecuted === false) return false; return r.all().length > 0; } catch (e) { return false; } };\nconst p = $('03_planejar_slot').first().json;\nconst pedido = p.plano.serpapi;\nconst tentativas = [{ resposta: $('05a_buscar_serpapi').first().json, retry: false }];\nif ($('05c_conferir_serpapi').first().json.tentar_de_novo === true && executado('05e_buscar_serpapi_retry')) {\n  tentativas.push({ resposta: $('05e_buscar_serpapi_retry').first().json, retry: true });\n}\nconst textoErro = (e) => (typeof e === 'string' ? e : (e && (e.message || e.description)) || JSON.stringify(e));\nconst buscas = [];\nconst ofertas = [];\nlet ultimo = null;\nfor (const t of tentativas) {\n  const r = t.resposta || {};\n  // A mensagem de erro de um nó HTTP pode trazer a URL com a chave: limpa antes de gravar em voos.buscas.\n  const erro = r.error ? AvisoErro.limpar(textoErro(r.error), 500) : null;\n  const res = NormalizarSerpApi.normalizar(erro ? { error: erro } : r, pedido, cfg, Bagagem);\n  const detalhe = res.status === 'erro' ? AvisoErro.limpar(res.erro_detalhe || erro || 'erro', 500) : null;\n  const linha = Buscas.linhaBusca(pedido, { status: res.status, erro_detalhe: detalhe, datas_recebidas: res.datas_recebidas, cache: false },\n    { adultos: cfg.adultos, hora: p.hora, retry: t.retry });\n  const k = buscas.length;\n  buscas.push(Object.assign({ k }, linha));\n  for (const o of res.ofertas) ofertas.push(Object.assign({ k }, o));\n  ultimo = { status: res.status, erro: detalhe };\n}\nreturn [{ json: { buscas, ofertas, tentativas: tentativas.length, serpapi_falhou: ultimo.status === 'erro', serpapi_erro: ultimo.erro } }];\n"
+      }
+    },
+    {
+      "id": "9fe4e25d-0669-468a-81d2-4ae4066bde7f",
+      "name": "05f_pedidos_aviasales",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1360
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ---- código do node 05f_pedidos_aviasales (W1). Sem módulo colado. ----\nconst p = $('03_planejar_slot').first().json;\n// 5.5: as chamadas da hora, por código de aeroporto. Sem chamada nesta hora, sai um marcador (o fluxo segue para gravar).\nconst pedidos = (p.plano.aviasales || []).map((a) => ({ json: { pedido: a, query: {\n  origin: a.origem, destination: a.destino, departure_at: a.departure_at, one_way: a.ida_e_volta ? 'false' : 'true',\n  currency: 'brl', sorting: 'price', direct: 'false', unique: 'false', limit: 1000, page: 1 } } }));\nreturn pedidos.length ? pedidos : [{ json: { sem_aviasales: true } }];\n"
+      }
+    },
+    {
+      "id": "6f3aa318-2866-45df-8535-35ec1ada8c72",
+      "name": "05g_tem_aviasales",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        1360
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e6b238bb-aa68-4bd4-89ff-5a88863bbf90",
+              "leftValue": "={{ $json.sem_aviasales !== true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "55a804d3-2769-40d4-88f0-49fb9e3239e6",
+      "name": "05b_buscar_aviasales",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        440,
+        1360
+      ],
+      "parameters": {
+        "url": "https://api.travelpayouts.com/aviasales/v3/prices_for_dates",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "specifyQuery": "json",
+        "jsonQuery": "={{ JSON.stringify($json.query) }}",
+        "options": {
+          "timeout": 30000,
+          "batching": {
+            "batch": {
+              "batchSize": 1
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "6yUxxXTV6eWONdTA",
+          "name": "Travelpayouts Token"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "96c8b77f-ad15-4d4e-87d7-0de9996d183a",
+      "name": "06b_normalizar_aviasales",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        1360
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// normalizar_aviasales.js — corpo do node 06b_normalizar_aviasales (W1): entra a resposta de prices_for_dates e o\n// pedido, saem as ofertas. O preço do Aviasales é por 1 adulto: multiplica pelos adultos da viagem e grava\n// regra_normalizacao (4.2). Descarta resultado de outro aeroporto (5.5: SAO traz VCP e CGH, ROM traz CIA).\n// Nunca é oferta confirmada nem gera 🟢 ou forte candidato.\n\nconst NormalizarAviasales = (function () {\n  const soData = (iso) => (iso ? String(iso).slice(0, 10) : null);\n  function diasEntre(a, b) {\n    const [ya, ma, da] = a.split('-').map(Number);\n    const [yb, mb, db] = b.split('-').map(Number);\n    return Math.round((Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / 86400000);\n  }\n\n  // pedido: { origem, destino, ida_e_volta }\n  function normalizar(resposta, pedido, cfg) {\n    if (!resposta || resposta.success === false) {\n      return { status: 'erro', erro_detalhe: String((resposta && resposta.error) || 'resposta vazia'), descartadas_aeroporto: 0, ofertas: [] };\n    }\n    const linhas = Array.isArray(resposta.data) ? resposta.data : [];\n    const moeda = String(resposta.currency || '').toUpperCase();\n    let descartadas = 0;\n    const ofertas = [];\n    for (const l of linhas) {\n      if (l.origin_airport !== pedido.origem || l.destination_airport !== pedido.destino) { descartadas++; continue; }\n      const bruto = Number(l.price);\n      const ida = soData(l.departure_at);\n      const volta = pedido.ida_e_volta ? soData(l.return_at) : null;\n      const perna = pedido.ida_e_volta ? 'rt' : (pedido.origem === 'GRU' ? 'ida' : 'volta');\n      const rota = pedido.ida_e_volta ? pedido.origem + '⇄' + pedido.destino : pedido.origem + '→' + pedido.destino;\n      ofertas.push({\n        rota, perna, data_ida: ida, data_volta: volta,\n        noites: volta ? diasEntre(ida, volta) : null,\n        bilhetes: 1,\n        preco_total: bruto * cfg.adultos, preco_pp: bruto, moeda,\n        regra_normalizacao: 'aviasales_x' + cfg.adultos + '_adultos',\n        cias: l.airline ? [l.airline] : null,\n        escalas: Math.max(Number(l.transfers) || 0, Number(l.return_transfers) || 0),\n        duracao_min: Math.max(Number(l.duration_to) || 0, Number(l.duration_back) || 0) || (l.duration == null ? null : Number(l.duration)),\n        link: l.link ? 'https://www.aviasales.com' + l.link : null,\n        confirmada: false, bagagem_despachada: 'nao_informada',\n        encontrado_em: l.found_at || null, expira_em: l.expires_at || null,\n      });\n    }\n    return { status: ofertas.length ? 'ok' : 'sem_tarifa', descartadas_aeroporto: descartadas, ofertas };\n  }\n\n  return { normalizar };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = NormalizarAviasales;\n// buscas.js — monta a linha de voos.buscas de cada chamada (3.1): período, consumo de cota, retry e a requisição\n// limpa, SEM api_key e SEM token. Fica separado porque é usado pelos normalizadores (06a, 06b) e pela gravação (08),\n// não pelo veredito.\n\nconst Buscas = (function () {\n  // 4.2 do CONTEXTO: madrugada/noite 19h → 7h, manhã 7h → 12h, tarde 12h → 19h (hora de São Paulo).\n  function periodoDaHora(hora) {\n    const h = Number(hora);\n    if (h >= 7 && h < 12) return 'manha';\n    if (h >= 12 && h < 19) return 'tarde';\n    return 'madrugada';\n  }\n\n  // Tira da requisição qualquer chave que pareça credencial, em qualquer nível. Nunca grava segredo em requisicao.\n  const CHAVE_SENSIVEL = /(api_?key|token|secret|senha|auth)/i;\n  function limparRequisicao(req) {\n    if (Array.isArray(req)) return req.map(limparRequisicao);\n    if (req && typeof req === 'object') {\n      const out = {};\n      for (const k of Object.keys(req)) if (!CHAVE_SENSIVEL.test(k)) out[k] = limparRequisicao(req[k]);\n      return out;\n    }\n    return req;\n  }\n\n  // pedido: { fonte, modo, rota, perna, data_ida, data_volta, noites, intervalo_pedido, requisicao }\n  // resultado: { status, erro_detalhe, latencia_ms, datas_recebidas, cache }\n  function linhaBusca(pedido, resultado, ctx) {\n    const serpapi = String(pedido.fonte || '').indexOf('serpapi') === 0;\n    return {\n      fonte: pedido.fonte,\n      modo: pedido.modo,\n      rota: pedido.rota,\n      perna: pedido.perna,\n      data_ida: pedido.data_ida || null,\n      data_volta: pedido.data_volta || null,\n      noites: pedido.noites == null ? null : pedido.noites,\n      adultos: ctx.adultos,\n      periodo: periodoDaHora(ctx.hora),\n      status: resultado.status,\n      erro_detalhe: resultado.erro_detalhe || null,\n      // 3.1: 0 para cache da SerpApi e para Aviasales; 1 quando gastou busca, inclusive erro e retry.\n      cota_consumida: serpapi && !resultado.cache ? 1 : 0,\n      retry: ctx.retry === true,\n      latencia_ms: resultado.latencia_ms == null ? null : resultado.latencia_ms,\n      intervalo_pedido: pedido.intervalo_pedido || null,\n      datas_recebidas: resultado.datas_recebidas == null ? null : resultado.datas_recebidas,\n      requisicao: limparRequisicao(pedido.requisicao || {}),\n    };\n  }\n\n  return { periodoDaHora, limparRequisicao, linhaBusca };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Buscas;\n// aviso_erro.js — corpo do node 02_montar_aviso do W4 (Voos_Italia_Erro, seção 8.7 da especificação v10): monta o\n// aviso curto de falha do W1, do W2 ou do W3, e LIMPA a mensagem de erro antes, porque ela pode trazer segredo.\n// O risco concreto: a credencial da SerpApi é httpQueryAuth, a chave vai na query string, e a mensagem de erro de um\n// nó HTTP pode trazer a URL inteira. Sem limpeza, o aviso mandaria a chave por WhatsApp.\n//\n// COMO ESTE ARQUIVO É USADO, E O QUE PODE SER MEXIDO\n// Mesma regra do veredito.js (8.5): o texto inteiro é colado, sem mudar nada, no topo do Code node 02_montar_aviso,\n// e depois dele vem o código do node. O runner compara o sha256 da cópia com o deste arquivo.\n//   - Nada de require, import ou API só do Node.\n//   - Nenhum telefone, token ou chave aqui. O repositório é público.\n//   - A ÚLTIMA LINHA publica o objeto para o Node só quando \"module\" existe. Não apague e não ponha nada depois.\n\nconst AvisoErro = (function () {\n  const TAMANHO_MAXIMO_ERRO = 300;\n  const MASCARA = '***';\n  const PARAMETROS = ['api_key', 'apikey', 'access_token', 'token', 'secret', 'key'];\n  const CABECALHOS = ['authorization', 'x-access-token'];\n\n  // 1. Parâmetro sensível, em URL ou solto no texto: o que vem depois do sinal de igual vira ***\n  const RE_PARAMETRO = new RegExp('(^|[?&\\\\s,;(\\\\[{\"\\'])(' + PARAMETROS.join('|') + ')=([^&\\\\s\"\\'#,;)\\\\]}]*)', 'gi');\n  // 2. Cabeçalho sensível (Authorization ou X-Access-Token), escrito como texto ou como JSON: fica o nome, o valor vira ***.\n  const RE_CABECALHO = new RegExp('(\"?)(' + CABECALHOS.join('|') + ')(\"?)(\\\\s*[:=]\\\\s*)(\"?)(?:bearer\\\\s+|basic\\\\s+|token\\\\s+)?[^\\\\s\",}]+(\"?)', 'gi');\n  // 3. URL inteira: corta na \"?\", fica domínio e caminho.\n  const RE_URL_QUERY = /(https?:\\/\\/[^\\s\"'?#<>]+)\\?[^\\s\"'<>]*/gi;\n\n  function limpar(texto, limite) {\n    let t = String(texto == null ? '' : texto);\n    t = t.replace(RE_CABECALHO, (m, a1, nome, a2, sep, a3, a4) => a1 + nome + a2 + sep + a3 + MASCARA + a4);\n    t = t.replace(RE_PARAMETRO, (m, antes, nome) => antes + nome + '=' + MASCARA);\n    t = t.replace(RE_URL_QUERY, '$1');\n    const max = limite || TAMANHO_MAXIMO_ERRO;\n    return t.length > max ? t.slice(0, max - 1) + '…' : t;\n  }\n\n  function horaSaoPaulo(agora) {\n    try {\n      const p = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric',\n        hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(agora);\n      const v = (tipo) => (p.find((x) => x.type === tipo) || {}).value;\n      return v('day') + '/' + v('month') + '/' + v('year') + ' ' + v('hour') + ':' + v('minute');\n    } catch (e) {\n      return new Date(agora.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');\n    }\n  }\n\n  // entrada: o item do Error Trigger do n8n: { execution: { id, lastNodeExecuted, error: { message } }, workflow: { name } }\n  function montar(entrada, agora) {\n    const ex = (entrada && entrada.execution) || {};\n    const wf = (entrada && entrada.workflow) || {};\n    const erro = ex.error || {};\n    return [\n      '⚠️ *Monitor Itália: falha*',\n      'Workflow: ' + limpar(wf.name || 'desconhecido', 80),\n      'Nó: ' + limpar(ex.lastNodeExecuted || erro.node && erro.node.name || 'desconhecido', 80),\n      'Hora: ' + horaSaoPaulo(agora) + ' (São Paulo)',\n      'Erro: ' + limpar(erro.message || erro.description || 'sem mensagem'),\n      'Execução: ' + limpar(ex.id || '—', 40),\n    ].join('\\n');\n  }\n\n  return { limpar, montar, horaSaoPaulo, TAMANHO_MAXIMO_ERRO };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = AvisoErro;\n\n// ---- código do node 06b_normalizar_aviasales (W1). Acima: normalizar_aviasales.js, buscas.js, aviso_erro.js inteiros, sem mudança. ----\nconst cfg = $('00_config').first().json;\nconst p = $('03_planejar_slot').first().json;\nconst pedidos = $('05f_pedidos_aviasales').all();\nconst textoErro = (e) => (typeof e === 'string' ? e : (e && (e.message || e.description)) || JSON.stringify(e));\nconst buscas = [];\nconst ofertas = [];\n$input.all().forEach((it, i) => {\n  const n = it.pairedItem && typeof it.pairedItem.item === 'number' ? it.pairedItem.item : i;\n  const ped = pedidos[n].json;\n  const a = ped.pedido;\n  const r = it.json || {};\n  const erro = r.error ? AvisoErro.limpar(textoErro(r.error), 500) : null;\n  const res = NormalizarAviasales.normalizar(erro ? { success: false, error: erro } : r, a, cfg);\n  const linha = Buscas.linhaBusca({\n    fonte: 'aviasales_dates', modo: 'varredura',\n    rota: a.ida_e_volta ? a.origem + '⇄' + a.destino : a.origem + '→' + a.destino,\n    perna: a.ida_e_volta ? 'rt' : (a.origem === 'GRU' ? 'ida' : 'volta'),\n    requisicao: ped.query,\n  }, { status: res.status, erro_detalhe: res.status === 'erro' ? AvisoErro.limpar(res.erro_detalhe || erro || 'erro', 500) : null, cache: false },\n  // 05b usa o retry nativo do n8n (2 tentativas, 2 s): a linha registra retry = false, e o Aviasales não gasta cota.\n  { adultos: cfg.adultos, hora: p.hora, retry: false });\n  const k = buscas.length;\n  buscas.push(Object.assign({ k }, linha));\n  for (const o of res.ofertas) ofertas.push(Object.assign({ k }, o));\n});\nreturn [{ json: { buscas, ofertas } }];\n"
+      }
+    },
+    {
+      "id": "2dc7a014-cd8a-47e2-804a-6e043edc1ce5",
+      "name": "07_juntar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        1360
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// veredito.js — fonte única da sanidade (4.1), da normalização (4.2), da qualidade (4.3), do veredito 🟢/🟡/🔴 (6),\n// do forte candidato (6.1) e da regra dos R$ 300 para perseguir 2 bilhetes (5.6). Especificação v9.\n//\n// COMO ESTE ARQUIVO É USADO, E O QUE PODE SER MEXIDO\n// O texto inteiro deste arquivo é colado, sem mudar nada, no topo de dois Code nodes do n8n:\n// 12_ha_alerta_imediato (W1) e 05_ranking_veredito (W2). Depois dele, cada node escreve o seu próprio código,\n// que usa o objeto Veredito. O runner (test.js) compara o sha256 deste arquivo com o das duas cópias: se você\n// mudar uma vírgula aqui, tem de recopiar nos dois nodes.\n//\n// Por isso:\n//   - Nada de require, import ou API só do Node. Só JavaScript comum, que roda igual no Node e no Code node.\n//   - Nenhum número de regra escrito aqui (teto, 14 dias, 0,90, 1,10, R$ 300, escalas, durações, faixa de 45% a\n//     55%). Todos entram pelo parâmetro cfg, que no n8n vem do node 00_config e no runner vem de config.js.\n//   - Nenhum telefone, token ou chave. O repositório é público.\n//   - Tudo fica dentro de uma função que devolve o objeto Veredito, para não vazar nomes soltos no Code node.\n//   - A ÚLTIMA LINHA publica o objeto para o Node só quando \"module\" existe. No Code node ela não faz nada.\n//     Não apague essa linha e não ponha nada depois dela.\n\nconst Veredito = (function () {\n  const COR = { VERDE: '🟢', AMARELO: '🟡', VERMELHO: '🔴' };\n\n  function numero(x) {\n    return x === null || x === undefined || x === '' ? null : Number(x);\n  }\n\n  // ---------------------------------------------------------------- 4.2 normalização\n  // Devolve o preço total para os adultos da viagem, o preço por pessoa e a regra aplicada (sempre preenchida).\n  function normalizar(precoBruto, fonte, cfg) {\n    const bruto = numero(precoBruto);\n    if (fonte === 'aviasales_dates') {\n      const total = bruto === null ? null : bruto * cfg.adultos;\n      return { preco_total: total, preco_pp: bruto, regra_normalizacao: 'aviasales_x' + cfg.adultos + '_adultos' };\n    }\n    // SerpApi: premissa da 4.2, o price com adults = cfg.adultos já é o total.\n    return {\n      preco_total: bruto,\n      preco_pp: bruto === null ? null : bruto / cfg.adultos,\n      regra_normalizacao: 'nenhuma',\n    };\n  }\n\n  // ---------------------------------------------------------------- 4.1 sanidade\n  // oferta: { perna, preco_total, moeda, data_ida, noites }\n  // ctx:    { adultos_busca, min_valido_rota_perna }  (min = menor preco_total válido já visto na rota e na perna)\n  // Devolve { valido, motivo_invalido }. Nunca apaga nada: quem grava usa isto para marcar a linha.\n  function sanidade(oferta, ctx, cfg) {\n    const preco = numero(oferta.preco_total);\n    const perna = oferta.perna || 'rt';\n    const motivo = (m) => ({ valido: false, motivo_invalido: m });\n\n    if (preco === null || !(preco > 0)) return motivo('preco_zero');\n    if ((oferta.moeda || '') !== cfg.moeda) return motivo('moeda_errada');\n    if (numero(ctx && ctx.adultos_busca) !== cfg.adultos) return motivo('passageiros_errados');\n\n    // Só estas duas dependem de existir um mínimo válido na rota e na perna (4.1, v9).\n    const min = numero(ctx && ctx.min_valido_rota_perna);\n    if (min !== null && min > 0) {\n      const [baixo, alto] = cfg.faixa_suspeito_pp;\n      if (preco >= baixo * min && preco <= alto * min) return motivo('preco_suspeito_pp');\n      if (preco < baixo * min) return motivo('preco_implausivel');\n    }\n\n    const d = oferta.data_ida || '';\n    if (perna === 'rt') {\n      const j = cfg.janelas.rt;\n      if (d < j.ida_de || d > j.ida_ate) return motivo('data_fora_janela');\n      const n = numero(oferta.noites);\n      if (n === null || n < j.noites_min || n > j.noites_max) return motivo('noites_fora_janela');\n    } else {\n      const j = cfg.janelas[perna];\n      if (!j || d < j.de || d > j.ate) return motivo('data_fora_janela');\n    }\n    return { valido: true, motivo_invalido: null };\n  }\n\n  // ---------------------------------------------------------------- 4.3 qualidade\n  // escalas e duracao_min são o MAIOR valor entre as pernas da oferta (o normalizador grava assim).\n  // Devolve { passa, motivos[] }. Bagagem só reprova quando está provadamente excluída.\n  function qualidade(oferta, cfg) {\n    const motivos = [];\n    if (oferta.bagagem_despachada === 'nao_incluida') motivos.push('bagagem_paga');\n    const esc = numero(oferta.escalas);\n    if (esc !== null && esc > cfg.max_escalas_por_perna) motivos.push('escalas');\n    const dur = numero(oferta.duracao_min);\n    if (dur !== null && dur > cfg.duracao_max_perna_min) motivos.push('duracao');\n    const esp = numero(oferta.espera_conexao_min);\n    if (oferta.pernoite_conexao === true || (esp !== null && esp > cfg.espera_max_conexao_min)) motivos.push('espera_conexao');\n    return { passa: motivos.length === 0, motivos };\n  }\n\n  // ---------------------------------------------------------------- 6 e 6.1 veredito\n  // oferta: { perna, valido, confirmada, bilhetes, preco_total, nivel_google, bagagem_despachada, ...qualidade }\n  // ref:    { min_hist_anterior, media_7d, dias_de_historico, tem_comparacao_bilhete_unico }\n  // Devolve { elegivel, cor, rotulos[], forte_candidato, novo_minimo, motivos_fora }\n  function rotuloHistorico(dias, cfg) {\n    return 'histórico insuficiente (' + dias + ' de ' + cfg.dias_minimos_historico + ' dias)';\n  }\n  function rotuloForte(dias, cfg) {\n    return 'forte candidato (histórico insuficiente: ' + dias + ' de ' + cfg.dias_minimos_historico + ' dias)';\n  }\n\n  function avaliar(oferta, ref, cfg) {\n    const fora = (motivos) => ({ elegivel: false, cor: null, rotulos: [], forte_candidato: false, novo_minimo: false, motivos_fora: motivos });\n    if (oferta.valido === false) return fora(['invalida']);\n    if ((oferta.perna || 'rt') !== 'rt') return fora(['perna_so_ida']);\n    const q = qualidade(oferta, cfg);\n    if (!q.passa) return fora(q.motivos);\n\n    const preco = numero(oferta.preco_total);\n    const min = numero(ref.min_hist_anterior);\n    const media = numero(ref.media_7d);\n    const dias = numero(ref.dias_de_historico) || 0;\n    const confirmada = oferta.confirmada === true;\n    const doisBilhetes = numero(oferta.bilhetes) === 2;\n    const comparacaoOk = !doisBilhetes || ref.tem_comparacao_bilhete_unico === true;\n    const novoMinimo = min !== null && preco < min;\n    const base = { elegivel: true, novo_minimo: novoMinimo, motivos_fora: [] };\n\n    // 🔴 primeiro: o teto é barreira dura, e caro demais contra a média vence qualquer outra condição.\n    if (preco > cfg.teto_total || (media !== null && preco >= media * cfg.fator_caro)) {\n      return Object.assign(base, { cor: COR.VERMELHO, rotulos: [], forte_candidato: false });\n    }\n\n    const historicoOk = dias >= cfg.dias_minimos_historico;\n    const abaixo = novoMinimo || (media !== null && preco <= media * cfg.fator_abaixo_media) || oferta.nivel_google === 'low';\n    if (confirmada && historicoOk && abaixo && comparacaoOk) {\n      return Object.assign(base, { cor: COR.VERDE, rotulos: [], forte_candidato: false });\n    }\n\n    const bagagemRotulo = oferta.bagagem_despachada === 'nao_informada' ? ['bagagem não confirmada'] : [];\n\n    // 6.1: destaque nos primeiros dias. Substitui os rótulos de ordem 1 a 3.\n    const forte = !historicoOk && confirmada && preco <= cfg.teto_total && oferta.nivel_google === 'low' && comparacaoOk;\n    if (forte) {\n      return Object.assign(base, { cor: COR.AMARELO, rotulos: [rotuloForte(dias, cfg)].concat(bagagemRotulo), forte_candidato: true });\n    }\n\n    // 6: todos os rótulos que se aplicam, nesta ordem fixa. Por último, o de 5.6 (v10): 2 bilhetes sem bilhete único\n    // para comparar nem na mesma rota nem em GRU⇄FCO.\n    const rotulos = [];\n    if (!confirmada) rotulos.push('a confirmar');\n    if (!historicoOk) rotulos.push(rotuloHistorico(dias, cfg));\n    else if (min === null && media === null) rotulos.push('sem referência');\n    const semComparacao = comparacaoOk ? [] : ['sem bilhete único para comparar'];\n    return Object.assign(base, { cor: COR.AMARELO, rotulos: rotulos.concat(bagagemRotulo, semComparacao), forte_candidato: false });\n  }\n\n  // ---------------------------------------------------------------- 5.6 perseguir 2 bilhetes\n  // Só vale gastar as 2 buscas quando a oferta de 2 bilhetes é a campeã do dia e economiza o mínimo configurado\n  // contra o melhor bilhete único do mesmo período.\n  function devePerseguirDoisBilhetes(ofertaDois, melhorUnico, ehCampea, cfg) {\n    if (!ehCampea || numero(ofertaDois.bilhetes) !== 2) return { perseguir: false, economia: null };\n    const unico = numero(melhorUnico && melhorUnico.preco_total);\n    if (unico === null) return { perseguir: false, economia: null };\n    const economia = unico - numero(ofertaDois.preco_total);\n    return { perseguir: economia >= cfg.min_economia_2_bilhetes, economia };\n  }\n\n  return { COR, normalizar, sanidade, qualidade, avaliar, devePerseguirDoisBilhetes };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Veredito;\n\n// ---- código do node 07_juntar (W1). Acima: veredito.js inteiros, sem mudança. ----\nconst executado = (nome) => { try { const r = $(nome); if (r.isExecuted === false) return false; return r.all().length > 0; } catch (e) { return false; } };\nconst linhaFila = () => {\n  for (const nome of ['02f_ler_fila_de_novo', '02_ler_fila']) {\n    if (!executado(nome)) continue;\n    const j = $(nome).first().json;\n    if (j && j.hora !== undefined && j.hora !== null) return j;\n  }\n  throw new Error('02_ler_fila: a leitura do banco não chegou');\n};\nconst cfg = $('00_config').first().json;\nconst f = linhaFila();\n// As duas fontes chegam sempre: sem busca nesta hora, entra um lote vazio com o motivo.\nconst serp = executado('06a_normalizar_serpapi') ? $('06a_normalizar_serpapi').first().json\n  : { buscas: [], ofertas: [], serpapi_falhou: false, serpapi_erro: null, marcador: 'sem busca SerpApi nesta hora' };\nconst avia = executado('06b_normalizar_aviasales') ? $('06b_normalizar_aviasales').first().json\n  : { buscas: [], ofertas: [], marcador: 'sem chamada Aviasales nesta hora' };\nconst minimos = f.min_valido || {};\nconst buscas = [];\nconst ofertas = [];\nlet descartadas_sem_preco = 0;\nfor (const lote of [serp, avia]) {\n  const base = buscas.length;\n  for (const b of lote.buscas) buscas.push(Object.assign({}, b, { k: base + b.k }));\n  for (const o of lote.ofertas) {\n    // O banco não aceita oferta sem preço ou sem data; o resto é gravado, com valido = false quando for o caso (4.1).\n    if (o.preco_total === null || o.preco_total === undefined || !Number.isFinite(Number(o.preco_total)) || !o.data_ida) { descartadas_sem_preco++; continue; }\n    const b = buscas[base + o.k];\n    const m = minimos[o.rota + '|' + o.perna];\n    const s = Veredito.sanidade(o, { adultos_busca: b.adultos, min_valido_rota_perna: m === undefined ? null : m }, cfg);\n    ofertas.push(Object.assign({}, o, { k: base + o.k, fonte: b.fonte, valido: s.valido, motivo_invalido: s.motivo_invalido }));\n  }\n}\nconst cota_gasta = buscas.filter((b) => String(b.fonte).indexOf('serpapi') === 0).reduce((t, b) => t + Number(b.cota_consumida || 0), 0);\nreturn [{ json: { buscas, ofertas, descartadas_sem_preco, cota_gasta, serpapi_falhou: serp.serpapi_falhou === true, serpapi_erro: serp.serpapi_erro || null,\n  marcadores: [serp.marcador, avia.marcador].filter(Boolean) } }];\n"
+      }
+    },
+    {
+      "id": "f84c8769-c14e-4697-8a24-51821c3a5081",
+      "name": "08_gravar_buscas",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        1960
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- 08_gravar_buscas (W1): grava TODAS as buscas da hora (inclusive as que falharam) num lote só.\n-- O lote entra como parâmetro único ($1, jsonb): nenhum dado de API é colado neste texto.\n-- Os ids são reservados antes (nextval) para devolver, a cada linha do lote (k), o id gravado.\nwith dados as (\n  select r.*, nextval('voos.buscas_id_seq') as novo_id\n  from jsonb_to_recordset($1::jsonb) as r(\n    k int, fonte text, modo text, rota text, perna text, data_ida date, data_volta date, noites smallint,\n    adultos smallint, periodo text, status text, erro_detalhe text, cota_consumida smallint, retry boolean,\n    latencia_ms integer, intervalo_pedido daterange, datas_recebidas smallint, requisicao jsonb)\n),\ngravadas as (\n  insert into voos.buscas (id, fonte, modo, rota, perna, data_ida, data_volta, noites, adultos, periodo, status,\n                           erro_detalhe, cota_consumida, retry, latencia_ms, intervalo_pedido, datas_recebidas, requisicao)\n  select novo_id, fonte, modo, rota, perna, data_ida, data_volta, noites, coalesce(adultos, 2), periodo, status,\n         erro_detalhe, coalesce(cota_consumida, 0), coalesce(retry, false), latencia_ms, intervalo_pedido, datas_recebidas, requisicao\n  from dados\n  returning id\n)\nselect d.k, g.id\nfrom gravadas g join dados d on d.novo_id = g.id\norder by d.k;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json.buscas) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "aa4af49d-dc28-47ab-82b7-a59cd37d39bb",
+      "name": "08b_ligar_ofertas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        1960
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ---- código do node 08b_ligar_ofertas (W1). Sem módulo colado. ----\n// O 08 devolve (k, id) de cada busca gravada; cada oferta do 07 ganha o busca_id da sua busca.\nconst ids = {};\nfor (const it of $input.all()) if (it.json && it.json.k !== undefined && it.json.k !== null) ids[it.json.k] = Number(it.json.id);\nconst j = $('07_juntar').first().json;\nconst ofertas = j.ofertas.filter((o) => ids[o.k] !== undefined).map((o) => Object.assign({}, o, { busca_id: ids[o.k] }));\nreturn [{ json: { ids, ofertas, sem_busca: j.ofertas.length - ofertas.length } }];\n"
+      }
+    },
+    {
+      "id": "5d79c8d0-6ad8-4ad8-850c-bca691a645d6",
+      "name": "09_gravar_ofertas",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        440,
+        1960
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- 09_gravar_ofertas (W1): grava as ofertas num lote só, parâmetro único ($1, jsonb). Repetida = ignorada (ofertas_dedupe_idx).\n-- Devolve só as gravadas agora: é delas que o 12_ha_alerta_imediato decide o alerta.\ninsert into voos.ofertas as o (busca_id, busca_ida_id, busca_volta_id, rota, perna, data_ida, data_volta, noites, bilhetes,\n  preco_total, preco_pp, moeda, cias, escalas, via, duracao_min, espera_conexao_min, pernoite_conexao, bagagem_despachada,\n  link, link_volta, confirmada, valido, motivo_invalido, regra_normalizacao, nivel_google, tipico_min, tipico_max, low_price,\n  encontrado_em, expira_em)\nselect busca_id, busca_ida_id, busca_volta_id, rota, coalesce(perna, 'rt'), data_ida, data_volta, noites, coalesce(bilhetes, 1),\n  preco_total, coalesce(preco_pp, preco_total / 2), coalesce(moeda, 'BRL'), cias, escalas, via, duracao_min, espera_conexao_min,\n  pernoite_conexao, coalesce(bagagem_despachada, 'nao_informada'), link, link_volta, coalesce(confirmada, false),\n  coalesce(valido, true), motivo_invalido, regra_normalizacao, nivel_google, tipico_min, tipico_max, low_price,\n  encontrado_em, expira_em\nfrom jsonb_to_recordset($1::jsonb) as r(\n  busca_id bigint, busca_ida_id bigint, busca_volta_id bigint, rota text, perna text, data_ida date, data_volta date,\n  noites smallint, bilhetes smallint, preco_total numeric, preco_pp numeric, moeda text, cias text[], escalas smallint,\n  via text[], duracao_min integer, espera_conexao_min integer, pernoite_conexao boolean, bagagem_despachada text,\n  link text, link_volta text, confirmada boolean, valido boolean, motivo_invalido text, regra_normalizacao text,\n  nivel_google text, tipico_min numeric, tipico_max numeric, low_price boolean, encontrado_em timestamptz, expira_em timestamptz)\nwhere busca_id is not null\non conflict do nothing\nreturning to_jsonb(o) as oferta;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json.ofertas) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "3b34d048-f6f8-437c-84e6-37f867e2c643",
+      "name": "10_montar_2_bilhetes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        1960
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// veredito.js — fonte única da sanidade (4.1), da normalização (4.2), da qualidade (4.3), do veredito 🟢/🟡/🔴 (6),\n// do forte candidato (6.1) e da regra dos R$ 300 para perseguir 2 bilhetes (5.6). Especificação v9.\n//\n// COMO ESTE ARQUIVO É USADO, E O QUE PODE SER MEXIDO\n// O texto inteiro deste arquivo é colado, sem mudar nada, no topo de dois Code nodes do n8n:\n// 12_ha_alerta_imediato (W1) e 05_ranking_veredito (W2). Depois dele, cada node escreve o seu próprio código,\n// que usa o objeto Veredito. O runner (test.js) compara o sha256 deste arquivo com o das duas cópias: se você\n// mudar uma vírgula aqui, tem de recopiar nos dois nodes.\n//\n// Por isso:\n//   - Nada de require, import ou API só do Node. Só JavaScript comum, que roda igual no Node e no Code node.\n//   - Nenhum número de regra escrito aqui (teto, 14 dias, 0,90, 1,10, R$ 300, escalas, durações, faixa de 45% a\n//     55%). Todos entram pelo parâmetro cfg, que no n8n vem do node 00_config e no runner vem de config.js.\n//   - Nenhum telefone, token ou chave. O repositório é público.\n//   - Tudo fica dentro de uma função que devolve o objeto Veredito, para não vazar nomes soltos no Code node.\n//   - A ÚLTIMA LINHA publica o objeto para o Node só quando \"module\" existe. No Code node ela não faz nada.\n//     Não apague essa linha e não ponha nada depois dela.\n\nconst Veredito = (function () {\n  const COR = { VERDE: '🟢', AMARELO: '🟡', VERMELHO: '🔴' };\n\n  function numero(x) {\n    return x === null || x === undefined || x === '' ? null : Number(x);\n  }\n\n  // ---------------------------------------------------------------- 4.2 normalização\n  // Devolve o preço total para os adultos da viagem, o preço por pessoa e a regra aplicada (sempre preenchida).\n  function normalizar(precoBruto, fonte, cfg) {\n    const bruto = numero(precoBruto);\n    if (fonte === 'aviasales_dates') {\n      const total = bruto === null ? null : bruto * cfg.adultos;\n      return { preco_total: total, preco_pp: bruto, regra_normalizacao: 'aviasales_x' + cfg.adultos + '_adultos' };\n    }\n    // SerpApi: premissa da 4.2, o price com adults = cfg.adultos já é o total.\n    return {\n      preco_total: bruto,\n      preco_pp: bruto === null ? null : bruto / cfg.adultos,\n      regra_normalizacao: 'nenhuma',\n    };\n  }\n\n  // ---------------------------------------------------------------- 4.1 sanidade\n  // oferta: { perna, preco_total, moeda, data_ida, noites }\n  // ctx:    { adultos_busca, min_valido_rota_perna }  (min = menor preco_total válido já visto na rota e na perna)\n  // Devolve { valido, motivo_invalido }. Nunca apaga nada: quem grava usa isto para marcar a linha.\n  function sanidade(oferta, ctx, cfg) {\n    const preco = numero(oferta.preco_total);\n    const perna = oferta.perna || 'rt';\n    const motivo = (m) => ({ valido: false, motivo_invalido: m });\n\n    if (preco === null || !(preco > 0)) return motivo('preco_zero');\n    if ((oferta.moeda || '') !== cfg.moeda) return motivo('moeda_errada');\n    if (numero(ctx && ctx.adultos_busca) !== cfg.adultos) return motivo('passageiros_errados');\n\n    // Só estas duas dependem de existir um mínimo válido na rota e na perna (4.1, v9).\n    const min = numero(ctx && ctx.min_valido_rota_perna);\n    if (min !== null && min > 0) {\n      const [baixo, alto] = cfg.faixa_suspeito_pp;\n      if (preco >= baixo * min && preco <= alto * min) return motivo('preco_suspeito_pp');\n      if (preco < baixo * min) return motivo('preco_implausivel');\n    }\n\n    const d = oferta.data_ida || '';\n    if (perna === 'rt') {\n      const j = cfg.janelas.rt;\n      if (d < j.ida_de || d > j.ida_ate) return motivo('data_fora_janela');\n      const n = numero(oferta.noites);\n      if (n === null || n < j.noites_min || n > j.noites_max) return motivo('noites_fora_janela');\n    } else {\n      const j = cfg.janelas[perna];\n      if (!j || d < j.de || d > j.ate) return motivo('data_fora_janela');\n    }\n    return { valido: true, motivo_invalido: null };\n  }\n\n  // ---------------------------------------------------------------- 4.3 qualidade\n  // escalas e duracao_min são o MAIOR valor entre as pernas da oferta (o normalizador grava assim).\n  // Devolve { passa, motivos[] }. Bagagem só reprova quando está provadamente excluída.\n  function qualidade(oferta, cfg) {\n    const motivos = [];\n    if (oferta.bagagem_despachada === 'nao_incluida') motivos.push('bagagem_paga');\n    const esc = numero(oferta.escalas);\n    if (esc !== null && esc > cfg.max_escalas_por_perna) motivos.push('escalas');\n    const dur = numero(oferta.duracao_min);\n    if (dur !== null && dur > cfg.duracao_max_perna_min) motivos.push('duracao');\n    const esp = numero(oferta.espera_conexao_min);\n    if (oferta.pernoite_conexao === true || (esp !== null && esp > cfg.espera_max_conexao_min)) motivos.push('espera_conexao');\n    return { passa: motivos.length === 0, motivos };\n  }\n\n  // ---------------------------------------------------------------- 6 e 6.1 veredito\n  // oferta: { perna, valido, confirmada, bilhetes, preco_total, nivel_google, bagagem_despachada, ...qualidade }\n  // ref:    { min_hist_anterior, media_7d, dias_de_historico, tem_comparacao_bilhete_unico }\n  // Devolve { elegivel, cor, rotulos[], forte_candidato, novo_minimo, motivos_fora }\n  function rotuloHistorico(dias, cfg) {\n    return 'histórico insuficiente (' + dias + ' de ' + cfg.dias_minimos_historico + ' dias)';\n  }\n  function rotuloForte(dias, cfg) {\n    return 'forte candidato (histórico insuficiente: ' + dias + ' de ' + cfg.dias_minimos_historico + ' dias)';\n  }\n\n  function avaliar(oferta, ref, cfg) {\n    const fora = (motivos) => ({ elegivel: false, cor: null, rotulos: [], forte_candidato: false, novo_minimo: false, motivos_fora: motivos });\n    if (oferta.valido === false) return fora(['invalida']);\n    if ((oferta.perna || 'rt') !== 'rt') return fora(['perna_so_ida']);\n    const q = qualidade(oferta, cfg);\n    if (!q.passa) return fora(q.motivos);\n\n    const preco = numero(oferta.preco_total);\n    const min = numero(ref.min_hist_anterior);\n    const media = numero(ref.media_7d);\n    const dias = numero(ref.dias_de_historico) || 0;\n    const confirmada = oferta.confirmada === true;\n    const doisBilhetes = numero(oferta.bilhetes) === 2;\n    const comparacaoOk = !doisBilhetes || ref.tem_comparacao_bilhete_unico === true;\n    const novoMinimo = min !== null && preco < min;\n    const base = { elegivel: true, novo_minimo: novoMinimo, motivos_fora: [] };\n\n    // 🔴 primeiro: o teto é barreira dura, e caro demais contra a média vence qualquer outra condição.\n    if (preco > cfg.teto_total || (media !== null && preco >= media * cfg.fator_caro)) {\n      return Object.assign(base, { cor: COR.VERMELHO, rotulos: [], forte_candidato: false });\n    }\n\n    const historicoOk = dias >= cfg.dias_minimos_historico;\n    const abaixo = novoMinimo || (media !== null && preco <= media * cfg.fator_abaixo_media) || oferta.nivel_google === 'low';\n    if (confirmada && historicoOk && abaixo && comparacaoOk) {\n      return Object.assign(base, { cor: COR.VERDE, rotulos: [], forte_candidato: false });\n    }\n\n    const bagagemRotulo = oferta.bagagem_despachada === 'nao_informada' ? ['bagagem não confirmada'] : [];\n\n    // 6.1: destaque nos primeiros dias. Substitui os rótulos de ordem 1 a 3.\n    const forte = !historicoOk && confirmada && preco <= cfg.teto_total && oferta.nivel_google === 'low' && comparacaoOk;\n    if (forte) {\n      return Object.assign(base, { cor: COR.AMARELO, rotulos: [rotuloForte(dias, cfg)].concat(bagagemRotulo), forte_candidato: true });\n    }\n\n    // 6: todos os rótulos que se aplicam, nesta ordem fixa. Por último, o de 5.6 (v10): 2 bilhetes sem bilhete único\n    // para comparar nem na mesma rota nem em GRU⇄FCO.\n    const rotulos = [];\n    if (!confirmada) rotulos.push('a confirmar');\n    if (!historicoOk) rotulos.push(rotuloHistorico(dias, cfg));\n    else if (min === null && media === null) rotulos.push('sem referência');\n    const semComparacao = comparacaoOk ? [] : ['sem bilhete único para comparar'];\n    return Object.assign(base, { cor: COR.AMARELO, rotulos: rotulos.concat(bagagemRotulo, semComparacao), forte_candidato: false });\n  }\n\n  // ---------------------------------------------------------------- 5.6 perseguir 2 bilhetes\n  // Só vale gastar as 2 buscas quando a oferta de 2 bilhetes é a campeã do dia e economiza o mínimo configurado\n  // contra o melhor bilhete único do mesmo período.\n  function devePerseguirDoisBilhetes(ofertaDois, melhorUnico, ehCampea, cfg) {\n    if (!ehCampea || numero(ofertaDois.bilhetes) !== 2) return { perseguir: false, economia: null };\n    const unico = numero(melhorUnico && melhorUnico.preco_total);\n    if (unico === null) return { perseguir: false, economia: null };\n    const economia = unico - numero(ofertaDois.preco_total);\n    return { perseguir: economia >= cfg.min_economia_2_bilhetes, economia };\n  }\n\n  return { COR, normalizar, sanidade, qualidade, avaliar, devePerseguirDoisBilhetes };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Veredito;\n// dois_bilhetes.js — corpo do node 10_montar_2_bilhetes (W1): soma a melhor ida de só ida com a melhor volta de só ida\n// para cada data e duração (5.6), sem gastar busca. Também acha o melhor bilhete único do mesmo período, que toda\n// oferta de 2 bilhetes tem de mostrar ao lado (5.6 e 6, condição 6). Só usa pernas válidas.\n\nconst DoisBilhetes = (function () {\n  function somaDias(data, n) {\n    const [y, m, d] = data.split('-').map(Number);\n    const t = new Date(Date.UTC(y, m - 1, d + n));\n    return t.toISOString().slice(0, 10);\n  }\n  function melhorPor(linhas, chave) {\n    const m = {};\n    for (const l of linhas) {\n      if (l.valido === false) continue;\n      const k = chave(l);\n      if (!m[k] || Number(l.preco_total) < Number(m[k].preco_total)) m[k] = l;\n    }\n    return m;\n  }\n  const maisRecente = (a, b) => (String(a.buscado_em || '') >= String(b.buscado_em || '') ? a : b);\n  const vazio = (x) => x === null || x === undefined;\n  const maior = (a, b) => (vazio(a) && vazio(b) ? null : Math.max(vazio(a) ? -Infinity : Number(a), vazio(b) ? -Infinity : Number(b)));\n  function unir(a, b) {\n    const xs = [].concat(a || [], b || []).filter((x, i, t) => x && t.indexOf(x) === i);\n    return xs.length ? xs : null;\n  }\n  function bagagemDasDuas(a, b) {\n    if (a.bagagem_despachada === 'nao_incluida' || b.bagagem_despachada === 'nao_incluida') return 'nao_incluida';\n    if (a.bagagem_despachada === 'incluida' && b.bagagem_despachada === 'incluida') return 'incluida';\n    return 'nao_informada';\n  }\n\n  // idas: pernas 'ida' (rota GRU→FCO); voltas: pernas 'volta' (rota X→GRU). Cada uma com busca_id e buscado_em.\n  function montar(idas, voltas, cfg) {\n    const j = cfg.janelas.rt;\n    const melhorIda = melhorPor(idas.filter((l) => l.perna === 'ida'), (l) => l.data_ida);\n    const melhorVolta = melhorPor(voltas.filter((l) => l.perna === 'volta'), (l) => l.rota + '|' + l.data_ida);\n    const rotasVolta = Object.keys(melhorVolta).map((k) => k.split('|')[0]).filter((r, i, xs) => xs.indexOf(r) === i);\n    const ofertas = [];\n    for (const dataIda of Object.keys(melhorIda).sort()) {\n      if (dataIda < j.ida_de || dataIda > j.ida_ate) continue;\n      const ida = melhorIda[dataIda];\n      for (const rotaVolta of rotasVolta) {\n        const aeroporto = rotaVolta.split('→')[0];\n        for (let n = j.noites_min; n <= j.noites_max; n++) {\n          const volta = melhorVolta[rotaVolta + '|' + somaDias(dataIda, n)];\n          if (!volta) continue;\n          const total = Number(ida.preco_total) + Number(volta.preco_total);\n          // 5.6: confirmada só quando as DUAS pernas vieram de busca detalhada. escalas e duracao_min guardam o maior\n          // valor entre as pernas (o filtro de 4.3 é por perna); bagagem: paga em qualquer perna reprova, incluída só\n          // se incluída nas duas.\n          const confirmada = ida.confirmada === true && volta.confirmada === true;\n          ofertas.push({\n            rota: aeroporto === 'FCO' ? 'GRU⇄FCO' : 'GRU→FCO / ' + rotaVolta,\n            perna: 'rt', bilhetes: 2, data_ida: dataIda, data_volta: volta.data_ida, noites: n,\n            preco_total: total, preco_pp: total / cfg.adultos, moeda: cfg.moeda,\n            confirmada, bagagem_despachada: bagagemDasDuas(ida, volta), regra_normalizacao: 'soma_2_bilhetes',\n            busca_id: maisRecente(ida, volta).busca_id, busca_ida_id: ida.busca_id, busca_volta_id: volta.busca_id,\n            link: ida.link || null, link_volta: volta.link || null,\n            cias: unir(ida.cias, volta.cias), escalas: maior(ida.escalas, volta.escalas), duracao_min: maior(ida.duracao_min, volta.duracao_min),\n            via: unir(ida.via, volta.via), espera_conexao_min: maior(ida.espera_conexao_min, volta.espera_conexao_min),\n            pernoite_conexao: ida.pernoite_conexao === true || volta.pernoite_conexao === true ? true : null,\n          });\n        }\n      }\n    }\n    return ofertas;\n  }\n\n  // 5.6 (v10): o melhor bilhete único do mesmo período, nesta ordem:\n  //   1. mesma rota, mesma data de ida, mesmas noites;\n  //   2. senão, GRU⇄FCO com a mesma data de ida e as mesmas noites (a mensagem diz a rota);\n  //   3. senão, null: não há comparação, e a oferta não vai à confirmação.\n  // Devolve { oferta, rota, origem: 'mesma_rota' | 'fallback_gru_fco' } ou null.\n  const ROTA_FALLBACK = 'GRU⇄FCO';\n  function melhorDaRota(ofertaDois, unicos, rota) {\n    let melhor = null;\n    for (const u of unicos) {\n      if (u.valido === false || Number(u.bilhetes) !== 1 || u.perna !== 'rt') continue;\n      if (u.rota !== rota || u.data_ida !== ofertaDois.data_ida || Number(u.noites) !== Number(ofertaDois.noites)) continue;\n      if (!melhor || Number(u.preco_total) < Number(melhor.preco_total)) melhor = u;\n    }\n    return melhor;\n  }\n  function melhorUnicoDoPeriodo(ofertaDois, unicos) {\n    const mesma = melhorDaRota(ofertaDois, unicos, ofertaDois.rota);\n    if (mesma) return { oferta: mesma, rota: mesma.rota, origem: 'mesma_rota' };\n    if (ofertaDois.rota !== ROTA_FALLBACK) {\n      const fb = melhorDaRota(ofertaDois, unicos, ROTA_FALLBACK);\n      if (fb) return { oferta: fb, rota: fb.rota, origem: 'fallback_gru_fco' };\n    }\n    return null;\n  }\n\n  return { montar, melhorUnicoDoPeriodo, somaDias };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = DoisBilhetes;\n\n// ---- código do node 10_montar_2_bilhetes (W1). Acima: veredito.js, dois_bilhetes.js inteiros, sem mudança. ----\nconst executado = (nome) => { try { const r = $(nome); if (r.isExecuted === false) return false; return r.all().length > 0; } catch (e) { return false; } };\nconst linhaFila = () => {\n  for (const nome of ['02f_ler_fila_de_novo', '02_ler_fila']) {\n    if (!executado(nome)) continue;\n    const j = $(nome).first().json;\n    if (j && j.hora !== undefined && j.hora !== null) return j;\n  }\n  throw new Error('02_ler_fila: a leitura do banco não chegou');\n};\nconst cfg = $('00_config').first().json;\nconst f = linhaFila();\nconst ids = $('08b_ligar_ofertas').first().json.ids;\nconst j = $('07_juntar').first().json;\nconst agora = new Date().toISOString();\n// Pernas de só ida da SerpApi: as do banco (02_ler_fila) mais as gravadas nesta hora.\nconst daHora = j.ofertas\n  .filter((o) => o.perna !== 'rt' && o.valido !== false && String(o.fonte || '').indexOf('serpapi') === 0 && ids[o.k] !== undefined)\n  .map((o) => Object.assign({}, o, { busca_id: Number(ids[o.k]), buscado_em: agora }));\nconst pernas = (f.pernas || []).concat(daHora);\nconst conf = (x) => x.confirmada === true;\nconst idas = pernas.filter((x) => x.perna === 'ida');\nconst voltas = pernas.filter((x) => x.perna === 'volta');\n// 5.6: confirmada só com as duas pernas de busca detalhada. As confirmadas vão primeiro: numa colisão do\n// ofertas_dedupe_idx, fica a confirmada.\nconst confirmadas = DoisBilhetes.montar(idas.filter(conf), voltas.filter(conf), cfg).filter(conf);\nconst todas = DoisBilhetes.montar(idas, voltas, cfg);\nconst minimos = f.min_valido || {};\nconst ofertas = confirmadas.concat(todas).map((o) => {\n  const m = minimos[o.rota + '|rt'];\n  return Object.assign({}, o, Veredito.sanidade(o, { adultos_busca: cfg.adultos, min_valido_rota_perna: m === undefined ? null : m }, cfg));\n});\nreturn [{ json: { ofertas, pernas_usadas: pernas.length } }];\n"
+      }
+    },
+    {
+      "id": "11760c64-22e7-4755-8fd2-2980e7b9683c",
+      "name": "11_gravar_2_bilhetes",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        880,
+        1960
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- 11_gravar_2_bilhetes (W1): grava as ofertas num lote só, parâmetro único ($1, jsonb). Repetida = ignorada (ofertas_dedupe_idx).\n-- Devolve só as gravadas agora: é delas que o 12_ha_alerta_imediato decide o alerta.\ninsert into voos.ofertas as o (busca_id, busca_ida_id, busca_volta_id, rota, perna, data_ida, data_volta, noites, bilhetes,\n  preco_total, preco_pp, moeda, cias, escalas, via, duracao_min, espera_conexao_min, pernoite_conexao, bagagem_despachada,\n  link, link_volta, confirmada, valido, motivo_invalido, regra_normalizacao, nivel_google, tipico_min, tipico_max, low_price,\n  encontrado_em, expira_em)\nselect busca_id, busca_ida_id, busca_volta_id, rota, coalesce(perna, 'rt'), data_ida, data_volta, noites, coalesce(bilhetes, 1),\n  preco_total, coalesce(preco_pp, preco_total / 2), coalesce(moeda, 'BRL'), cias, escalas, via, duracao_min, espera_conexao_min,\n  pernoite_conexao, coalesce(bagagem_despachada, 'nao_informada'), link, link_volta, coalesce(confirmada, false),\n  coalesce(valido, true), motivo_invalido, regra_normalizacao, nivel_google, tipico_min, tipico_max, low_price,\n  encontrado_em, expira_em\nfrom jsonb_to_recordset($1::jsonb) as r(\n  busca_id bigint, busca_ida_id bigint, busca_volta_id bigint, rota text, perna text, data_ida date, data_volta date,\n  noites smallint, bilhetes smallint, preco_total numeric, preco_pp numeric, moeda text, cias text[], escalas smallint,\n  via text[], duracao_min integer, espera_conexao_min integer, pernoite_conexao boolean, bagagem_despachada text,\n  link text, link_volta text, confirmada boolean, valido boolean, motivo_invalido text, regra_normalizacao text,\n  nivel_google text, tipico_min numeric, tipico_max numeric, low_price boolean, encontrado_em timestamptz, expira_em timestamptz)\nwhere busca_id is not null\non conflict do nothing\nreturning to_jsonb(o) as oferta;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($('10_montar_2_bilhetes').first().json.ofertas) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "7810e4da-f3c9-45a7-888d-6dae73c781c6",
+      "name": "12_ha_alerta_imediato",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        2560
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// veredito.js — fonte única da sanidade (4.1), da normalização (4.2), da qualidade (4.3), do veredito 🟢/🟡/🔴 (6),\n// do forte candidato (6.1) e da regra dos R$ 300 para perseguir 2 bilhetes (5.6). Especificação v9.\n//\n// COMO ESTE ARQUIVO É USADO, E O QUE PODE SER MEXIDO\n// O texto inteiro deste arquivo é colado, sem mudar nada, no topo de dois Code nodes do n8n:\n// 12_ha_alerta_imediato (W1) e 05_ranking_veredito (W2). Depois dele, cada node escreve o seu próprio código,\n// que usa o objeto Veredito. O runner (test.js) compara o sha256 deste arquivo com o das duas cópias: se você\n// mudar uma vírgula aqui, tem de recopiar nos dois nodes.\n//\n// Por isso:\n//   - Nada de require, import ou API só do Node. Só JavaScript comum, que roda igual no Node e no Code node.\n//   - Nenhum número de regra escrito aqui (teto, 14 dias, 0,90, 1,10, R$ 300, escalas, durações, faixa de 45% a\n//     55%). Todos entram pelo parâmetro cfg, que no n8n vem do node 00_config e no runner vem de config.js.\n//   - Nenhum telefone, token ou chave. O repositório é público.\n//   - Tudo fica dentro de uma função que devolve o objeto Veredito, para não vazar nomes soltos no Code node.\n//   - A ÚLTIMA LINHA publica o objeto para o Node só quando \"module\" existe. No Code node ela não faz nada.\n//     Não apague essa linha e não ponha nada depois dela.\n\nconst Veredito = (function () {\n  const COR = { VERDE: '🟢', AMARELO: '🟡', VERMELHO: '🔴' };\n\n  function numero(x) {\n    return x === null || x === undefined || x === '' ? null : Number(x);\n  }\n\n  // ---------------------------------------------------------------- 4.2 normalização\n  // Devolve o preço total para os adultos da viagem, o preço por pessoa e a regra aplicada (sempre preenchida).\n  function normalizar(precoBruto, fonte, cfg) {\n    const bruto = numero(precoBruto);\n    if (fonte === 'aviasales_dates') {\n      const total = bruto === null ? null : bruto * cfg.adultos;\n      return { preco_total: total, preco_pp: bruto, regra_normalizacao: 'aviasales_x' + cfg.adultos + '_adultos' };\n    }\n    // SerpApi: premissa da 4.2, o price com adults = cfg.adultos já é o total.\n    return {\n      preco_total: bruto,\n      preco_pp: bruto === null ? null : bruto / cfg.adultos,\n      regra_normalizacao: 'nenhuma',\n    };\n  }\n\n  // ---------------------------------------------------------------- 4.1 sanidade\n  // oferta: { perna, preco_total, moeda, data_ida, noites }\n  // ctx:    { adultos_busca, min_valido_rota_perna }  (min = menor preco_total válido já visto na rota e na perna)\n  // Devolve { valido, motivo_invalido }. Nunca apaga nada: quem grava usa isto para marcar a linha.\n  function sanidade(oferta, ctx, cfg) {\n    const preco = numero(oferta.preco_total);\n    const perna = oferta.perna || 'rt';\n    const motivo = (m) => ({ valido: false, motivo_invalido: m });\n\n    if (preco === null || !(preco > 0)) return motivo('preco_zero');\n    if ((oferta.moeda || '') !== cfg.moeda) return motivo('moeda_errada');\n    if (numero(ctx && ctx.adultos_busca) !== cfg.adultos) return motivo('passageiros_errados');\n\n    // Só estas duas dependem de existir um mínimo válido na rota e na perna (4.1, v9).\n    const min = numero(ctx && ctx.min_valido_rota_perna);\n    if (min !== null && min > 0) {\n      const [baixo, alto] = cfg.faixa_suspeito_pp;\n      if (preco >= baixo * min && preco <= alto * min) return motivo('preco_suspeito_pp');\n      if (preco < baixo * min) return motivo('preco_implausivel');\n    }\n\n    const d = oferta.data_ida || '';\n    if (perna === 'rt') {\n      const j = cfg.janelas.rt;\n      if (d < j.ida_de || d > j.ida_ate) return motivo('data_fora_janela');\n      const n = numero(oferta.noites);\n      if (n === null || n < j.noites_min || n > j.noites_max) return motivo('noites_fora_janela');\n    } else {\n      const j = cfg.janelas[perna];\n      if (!j || d < j.de || d > j.ate) return motivo('data_fora_janela');\n    }\n    return { valido: true, motivo_invalido: null };\n  }\n\n  // ---------------------------------------------------------------- 4.3 qualidade\n  // escalas e duracao_min são o MAIOR valor entre as pernas da oferta (o normalizador grava assim).\n  // Devolve { passa, motivos[] }. Bagagem só reprova quando está provadamente excluída.\n  function qualidade(oferta, cfg) {\n    const motivos = [];\n    if (oferta.bagagem_despachada === 'nao_incluida') motivos.push('bagagem_paga');\n    const esc = numero(oferta.escalas);\n    if (esc !== null && esc > cfg.max_escalas_por_perna) motivos.push('escalas');\n    const dur = numero(oferta.duracao_min);\n    if (dur !== null && dur > cfg.duracao_max_perna_min) motivos.push('duracao');\n    const esp = numero(oferta.espera_conexao_min);\n    if (oferta.pernoite_conexao === true || (esp !== null && esp > cfg.espera_max_conexao_min)) motivos.push('espera_conexao');\n    return { passa: motivos.length === 0, motivos };\n  }\n\n  // ---------------------------------------------------------------- 6 e 6.1 veredito\n  // oferta: { perna, valido, confirmada, bilhetes, preco_total, nivel_google, bagagem_despachada, ...qualidade }\n  // ref:    { min_hist_anterior, media_7d, dias_de_historico, tem_comparacao_bilhete_unico }\n  // Devolve { elegivel, cor, rotulos[], forte_candidato, novo_minimo, motivos_fora }\n  function rotuloHistorico(dias, cfg) {\n    return 'histórico insuficiente (' + dias + ' de ' + cfg.dias_minimos_historico + ' dias)';\n  }\n  function rotuloForte(dias, cfg) {\n    return 'forte candidato (histórico insuficiente: ' + dias + ' de ' + cfg.dias_minimos_historico + ' dias)';\n  }\n\n  function avaliar(oferta, ref, cfg) {\n    const fora = (motivos) => ({ elegivel: false, cor: null, rotulos: [], forte_candidato: false, novo_minimo: false, motivos_fora: motivos });\n    if (oferta.valido === false) return fora(['invalida']);\n    if ((oferta.perna || 'rt') !== 'rt') return fora(['perna_so_ida']);\n    const q = qualidade(oferta, cfg);\n    if (!q.passa) return fora(q.motivos);\n\n    const preco = numero(oferta.preco_total);\n    const min = numero(ref.min_hist_anterior);\n    const media = numero(ref.media_7d);\n    const dias = numero(ref.dias_de_historico) || 0;\n    const confirmada = oferta.confirmada === true;\n    const doisBilhetes = numero(oferta.bilhetes) === 2;\n    const comparacaoOk = !doisBilhetes || ref.tem_comparacao_bilhete_unico === true;\n    const novoMinimo = min !== null && preco < min;\n    const base = { elegivel: true, novo_minimo: novoMinimo, motivos_fora: [] };\n\n    // 🔴 primeiro: o teto é barreira dura, e caro demais contra a média vence qualquer outra condição.\n    if (preco > cfg.teto_total || (media !== null && preco >= media * cfg.fator_caro)) {\n      return Object.assign(base, { cor: COR.VERMELHO, rotulos: [], forte_candidato: false });\n    }\n\n    const historicoOk = dias >= cfg.dias_minimos_historico;\n    const abaixo = novoMinimo || (media !== null && preco <= media * cfg.fator_abaixo_media) || oferta.nivel_google === 'low';\n    if (confirmada && historicoOk && abaixo && comparacaoOk) {\n      return Object.assign(base, { cor: COR.VERDE, rotulos: [], forte_candidato: false });\n    }\n\n    const bagagemRotulo = oferta.bagagem_despachada === 'nao_informada' ? ['bagagem não confirmada'] : [];\n\n    // 6.1: destaque nos primeiros dias. Substitui os rótulos de ordem 1 a 3.\n    const forte = !historicoOk && confirmada && preco <= cfg.teto_total && oferta.nivel_google === 'low' && comparacaoOk;\n    if (forte) {\n      return Object.assign(base, { cor: COR.AMARELO, rotulos: [rotuloForte(dias, cfg)].concat(bagagemRotulo), forte_candidato: true });\n    }\n\n    // 6: todos os rótulos que se aplicam, nesta ordem fixa. Por último, o de 5.6 (v10): 2 bilhetes sem bilhete único\n    // para comparar nem na mesma rota nem em GRU⇄FCO.\n    const rotulos = [];\n    if (!confirmada) rotulos.push('a confirmar');\n    if (!historicoOk) rotulos.push(rotuloHistorico(dias, cfg));\n    else if (min === null && media === null) rotulos.push('sem referência');\n    const semComparacao = comparacaoOk ? [] : ['sem bilhete único para comparar'];\n    return Object.assign(base, { cor: COR.AMARELO, rotulos: rotulos.concat(bagagemRotulo, semComparacao), forte_candidato: false });\n  }\n\n  // ---------------------------------------------------------------- 5.6 perseguir 2 bilhetes\n  // Só vale gastar as 2 buscas quando a oferta de 2 bilhetes é a campeã do dia e economiza o mínimo configurado\n  // contra o melhor bilhete único do mesmo período.\n  function devePerseguirDoisBilhetes(ofertaDois, melhorUnico, ehCampea, cfg) {\n    if (!ehCampea || numero(ofertaDois.bilhetes) !== 2) return { perseguir: false, economia: null };\n    const unico = numero(melhorUnico && melhorUnico.preco_total);\n    if (unico === null) return { perseguir: false, economia: null };\n    const economia = unico - numero(ofertaDois.preco_total);\n    return { perseguir: economia >= cfg.min_economia_2_bilhetes, economia };\n  }\n\n  return { COR, normalizar, sanidade, qualidade, avaliar, devePerseguirDoisBilhetes };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Veredito;\n// dois_bilhetes.js — corpo do node 10_montar_2_bilhetes (W1): soma a melhor ida de só ida com a melhor volta de só ida\n// para cada data e duração (5.6), sem gastar busca. Também acha o melhor bilhete único do mesmo período, que toda\n// oferta de 2 bilhetes tem de mostrar ao lado (5.6 e 6, condição 6). Só usa pernas válidas.\n\nconst DoisBilhetes = (function () {\n  function somaDias(data, n) {\n    const [y, m, d] = data.split('-').map(Number);\n    const t = new Date(Date.UTC(y, m - 1, d + n));\n    return t.toISOString().slice(0, 10);\n  }\n  function melhorPor(linhas, chave) {\n    const m = {};\n    for (const l of linhas) {\n      if (l.valido === false) continue;\n      const k = chave(l);\n      if (!m[k] || Number(l.preco_total) < Number(m[k].preco_total)) m[k] = l;\n    }\n    return m;\n  }\n  const maisRecente = (a, b) => (String(a.buscado_em || '') >= String(b.buscado_em || '') ? a : b);\n  const vazio = (x) => x === null || x === undefined;\n  const maior = (a, b) => (vazio(a) && vazio(b) ? null : Math.max(vazio(a) ? -Infinity : Number(a), vazio(b) ? -Infinity : Number(b)));\n  function unir(a, b) {\n    const xs = [].concat(a || [], b || []).filter((x, i, t) => x && t.indexOf(x) === i);\n    return xs.length ? xs : null;\n  }\n  function bagagemDasDuas(a, b) {\n    if (a.bagagem_despachada === 'nao_incluida' || b.bagagem_despachada === 'nao_incluida') return 'nao_incluida';\n    if (a.bagagem_despachada === 'incluida' && b.bagagem_despachada === 'incluida') return 'incluida';\n    return 'nao_informada';\n  }\n\n  // idas: pernas 'ida' (rota GRU→FCO); voltas: pernas 'volta' (rota X→GRU). Cada uma com busca_id e buscado_em.\n  function montar(idas, voltas, cfg) {\n    const j = cfg.janelas.rt;\n    const melhorIda = melhorPor(idas.filter((l) => l.perna === 'ida'), (l) => l.data_ida);\n    const melhorVolta = melhorPor(voltas.filter((l) => l.perna === 'volta'), (l) => l.rota + '|' + l.data_ida);\n    const rotasVolta = Object.keys(melhorVolta).map((k) => k.split('|')[0]).filter((r, i, xs) => xs.indexOf(r) === i);\n    const ofertas = [];\n    for (const dataIda of Object.keys(melhorIda).sort()) {\n      if (dataIda < j.ida_de || dataIda > j.ida_ate) continue;\n      const ida = melhorIda[dataIda];\n      for (const rotaVolta of rotasVolta) {\n        const aeroporto = rotaVolta.split('→')[0];\n        for (let n = j.noites_min; n <= j.noites_max; n++) {\n          const volta = melhorVolta[rotaVolta + '|' + somaDias(dataIda, n)];\n          if (!volta) continue;\n          const total = Number(ida.preco_total) + Number(volta.preco_total);\n          // 5.6: confirmada só quando as DUAS pernas vieram de busca detalhada. escalas e duracao_min guardam o maior\n          // valor entre as pernas (o filtro de 4.3 é por perna); bagagem: paga em qualquer perna reprova, incluída só\n          // se incluída nas duas.\n          const confirmada = ida.confirmada === true && volta.confirmada === true;\n          ofertas.push({\n            rota: aeroporto === 'FCO' ? 'GRU⇄FCO' : 'GRU→FCO / ' + rotaVolta,\n            perna: 'rt', bilhetes: 2, data_ida: dataIda, data_volta: volta.data_ida, noites: n,\n            preco_total: total, preco_pp: total / cfg.adultos, moeda: cfg.moeda,\n            confirmada, bagagem_despachada: bagagemDasDuas(ida, volta), regra_normalizacao: 'soma_2_bilhetes',\n            busca_id: maisRecente(ida, volta).busca_id, busca_ida_id: ida.busca_id, busca_volta_id: volta.busca_id,\n            link: ida.link || null, link_volta: volta.link || null,\n            cias: unir(ida.cias, volta.cias), escalas: maior(ida.escalas, volta.escalas), duracao_min: maior(ida.duracao_min, volta.duracao_min),\n            via: unir(ida.via, volta.via), espera_conexao_min: maior(ida.espera_conexao_min, volta.espera_conexao_min),\n            pernoite_conexao: ida.pernoite_conexao === true || volta.pernoite_conexao === true ? true : null,\n          });\n        }\n      }\n    }\n    return ofertas;\n  }\n\n  // 5.6 (v10): o melhor bilhete único do mesmo período, nesta ordem:\n  //   1. mesma rota, mesma data de ida, mesmas noites;\n  //   2. senão, GRU⇄FCO com a mesma data de ida e as mesmas noites (a mensagem diz a rota);\n  //   3. senão, null: não há comparação, e a oferta não vai à confirmação.\n  // Devolve { oferta, rota, origem: 'mesma_rota' | 'fallback_gru_fco' } ou null.\n  const ROTA_FALLBACK = 'GRU⇄FCO';\n  function melhorDaRota(ofertaDois, unicos, rota) {\n    let melhor = null;\n    for (const u of unicos) {\n      if (u.valido === false || Number(u.bilhetes) !== 1 || u.perna !== 'rt') continue;\n      if (u.rota !== rota || u.data_ida !== ofertaDois.data_ida || Number(u.noites) !== Number(ofertaDois.noites)) continue;\n      if (!melhor || Number(u.preco_total) < Number(melhor.preco_total)) melhor = u;\n    }\n    return melhor;\n  }\n  function melhorUnicoDoPeriodo(ofertaDois, unicos) {\n    const mesma = melhorDaRota(ofertaDois, unicos, ofertaDois.rota);\n    if (mesma) return { oferta: mesma, rota: mesma.rota, origem: 'mesma_rota' };\n    if (ofertaDois.rota !== ROTA_FALLBACK) {\n      const fb = melhorDaRota(ofertaDois, unicos, ROTA_FALLBACK);\n      if (fb) return { oferta: fb, rota: fb.rota, origem: 'fallback_gru_fco' };\n    }\n    return null;\n  }\n\n  return { montar, melhorUnicoDoPeriodo, somaDias };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = DoisBilhetes;\n// cota.js — a cota da SerpApi (5.1, v11): lida da Account API da própria SerpApi, com a contagem própria\n// (voos.v_cota_mes) como plano B; aviso e trava no cruzamento (7.4, sem estado); no máximo 1 retry por busca.\n// Usado pelo 02b_extrair_conta, pelo 03_planejar_slot e pelo 05c_conferir_serpapi do W1.\n//\n// A RESPOSTA DA ACCOUNT API TRAZ A CHAVE DA API EM TEXTO (campo api_key). extrairConta é a única porta de entrada\n// dessa resposta: devolve um objeto NOVO com só três campos (dois números e uma data). Nada da resposta crua segue\n// no fluxo. Nenhum número de regra aqui: aviso, trava e limite vêm do cfg (00_config).\n\nconst Cota = (function () {\n  const inteiroNaoNegativo = (x) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && Math.floor(x) === x;\n  const DATA = /^\\d{4}-\\d{2}-\\d{2}$/;\n\n  // resposta: o JSON cru de https://serpapi.com/account.json (ou qualquer coisa, se a chamada falhou).\n  // Devolve { total_searches_left, this_month_usage, plan_renewal_date } ou null (fora do formato).\n  function extrairConta(resposta) {\n    if (!resposta || typeof resposta !== 'object' || Array.isArray(resposta) || resposta.error) return null;\n    const left = resposta.total_searches_left;\n    const uso = resposta.this_month_usage;\n    const renova = resposta.plan_renewal_date;\n    if (!inteiroNaoNegativo(left) || !inteiroNaoNegativo(uso)) return null;\n    if (typeof renova !== 'string' || !DATA.test(renova.slice(0, 10))) return null;\n    return { total_searches_left: left, this_month_usage: uso, plan_renewal_date: renova.slice(0, 10) };\n  }\n\n  // conta: saída de extrairConta (ou null). usadasProprias: serpapi_usadas da v_cota_mes do mês corrente.\n  // Fonte 'account_api': aviso com restantes <= cfg.cota_aviso_restantes, trava com <= cfg.cota_trava_restantes.\n  // Fonte 'contagem_propria' (plano B): aviso com usadas >= cfg.cota_aviso, trava com >= cfg.cota_trava.\n  function estado(conta, usadasProprias, cfg) {\n    if (conta) {\n      const restantes = conta.total_searches_left;\n      return {\n        fonte: 'account_api',\n        restantes,\n        usadas: conta.this_month_usage,\n        renova_em: conta.plan_renewal_date,\n        aviso: restantes <= cfg.cota_aviso_restantes,\n        travado: restantes <= cfg.cota_trava_restantes,\n        pct: Math.round((1000 * (cfg.cota_limite_mes - restantes)) / cfg.cota_limite_mes) / 10,\n      };\n    }\n    const u = Number(usadasProprias) || 0;\n    return {\n      fonte: 'contagem_propria',\n      restantes: cfg.cota_limite_mes - u,\n      usadas: u,\n      renova_em: null,\n      aviso: u >= cfg.cota_aviso,\n      travado: u >= cfg.cota_trava,\n      pct: Math.round((1000 * u) / cfg.cota_limite_mes) / 10,\n    };\n  }\n\n  // O estado depois de gastar n buscas nesta execução, pela mesma fonte. A Account API foi lida antes da busca;\n  // o que esta execução gastou sai dos restantes (e entra nas usadas da contagem própria).\n  function depoisDoConsumo(e, n, cfg) {\n    const gasto = Number(n) || 0;\n    if (e.fonte === 'account_api') {\n      return estado({ total_searches_left: Math.max(0, e.restantes - gasto), this_month_usage: e.usadas + gasto, plan_renewal_date: e.renova_em }, null, cfg);\n    }\n    return estado(null, e.usadas + gasto, cfg);\n  }\n\n  // 7.4: o aviso sai na execução em que a cota CRUZA o limite, sem estado guardado. antes: o estado lido no início\n  // da execução; depois: depoisDoConsumo(antes, gasto). Devolve [] , ['aviso_80'], ['trava'] ou os dois.\n  function avisosDoCruzamento(antes, depois) {\n    const out = [];\n    if (!antes.aviso && depois.aviso) out.push('aviso_80');\n    if (!antes.travado && depois.travado) out.push('trava');\n    return out;\n  }\n\n  // No máximo cfg.max_retries_por_busca retries, e nunca um retry que passe pela trava. estadoAgora: o estado\n  // depois do que esta execução já gastou (depoisDoConsumo).\n  function decidirRetry(tentativasFeitas, ultimaFalhou, estadoAgora, cfg) {\n    const retriesFeitos = Math.max(0, tentativasFeitas - 1);\n    if (!ultimaFalhou) return { tentar_de_novo: false };\n    if (retriesFeitos >= cfg.max_retries_por_busca) return { tentar_de_novo: false };\n    if (!estadoAgora || estadoAgora.travado) return { tentar_de_novo: false };\n    return { tentar_de_novo: true, retry: true };\n  }\n\n  return { extrairConta, estado, depoisDoConsumo, avisosDoCruzamento, decidirRetry };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Cota;\n// alertas.js — quem dispara alerta imediato (7.3), o limite de 1 por rota por dia compartilhado pelos dois gatilhos\n// (o único estado do W1 no staticData), o filtro de destinatários por marca (3.5) e a chave ENVIAR_ALERTAS (v11):\n// desligada, tudo é decidido e o que seria enviado fica registrado, mas nada é enviado e o limite não é gasto.\n// Usado pelos nodes 13 e 14b do W1 e pelo W2 para escolher destinatários. Os destinatários vêm de\n// voos.destinatarios: nenhum número aqui.\n\nconst Alertas = (function () {\n  // 7.3: 🟢 confirmado e novo mínimo (14+ dias), ou 🟡 forte candidato (menos de 14).\n  function deveAlertar(avaliacao) {\n    if (!avaliacao || !avaliacao.elegivel) return false;\n    return (avaliacao.cor === '🟢' && avaliacao.novo_minimo === true) || avaliacao.forte_candidato === true;\n  }\n\n  // estado = staticData do W1: { dia: 'AAAA-MM-DD', rotas: [...] }. Devolve se envia e o estado novo.\n  function limitarPorRotaDia(estado, rota, dia) {\n    const atual = estado && estado.dia === dia ? { dia, rotas: (estado.rotas || []).slice() } : { dia, rotas: [] };\n    if (atual.rotas.indexOf(rota) >= 0) return { enviar: false, estado: atual };\n    atual.rotas.push(rota);\n    return { enviar: true, estado: atual };\n  }\n\n  // tipo: 'resumo' | 'alerta' | 'operacional'. linhas: as de voos.destinatarios.\n  function destinatarios(linhas, tipo) {\n    const marca = 'recebe_' + tipo;\n    return (linhas || []).filter((l) => l.ativo !== false && l[marca] === true).map((l) => ({ nome: l.nome, numero: l.numero }));\n  }\n\n  // 7.3 (v11): o limite de 1 por rota por dia, aplicado a uma lista de alertas da execução. A decisão é a mesma com os\n  // envios ligados ou desligados; o que muda é o estado: desligado (cfg.ENVIAR_ALERTAS !== true), o limite não é\n  // gasto — o estado devolvido é o de entrada e gravar_estado é false —, senão o passo 8 começaria com o limite gasto.\n  // alertas: [{ rota, ... }] (só os que deveAlertar aprovou). estado: o do staticData. dia: AAAA-MM-DD de São Paulo.\n  function aplicarLimite(alertas, estado, dia, cfg) {\n    let simulado = estado || null;\n    const permitidos = [];\n    const bloqueados = [];\n    for (const a of alertas || []) {\n      const l = limitarPorRotaDia(simulado, a.rota, dia);\n      simulado = l.estado;\n      (l.enviar ? permitidos : bloqueados).push(a);\n    }\n    const ligado = cfg.ENVIAR_ALERTAS === true;\n    return {\n      enviar_ligado: ligado,\n      permitidos,\n      bloqueados,\n      estado: ligado ? simulado : (estado || null),\n      gravar_estado: ligado && permitidos.length > 0,\n    };\n  }\n\n  // mensagens: [{ tipo: 'alerta' | 'operacional', rota, texto }]. linhas: as de voos.destinatarios.\n  // Devolve o que seria enviado (só nomes, nunca número) e, só com os envios ligados, os envios de fato.\n  function montarEnvios(mensagens, linhas, cfg) {\n    const ligado = cfg.ENVIAR_ALERTAS === true;\n    const seria_enviado = [];\n    const envios = [];\n    for (const m of mensagens || []) {\n      const para = destinatarios(linhas, m.tipo);\n      seria_enviado.push({ tipo: m.tipo, rota: m.rota || null, para: para.map((d) => d.nome), texto: m.texto });\n      if (ligado) for (const d of para) envios.push({ tipo: m.tipo, rota: m.rota || null, nome: d.nome, numero: d.numero, texto: m.texto });\n    }\n    return { enviar_ligado: ligado, seria_enviado, envios };\n  }\n\n  return { deveAlertar, limitarPorRotaDia, destinatarios, aplicarLimite, montarEnvios };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Alertas;\n// mensagem.js — monta o texto dos 3 resumos no formato da seção 7.2 e a linha curta de \"nada mudou\" (7.4).\n// Fica fora do veredito.js porque só o W2 monta resumo; recebe as avaliações já prontas (Veredito.avaliar).\n// Regras de 7.2 que este módulo garante: até cfg.top_n opções sem repetir; link só em oferta confirmada;\n// \"bilhetes separados\" sempre explícito e sempre com a comparação contra bilhete único; idade do dado em toda linha;\n// faixa típica some quando o campo não veio; forte candidato no bloco do topo E na posição dele no Top, sem contar\n// duas vezes.\n\nconst Mensagem = (function () {\n  function reais(v) {\n    if (v === null || v === undefined || v === '') return '—';\n    const n = Math.round(Number(v));\n    return 'R$ ' + String(n).replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n  }\n  const ddmm = (d) => (d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '—');\n  function duracao(min) {\n    if (min === null || min === undefined) return 'duração —';\n    const h = Math.floor(Number(min) / 60);\n    const m = Number(min) % 60;\n    return h + 'h' + String(m).padStart(2, '0');\n  }\n  function escalas(o) {\n    if (o.escalas === null || o.escalas === undefined) return 'escalas —';\n    if (Number(o.escalas) === 0) return 'direto';\n    const via = o.via && o.via.length ? ' (' + o.via.join(', ') + ')' : '';\n    return o.escalas + (Number(o.escalas) === 1 ? ' escala' : ' escalas') + via;\n  }\n  const cias = (o) => (o.cias && o.cias.length ? o.cias.join(', ') : 'cia —');\n  const bilhetes = (o) => (Number(o.bilhetes) === 2 ? 'bilhetes separados' : '1 bilhete');\n  function bagagem(o) {\n    if (o.bagagem_despachada === 'incluida') return 'bagagem despachada incluída';\n    return 'bagagem não confirmada';\n  }\n  function faixa(o) {\n    return o.tipico_min != null && o.tipico_max != null ? reais(o.tipico_min) + '–' + reais(o.tipico_max) : null;\n  }\n  function comparacao(item) {\n    if (Number(item.oferta.bilhetes) !== 2) return '';\n    const c = item.comparacao || {};\n    const u = c.preco_unico;\n    if (u === null || u === undefined) return ' · sem bilhete único para comparar';\n    // 7.2 (v10): quando a comparação veio do fallback de 5.6, a mensagem diz a rota dela.\n    const rota = c.rota_unico && c.rota_unico !== item.oferta.rota ? c.rota_unico + ' ' : '';\n    const dif = Number(u) - Number(item.oferta.preco_total);\n    return ' · vs 1 bilhete ' + rota + reais(u) + (dif >= 0 ? ' (economia ' + reais(dif) + ')' : ' (' + reais(-dif) + ' a mais)');\n  }\n  function links(o) {\n    if (o.confirmada !== true) return [];\n    return [o.link, Number(o.bilhetes) === 2 ? o.link_volta : null].filter(Boolean);\n  }\n  const chave = (o) => [o.rota, o.data_ida, o.data_volta, o.bilhetes, Number(o.preco_total)].join('|');\n  const TEXTO_COR = { '🟢': 'abaixo do histórico', '🟡': 'dentro do normal', '🔴': 'caro' };\n\n  function linhaVeredito(item) {\n    if (!item) return 'Sem ofertas válidas na janela.';\n    const r = item.av.rotulos && item.av.rotulos.length ? item.av.rotulos.join(' · ') : TEXTO_COR[item.av.cor];\n    return item.av.cor + ' ' + r + ' · melhor: ' + reais(item.oferta.preco_total) + ' (' + item.oferta.rota + ')';\n  }\n\n  function blocoForte(item, cfg) {\n    const o = item.oferta;\n    const dias = item.ref ? item.ref.dias_de_historico : '?';\n    const f = faixa(o);\n    return [\n      '⭐ *FORTE CANDIDATO* (histórico insuficiente: ' + dias + ' de ' + cfg.dias_minimos_historico + ' dias)',\n      '*' + reais(o.preco_total) + '* (' + reais(o.preco_pp) + '/pp) · ' + o.rota + ' · ' + bilhetes(o) + comparacao(item),\n      '📅 ' + ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + o.noites + ' noites · ' + cias(o) + ' · ' + escalas(o) + ' · ' + duracao(o.duracao_min),\n      '🧳 ' + bagagem(o) + ' · Google: abaixo da faixa típica' + (f ? ' (' + f + ')' : ''),\n    ].concat(links(o)).join('\\n');\n  }\n\n  function linhaTop(i, item) {\n    const o = item.oferta;\n    const r = item.ref || {};\n    const marca = item.av.forte_candidato ? ' ⭐' : '';\n    const linhas = [\n      i + '. ' + item.av.cor + marca + ' *' + reais(o.preco_total) + '* (' + reais(o.preco_pp) + '/pp) · ' + o.rota + ' · ' + bilhetes(o) + comparacao(item),\n      '   📅 ' + ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + o.noites + ' noites · ' + cias(o) + ' · ' + escalas(o) + ' · ' + duracao(o.duracao_min),\n      '   ' + bagagem(o) + (item.variacao ? ' · ' + item.variacao : '') + ' · mín. anterior ' + reais(r.min_hist_anterior) +\n        ' · média 7d ' + reais(r.media_7d) + ' · ' + (item.idade || 'idade —'),\n    ];\n    if (item.av.rotulos && item.av.rotulos.length) linhas.push('   ' + item.av.rotulos.join(' · '));\n    for (const l of links(o)) linhas.push('   ' + l);\n    return linhas.join('\\n');\n  }\n\n  function linhaRota(m) {\n    const f = m.tipico_min != null && m.tipico_max != null ? ' · típico Google ' + reais(m.tipico_min) + '–' + reais(m.tipico_max) : '';\n    const hist = m.novo_minimo ? ' · 🔥 novo mínimo' : (m.min_hist_anterior != null ? ' · mín. anterior ' + reais(m.min_hist_anterior) : '');\n    return '• ' + m.rota + ': *' + reais(m.preco_total) + '* (' + ddmm(m.data_ida) + ')' + hist + f + ' · ' + (m.idade || 'idade —');\n  }\n\n  // d: { quando, periodo, janela, itens: [{ oferta, av, ref, idade, variacao, comparacao }], melhor_por_rota: [...],\n  //      status: { janela, horas_com_busca, horas_esperadas, cota_usadas, cota_pct, avisos: [] }, link_painel }\n  function montar(d, cfg) {\n    const elegiveis = (d.itens || []).filter((x) => x.av && x.av.elegivel);\n    const vistos = {};\n    const top = elegiveis.slice().sort((a, b) => Number(a.oferta.preco_total) - Number(b.oferta.preco_total))\n      .filter((x) => (vistos[chave(x.oferta)] ? false : (vistos[chave(x.oferta)] = true))).slice(0, cfg.top_n);\n    const fortes = top.filter((x) => x.av.forte_candidato);\n    const s = d.status || {};\n    const partes = [\n      '✈️ *Monitor Itália · Out/2027*',\n      '🕗 ' + d.quando + ' · ' + d.periodo + ' (' + d.janela + ')',\n      '',\n      linhaVeredito(top[0]),\n    ];\n    for (const f of fortes) partes.push('', blocoForte(f, cfg));\n    partes.push('', '*Top ' + top.length + '* (total para 2 · ida e volta)');\n    top.forEach((x, i) => partes.push(linhaTop(i + 1, x)));\n    if (d.melhor_por_rota && d.melhor_por_rota.length) {\n      partes.push('', '*Melhor por rota*');\n      for (const m of d.melhor_por_rota) partes.push(linhaRota(m));\n    }\n    partes.push('', '*Status*',\n      s.janela + ' · coletor: ' + s.horas_com_busca + ' de ' + s.horas_esperadas + ' horas com busca · cota SerpApi ' +\n      s.cota_usadas + '/' + cfg.cota_limite_mes + ' (' + s.cota_pct + '%)');\n    for (const a of s.avisos || []) partes.push(a);\n    if (d.link_painel) partes.push('', '📊 ' + d.link_painel + '  ⚠️ não compartilhe');\n    return partes.join('\\n');\n  }\n\n  function linhaCurta(quando) {\n    return '✈️ Monitor Itália · ' + quando + ': nada mudou desde o resumo anterior.';\n  }\n\n  // 7.3: o alerta imediato do W1. item: { oferta, av, ref, comparacao }. Forte candidato usa o mesmo bloco do resumo;\n  // 🟢 novo mínimo mostra o mínimo anterior que foi batido.\n  function alerta(item, cfg) {\n    const o = item.oferta;\n    const cab = '🚨 *Alerta de preço · Monitor Itália Out/2027*';\n    if (item.av.forte_candidato) return [cab, '', blocoForte(item, cfg)].join('\\n');\n    const r = item.ref || {};\n    return [\n      cab, '',\n      '🟢 🔥 *novo mínimo* · *' + reais(o.preco_total) + '* (' + reais(o.preco_pp) + '/pp) · ' + o.rota + ' · ' + bilhetes(o) + comparacao(item),\n      '📅 ' + ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + o.noites + ' noites · ' + cias(o) + ' · ' + escalas(o) + ' · ' + duracao(o.duracao_min),\n      '🧳 ' + bagagem(o) + ' · mín. anterior ' + reais(r.min_hist_anterior) + ' · média 7d ' + reais(r.media_7d),\n    ].concat(links(o)).join('\\n');\n  }\n\n  // 5.1 e 7.4: o aviso de cota, para quem tem recebe_operacional. tipo: 'aviso_80' | 'trava'. e: Cota.estado.\n  function avisoCota(tipo, e, cfg) {\n    const fonte = e.fonte === 'account_api' ? 'conta da SerpApi' : 'contagem própria (a Account API não respondeu)';\n    const numeros = e.fonte === 'account_api'\n      ? e.restantes + ' buscas restantes de ' + cfg.cota_limite_mes + (e.renova_em ? ', renova em ' + ddmm(e.renova_em) + '/' + e.renova_em.slice(0, 4) : '')\n      : e.usadas + ' de ' + cfg.cota_limite_mes + ' buscas usadas no mês';\n    const o_que = tipo === 'trava'\n      ? '⛔ *Cota SerpApi na trava*: a coleta SerpApi parou; o Aviasales continua.'\n      : '⚠️ *Cota SerpApi em 80%*.';\n    return [o_que, numeros + ' · fonte: ' + fonte + '.'].join('\\n');\n  }\n\n  return { montar, linhaCurta, reais, alerta, avisoCota };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Mensagem;\n\n// ---- código do node 12_ha_alerta_imediato (W1). Acima: veredito.js, dois_bilhetes.js, cota.js, alertas.js, mensagem.js inteiros, sem mudança. ----\nconst executado = (nome) => { try { const r = $(nome); if (r.isExecuted === false) return false; return r.all().length > 0; } catch (e) { return false; } };\nconst linhaFila = () => {\n  for (const nome of ['02f_ler_fila_de_novo', '02_ler_fila']) {\n    if (!executado(nome)) continue;\n    const j = $(nome).first().json;\n    if (j && j.hora !== undefined && j.hora !== null) return j;\n  }\n  throw new Error('02_ler_fila: a leitura do banco não chegou');\n};\nconst cfg = $('00_config').first().json;\nconst f = linhaFila();\nconst p = $('03_planejar_slot').first().json;\nconst j = $('07_juntar').first().json;\n// Só as ofertas gravadas AGORA (o RETURNING do 09 e do 11): uma oferta repetida não alerta de novo.\nconst gravadas = (nome) => { try { return $(nome).all().map((i) => i.json && i.json.oferta).filter(Boolean); } catch (e) { return []; } };\nconst novas = gravadas('09_gravar_ofertas').concat(gravadas('11_gravar_2_bilhetes'));\nconst refs = {};\nfor (const r of f.referencias || []) refs[r.rota + '|' + r.noites + '|' + r.bilhetes] = r;\nconst unicos = (f.unicos_hoje || []).concat(novas.filter((o) => o.perna === 'rt' && Number(o.bilhetes) === 1 && o.valido === true));\nconst alertas = [];\nfor (const o of novas.filter((x) => x.perna === 'rt' && x.valido === true && x.confirmada === true)) {\n  const r = refs[o.rota + '|' + o.noites + '|' + o.bilhetes] || {};\n  let comparacao = null;\n  if (Number(o.bilhetes) === 2) {\n    const c = DoisBilhetes.melhorUnicoDoPeriodo(o, unicos);\n    comparacao = c ? { preco_unico: Number(c.oferta.preco_total), rota_unico: c.rota } : {};\n  }\n  const ref = {\n    min_hist_anterior: r.min_hist_anterior === undefined ? null : r.min_hist_anterior,\n    media_7d: r.media_7d === undefined ? null : r.media_7d,\n    dias_de_historico: Number((f.historico || {})[o.rota] || 0),\n    tem_comparacao_bilhete_unico: !!(comparacao && comparacao.preco_unico !== undefined),\n  };\n  const av = Veredito.avaliar(o, ref, cfg);\n  if (Alertas.deveAlertar(av)) {\n    alertas.push({ rota: o.rota, oferta_id: o.id, preco_total: Number(o.preco_total), cor: av.cor, forte_candidato: av.forte_candidato,\n      texto: Mensagem.alerta({ oferta: o, av, ref, comparacao }, cfg) });\n  }\n}\nalertas.sort((a, b) => a.preco_total - b.preco_total);\n// 5.1 e 7.4: aviso de cota na execução que cruza, sem estado guardado.\nconst depois = Cota.depoisDoConsumo(p.cota_inicio, j.cota_gasta, cfg);\nconst avisos = Cota.avisosDoCruzamento(p.cota_inicio, depois);\nreturn [{ json: { dia: p.data, alertas, avisos_cota_tipos: avisos, avisos_cota: avisos.map((t) => Mensagem.avisoCota(t, depois, cfg)), cota_depois: depois } }];\n"
+      }
+    },
+    {
+      "id": "b5e56baf-fa80-4d77-8911-89c70d163e6b",
+      "name": "13_limite_1_por_rota_dia",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        2560
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// alertas.js — quem dispara alerta imediato (7.3), o limite de 1 por rota por dia compartilhado pelos dois gatilhos\n// (o único estado do W1 no staticData), o filtro de destinatários por marca (3.5) e a chave ENVIAR_ALERTAS (v11):\n// desligada, tudo é decidido e o que seria enviado fica registrado, mas nada é enviado e o limite não é gasto.\n// Usado pelos nodes 13 e 14b do W1 e pelo W2 para escolher destinatários. Os destinatários vêm de\n// voos.destinatarios: nenhum número aqui.\n\nconst Alertas = (function () {\n  // 7.3: 🟢 confirmado e novo mínimo (14+ dias), ou 🟡 forte candidato (menos de 14).\n  function deveAlertar(avaliacao) {\n    if (!avaliacao || !avaliacao.elegivel) return false;\n    return (avaliacao.cor === '🟢' && avaliacao.novo_minimo === true) || avaliacao.forte_candidato === true;\n  }\n\n  // estado = staticData do W1: { dia: 'AAAA-MM-DD', rotas: [...] }. Devolve se envia e o estado novo.\n  function limitarPorRotaDia(estado, rota, dia) {\n    const atual = estado && estado.dia === dia ? { dia, rotas: (estado.rotas || []).slice() } : { dia, rotas: [] };\n    if (atual.rotas.indexOf(rota) >= 0) return { enviar: false, estado: atual };\n    atual.rotas.push(rota);\n    return { enviar: true, estado: atual };\n  }\n\n  // tipo: 'resumo' | 'alerta' | 'operacional'. linhas: as de voos.destinatarios.\n  function destinatarios(linhas, tipo) {\n    const marca = 'recebe_' + tipo;\n    return (linhas || []).filter((l) => l.ativo !== false && l[marca] === true).map((l) => ({ nome: l.nome, numero: l.numero }));\n  }\n\n  // 7.3 (v11): o limite de 1 por rota por dia, aplicado a uma lista de alertas da execução. A decisão é a mesma com os\n  // envios ligados ou desligados; o que muda é o estado: desligado (cfg.ENVIAR_ALERTAS !== true), o limite não é\n  // gasto — o estado devolvido é o de entrada e gravar_estado é false —, senão o passo 8 começaria com o limite gasto.\n  // alertas: [{ rota, ... }] (só os que deveAlertar aprovou). estado: o do staticData. dia: AAAA-MM-DD de São Paulo.\n  function aplicarLimite(alertas, estado, dia, cfg) {\n    let simulado = estado || null;\n    const permitidos = [];\n    const bloqueados = [];\n    for (const a of alertas || []) {\n      const l = limitarPorRotaDia(simulado, a.rota, dia);\n      simulado = l.estado;\n      (l.enviar ? permitidos : bloqueados).push(a);\n    }\n    const ligado = cfg.ENVIAR_ALERTAS === true;\n    return {\n      enviar_ligado: ligado,\n      permitidos,\n      bloqueados,\n      estado: ligado ? simulado : (estado || null),\n      gravar_estado: ligado && permitidos.length > 0,\n    };\n  }\n\n  // mensagens: [{ tipo: 'alerta' | 'operacional', rota, texto }]. linhas: as de voos.destinatarios.\n  // Devolve o que seria enviado (só nomes, nunca número) e, só com os envios ligados, os envios de fato.\n  function montarEnvios(mensagens, linhas, cfg) {\n    const ligado = cfg.ENVIAR_ALERTAS === true;\n    const seria_enviado = [];\n    const envios = [];\n    for (const m of mensagens || []) {\n      const para = destinatarios(linhas, m.tipo);\n      seria_enviado.push({ tipo: m.tipo, rota: m.rota || null, para: para.map((d) => d.nome), texto: m.texto });\n      if (ligado) for (const d of para) envios.push({ tipo: m.tipo, rota: m.rota || null, nome: d.nome, numero: d.numero, texto: m.texto });\n    }\n    return { enviar_ligado: ligado, seria_enviado, envios };\n  }\n\n  return { deveAlertar, limitarPorRotaDia, destinatarios, aplicarLimite, montarEnvios };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Alertas;\n\n// ---- código do node 13_limite_1_por_rota_dia (W1). Acima: alertas.js inteiros, sem mudança. ----\nconst cfg = $('00_config').first().json;\nconst e = $input.first().json;\n// 7.3: 1 alerta por rota por dia de São Paulo, no staticData global do W1 ({ dia, rotas }), sem dado pessoal.\n// Com ENVIAR_ALERTAS: false a decisão é a mesma, mas nada é gravado aqui (o limite só conta alerta enviado).\n// O staticData só persiste em execução de produção (gatilho), nunca em execução manual.\nconst sd = $getWorkflowStaticData('global');\nconst lim = Alertas.aplicarLimite(e.alertas || [], sd.limite_alerta || null, e.dia, cfg);\nif (lim.gravar_estado) sd.limite_alerta = lim.estado;\nconst mensagens = lim.permitidos.map((a) => ({ tipo: 'alerta', rota: a.rota, texto: a.texto }))\n  .concat((e.avisos_cota || []).map((t) => ({ tipo: 'operacional', rota: null, texto: t })));\nif (!mensagens.length) return [];\nreturn [{ json: { mensagens, bloqueados_pelo_limite: lim.bloqueados.map((b) => b.rota), enviar_ligado: lim.enviar_ligado } }];\n"
+      }
+    },
+    {
+      "id": "6018e302-7a3b-4b51-8004-cd1bdd199db2",
+      "name": "14_ler_destinatarios",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        440,
+        2560
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- 14_ler_destinatarios (W1): quem recebe o quê. Os números ficam no banco, nunca neste texto.\nselect nome, numero, recebe_resumo, recebe_alerta, recebe_operacional, ativo\nfrom voos.destinatarios\nwhere ativo;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "a94f782b-3c20-4454-85e1-57a636b7b419",
+      "name": "14b_montar_envios",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        2560
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// alertas.js — quem dispara alerta imediato (7.3), o limite de 1 por rota por dia compartilhado pelos dois gatilhos\n// (o único estado do W1 no staticData), o filtro de destinatários por marca (3.5) e a chave ENVIAR_ALERTAS (v11):\n// desligada, tudo é decidido e o que seria enviado fica registrado, mas nada é enviado e o limite não é gasto.\n// Usado pelos nodes 13 e 14b do W1 e pelo W2 para escolher destinatários. Os destinatários vêm de\n// voos.destinatarios: nenhum número aqui.\n\nconst Alertas = (function () {\n  // 7.3: 🟢 confirmado e novo mínimo (14+ dias), ou 🟡 forte candidato (menos de 14).\n  function deveAlertar(avaliacao) {\n    if (!avaliacao || !avaliacao.elegivel) return false;\n    return (avaliacao.cor === '🟢' && avaliacao.novo_minimo === true) || avaliacao.forte_candidato === true;\n  }\n\n  // estado = staticData do W1: { dia: 'AAAA-MM-DD', rotas: [...] }. Devolve se envia e o estado novo.\n  function limitarPorRotaDia(estado, rota, dia) {\n    const atual = estado && estado.dia === dia ? { dia, rotas: (estado.rotas || []).slice() } : { dia, rotas: [] };\n    if (atual.rotas.indexOf(rota) >= 0) return { enviar: false, estado: atual };\n    atual.rotas.push(rota);\n    return { enviar: true, estado: atual };\n  }\n\n  // tipo: 'resumo' | 'alerta' | 'operacional'. linhas: as de voos.destinatarios.\n  function destinatarios(linhas, tipo) {\n    const marca = 'recebe_' + tipo;\n    return (linhas || []).filter((l) => l.ativo !== false && l[marca] === true).map((l) => ({ nome: l.nome, numero: l.numero }));\n  }\n\n  // 7.3 (v11): o limite de 1 por rota por dia, aplicado a uma lista de alertas da execução. A decisão é a mesma com os\n  // envios ligados ou desligados; o que muda é o estado: desligado (cfg.ENVIAR_ALERTAS !== true), o limite não é\n  // gasto — o estado devolvido é o de entrada e gravar_estado é false —, senão o passo 8 começaria com o limite gasto.\n  // alertas: [{ rota, ... }] (só os que deveAlertar aprovou). estado: o do staticData. dia: AAAA-MM-DD de São Paulo.\n  function aplicarLimite(alertas, estado, dia, cfg) {\n    let simulado = estado || null;\n    const permitidos = [];\n    const bloqueados = [];\n    for (const a of alertas || []) {\n      const l = limitarPorRotaDia(simulado, a.rota, dia);\n      simulado = l.estado;\n      (l.enviar ? permitidos : bloqueados).push(a);\n    }\n    const ligado = cfg.ENVIAR_ALERTAS === true;\n    return {\n      enviar_ligado: ligado,\n      permitidos,\n      bloqueados,\n      estado: ligado ? simulado : (estado || null),\n      gravar_estado: ligado && permitidos.length > 0,\n    };\n  }\n\n  // mensagens: [{ tipo: 'alerta' | 'operacional', rota, texto }]. linhas: as de voos.destinatarios.\n  // Devolve o que seria enviado (só nomes, nunca número) e, só com os envios ligados, os envios de fato.\n  function montarEnvios(mensagens, linhas, cfg) {\n    const ligado = cfg.ENVIAR_ALERTAS === true;\n    const seria_enviado = [];\n    const envios = [];\n    for (const m of mensagens || []) {\n      const para = destinatarios(linhas, m.tipo);\n      seria_enviado.push({ tipo: m.tipo, rota: m.rota || null, para: para.map((d) => d.nome), texto: m.texto });\n      if (ligado) for (const d of para) envios.push({ tipo: m.tipo, rota: m.rota || null, nome: d.nome, numero: d.numero, texto: m.texto });\n    }\n    return { enviar_ligado: ligado, seria_enviado, envios };\n  }\n\n  return { deveAlertar, limitarPorRotaDia, destinatarios, aplicarLimite, montarEnvios };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Alertas;\n\n// ---- código do node 14b_montar_envios (W1). Acima: alertas.js inteiros, sem mudança. ----\nconst cfg = $('00_config').first().json;\nconst e = $('13_limite_1_por_rota_dia').first().json;\nconst linhas = $input.all().map((i) => i.json).filter((l) => l && l.numero);\nconst r = Alertas.montarEnvios(e.mensagens, linhas, cfg);\nif (r.enviar_ligado) return r.envios.map((x) => ({ json: { enviar: true, numero: x.numero, texto: x.texto, tipo: x.tipo, rota: x.rota } }));\n// Desligado: um item só, com o que seria enviado (nomes, nunca número). O 14c não deixa ele chegar ao 15.\nreturn [{ json: { enviar: false, motivo: 'ENVIAR_ALERTAS: false no 00_config; nada enviado e o limite por rota não foi gasto', seria_enviado: r.seria_enviado } }];\n"
+      }
+    },
+    {
+      "id": "497b9b67-2c19-4f5a-83d8-87ed710c52d1",
+      "name": "14c_envio_ligado",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        2560
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "30132a19-7644-44b4-845a-12f62f570b19",
+              "leftValue": "={{ $json.enviar === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b6ddb919-689c-4e72-8dc8-b9a4178484cd",
+      "name": "15_enviar_alerta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1100,
+        2560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://dominantgrouper-evolution.cloudfy.live/message/sendText/rodrigo-camburi",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"number\": $json.numero, \"text\": $json.texto } }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "HUdYU4DsaLiopzhL",
+          "name": "Header Auth - Evolution Camburí"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "bdc7bbac-f0c9-4d90-8fbb-35d374c25980",
+      "name": "11b_serpapi_falhou",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        2860
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "66950d3f-dca7-4b0c-8833-a75fabd0c97c",
+              "leftValue": "={{ $('07_juntar').first().json.serpapi_falhou === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "67372b25-ac64-45f4-81c3-9d0220cd24e4",
+      "name": "11c_parar_serpapi_falhou",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        220,
+        2860
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "={{ 'W1: a busca SerpApi desta hora falhou (' + $('06a_normalizar_serpapi').first().json.tentativas + ' tentativa(s), já gravadas em voos.buscas): ' + ($('07_juntar').first().json.serpapi_erro || 'sem detalhe') }}"
+      }
+    },
+    {
+      "id": "c0d64ac4-a26e-4d2f-8bec-92e4f04205e3",
+      "name": "Titulo",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -760
+      ],
+      "parameters": {
+        "color": 4,
+        "width": 1500,
+        "height": 400,
+        "content": "## Voos_Italia_Coleta (W1) · Etapa 1, viagem Itália Out/2027\nColetor de preços. Roda **de hora em hora** (`0 * * * *`, hora de São Paulo). Especificação: seções 5, 7.3 e 8.4.\n\n- **SerpApi** em 7 horas do dia (00, 01, 02, 03, 04, 09 e 15h); **Aviasales** em todas, 6 chamadas por hora.\n- Grava **toda** busca em `voos.buscas` (inclusive as que falharam) e as ofertas em `voos.ofertas`.\n- Decide o alerta imediato. **Nasce com os envios desligados** (`ENVIAR_ALERTAS: false` no 00_config): decide tudo, mas não manda nada. O passo 8 liga.\n- Falhou de verdade (banco fora, SerpApi falhou nas tentativas)? O n8n chama o **Voos_Italia_Erro** (W4), que avisa quem opera.\n\n**Nunca executar à mão:** cada execução gasta cota da SerpApi. Nenhum telefone, chave ou token neste workflow: telefones ficam em `voos.destinatarios`, chaves nas credenciais.\nOs Code nodes são cópias dos arquivos de `workflows/src/` (eurotrip): mudar aqui sem mudar lá quebra o teste do repositório."
+      }
+    },
+    {
+      "id": "96576b70-1302-447a-8140-1eb84cfd759b",
+      "name": "Etapa 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -340
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 1500,
+        "height": 300,
+        "content": "### 1 · Hora, configuração, banco e cota\n**01** dispara no minuto 0 de cada hora. **00** guarda todos os números de regra (é o `config.js`). **02** lê do banco, numa consulta só, o que o planejamento precisa: histórico, mínimos, fila de alvos, pernas de 2 bilhetes. **02a** pergunta à SerpApi quantas buscas restam (grátis, não gasta cota); **02b** guarda só esses números — a resposta traz a chave, que não segue adiante. **03** decide a busca SerpApi desta hora (ou nenhuma) e as chamadas do Aviasales.\n\n**Se falhar:** banco fora → espera 20 s (**02e**) e tenta de novo (**02f**); fora de novo → **02g** para com erro e o W4 avisa. Conta da SerpApi fora do ar → vale a contagem própria do banco (200 e 225)."
+      }
+    },
+    {
+      "id": "de418222-eaca-4714-8633-0a891f736b66",
+      "name": "Etapa 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        440
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 1500,
+        "height": 290,
+        "content": "### 2 · SerpApi (só nas 7 horas com busca)\n**04** separa: hora sem busca SerpApi segue direto para o Aviasales. **05a** faz a busca; um erro não para o workflow, vira dado. **05c** decide se tenta de novo: no máximo 1 vez, e nunca se a cota estiver na trava. **05e** é essa segunda tentativa. **06a** transforma a resposta em ofertas e em linhas de `voos.buscas` (as duas tentativas, a segunda com `retry = true`; as duas contam na cota).\n\n**Se falhar:** as tentativas são gravadas mesmo assim, e no fim da hora o **11c** para o workflow com erro, para o W4 avisar."
+      }
+    },
+    {
+      "id": "021b9ef3-199b-4318-852f-28f286f6aece",
+      "name": "Etapa 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        1040
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 1500,
+        "height": 290,
+        "content": "### 3 · Aviasales e junção (todas as horas)\n**05f** monta as 6 chamadas (por aeroporto: GRU, FCO, NAP, BRI, BDS). **05g** segue mesmo se a hora não tiver chamada. **05b** chama o Aviasales, com 2 tentativas nativas a 2 s (`retry = false` na gravação; o Aviasales não tem cota). **06b** dobra o preço (vem por 1 adulto) e descarta outros aeroportos. **07** junta as duas fontes — chega sempre, com ou sem busca SerpApi nesta hora — e marca o dado sujo (`valido = false`, com motivo).\n\n**Se falhar:** uma chamada do Aviasales que falha vira linha de erro em `voos.buscas`; as outras seguem."
+      }
+    },
+    {
+      "id": "d7846047-1e0b-408e-8bc1-ef20688458c7",
+      "name": "Etapa 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        1640
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 1500,
+        "height": 290,
+        "content": "### 4 · Gravação\n**08** grava todas as buscas da hora e devolve os ids. **08b** liga cada oferta à sua busca. **09** grava as ofertas (repetidas são ignoradas). **10** soma pernas de só ida em ofertas de 2 bilhetes, sem gastar busca; só fica \"confirmada\" quando as duas pernas vieram de busca detalhada. **11** grava essas ofertas.\n\nTudo vai ao banco como **um parâmetro só** (um lote em JSON): nenhum dado de API é colado no texto do SQL.\n\n**Se falhar:** erro de gravação para o workflow e o W4 avisa."
+      }
+    },
+    {
+      "id": "5815f6cf-b6c6-4b24-8928-b3a7b46115f7",
+      "name": "Etapa 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        2240
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 1500,
+        "height": 290,
+        "content": "### 5 · Alerta imediato e aviso de cota\n**12** avalia só as ofertas gravadas agora (veredito, forte candidato, novo mínimo) e vê se a cota cruzou 80% ou a trava nesta hora. **13** aplica o limite de 1 alerta por rota por dia (com os envios desligados, não gasta o limite). **14** lê quem recebe em `voos.destinatarios`. **14b** monta os envios — desligado, registra só o que seria enviado. **14c** só deixa passar envio de verdade. **15** manda pela Evolution.\n\nEmbaixo, depois do alerta: **11b** confere se a SerpApi falhou nesta hora; se sim, **11c** para com erro e o W4 avisa."
+      }
+    }
+  ],
+  "connections": {
+    "01_agendamento_slot": {
+      "main": [
+        [
+          {
+            "node": "00_config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "00_config": {
+      "main": [
+        [
+          {
+            "node": "02_ler_fila",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02_ler_fila": {
+      "main": [
+        [
+          {
+            "node": "02a_ler_conta_serpapi",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "02e_esperar_banco",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02e_esperar_banco": {
+      "main": [
+        [
+          {
+            "node": "02f_ler_fila_de_novo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02f_ler_fila_de_novo": {
+      "main": [
+        [
+          {
+            "node": "02a_ler_conta_serpapi",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "02g_parar_banco_fora",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02a_ler_conta_serpapi": {
+      "main": [
+        [
+          {
+            "node": "02b_extrair_conta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02b_extrair_conta": {
+      "main": [
+        [
+          {
+            "node": "03_planejar_slot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "03_planejar_slot": {
+      "main": [
+        [
+          {
+            "node": "04_tem_busca_serpapi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04_tem_busca_serpapi": {
+      "main": [
+        [
+          {
+            "node": "05a_buscar_serpapi",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "05f_pedidos_aviasales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05a_buscar_serpapi": {
+      "main": [
+        [
+          {
+            "node": "05c_conferir_serpapi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05c_conferir_serpapi": {
+      "main": [
+        [
+          {
+            "node": "05d_tentar_de_novo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05d_tentar_de_novo": {
+      "main": [
+        [
+          {
+            "node": "05e_buscar_serpapi_retry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "06a_normalizar_serpapi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05e_buscar_serpapi_retry": {
+      "main": [
+        [
+          {
+            "node": "06a_normalizar_serpapi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06a_normalizar_serpapi": {
+      "main": [
+        [
+          {
+            "node": "05f_pedidos_aviasales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05f_pedidos_aviasales": {
+      "main": [
+        [
+          {
+            "node": "05g_tem_aviasales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05g_tem_aviasales": {
+      "main": [
+        [
+          {
+            "node": "05b_buscar_aviasales",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "07_juntar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05b_buscar_aviasales": {
+      "main": [
+        [
+          {
+            "node": "06b_normalizar_aviasales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06b_normalizar_aviasales": {
+      "main": [
+        [
+          {
+            "node": "07_juntar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "07_juntar": {
+      "main": [
+        [
+          {
+            "node": "08_gravar_buscas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "08_gravar_buscas": {
+      "main": [
+        [
+          {
+            "node": "08b_ligar_ofertas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "08b_ligar_ofertas": {
+      "main": [
+        [
+          {
+            "node": "09_gravar_ofertas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "09_gravar_ofertas": {
+      "main": [
+        [
+          {
+            "node": "10_montar_2_bilhetes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10_montar_2_bilhetes": {
+      "main": [
+        [
+          {
+            "node": "11_gravar_2_bilhetes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11_gravar_2_bilhetes": {
+      "main": [
+        [
+          {
+            "node": "12_ha_alerta_imediato",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "11b_serpapi_falhou",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12_ha_alerta_imediato": {
+      "main": [
+        [
+          {
+            "node": "13_limite_1_por_rota_dia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "13_limite_1_por_rota_dia": {
+      "main": [
+        [
+          {
+            "node": "14_ler_destinatarios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "14_ler_destinatarios": {
+      "main": [
+        [
+          {
+            "node": "14b_montar_envios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "14b_montar_envios": {
+      "main": [
+        [
+          {
+            "node": "14c_envio_ligado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "14c_envio_ligado": {
+      "main": [
+        [
+          {
+            "node": "15_enviar_alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11b_serpapi_falhou": {
+      "main": [
+        [
+          {
+            "node": "11c_parar_serpapi_falhou",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

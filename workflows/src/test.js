@@ -696,6 +696,291 @@ teste('5.6 — 2 bilhetes: confirmada só com as duas pernas detalhadas; escalas
   assert.strictEqual(DoisBilhetes.montar([IDA], [VOLTA], CFG)[0].escalas, null, 'calendário não inventa escalas');
 });
 
+// ================================================================== W1: os Code nodes do JSON, rodados com banco e APIs simulados
+
+const W1_ARQ = path.join(SRC, '..', 'Voos_Italia_Coleta.json');
+const W1 = fs.existsSync(W1_ARQ) ? JSON.parse(fs.readFileSync(W1_ARQ, 'utf8')) : null;
+const noW1 = (nome) => W1.nodes.find((n) => n.name === nome);
+
+// Roda o jsCode de um Code node do JSON como o n8n roda: $('nome'), $input e $getWorkflowStaticData.
+function rodarCode(nome, saidas, entrada, staticData) {
+  const ref = (n) => {
+    if (!(n in saidas)) return { isExecuted: false, all() { throw new Error('nó não executado: ' + n); }, first() { throw new Error('nó não executado: ' + n); } };
+    const its = saidas[n];
+    return { isExecuted: true, all: () => its, first: () => its[0] };
+  };
+  const inp = entrada || [];
+  const fn = new Function('$', '$input', '$getWorkflowStaticData', noW1(nome).parameters.jsCode);
+  const out = fn(ref, { all: () => inp, first: () => inp[0] }, () => staticData || {});
+  saidas[nome] = out;
+  return out;
+}
+const j0 = (its) => its[0].json;
+
+function filaFalsa(hora, extra) {
+  return Object.assign({ data: '2026-12-10', hora, cota_propria: 40, dias_historico_rt: 3, min_hist_anterior_rt: null,
+    historico: { 'GRU⇄FCO': 5 }, referencias: [], min_valido: {}, calendario_00h: [], unicos_hoje: [], campea_dia: null,
+    alvo_manha: null, fila_detalhe: [{ rota: 'GRU⇄FCO', data_ida: '2027-10-05', data_volta: '2027-10-15', noites: 10, preco_total: 9400 }],
+    pernas: [], pernas_truncadas: {} }, extra || {});
+}
+const CONTA_CRUA = { api_key: 'CHAVE_FALSA_123', account_email: 'ninguem@exemplo.invalid', total_searches_left: 150, this_month_usage: 100, plan_renewal_date: '2027-01-05' };
+
+// Uma hora inteira do W1, do 00 ao 14b. respostas: { serpapi: [resp1, resp2?], aviasales: (pedido) => resp, inseridas: [ofertas] }
+function horaW1(hora, respostas, opcoes) {
+  const o = opcoes || {};
+  const s = {};
+  rodarCode('00_config', s, []);
+  if (o.cfg) s['00_config'] = [{ json: Object.assign({}, j0(s['00_config']), o.cfg) }];
+  s['02_ler_fila'] = [{ json: filaFalsa(hora, o.fila) }];
+  s['02a_ler_conta_serpapi'] = [{ json: o.conta === undefined ? CONTA_CRUA : o.conta }];
+  rodarCode('02b_extrair_conta', s, s['02a_ler_conta_serpapi']);
+  rodarCode('03_planejar_slot', s, s['02b_extrair_conta']);
+  const p = j0(s['03_planejar_slot']);
+  if (p.tem_serpapi) {
+    s['05a_buscar_serpapi'] = [{ json: respostas.serpapi[0] }];
+    rodarCode('05c_conferir_serpapi', s, s['05a_buscar_serpapi']);
+    if (j0(s['05c_conferir_serpapi']).tentar_de_novo) s['05e_buscar_serpapi_retry'] = [{ json: respostas.serpapi[1] }];
+    rodarCode('06a_normalizar_serpapi', s, []);
+  }
+  rodarCode('05f_pedidos_aviasales', s, []);
+  const pedidos = s['05f_pedidos_aviasales'];
+  if (!pedidos[0].json.sem_aviasales) {
+    s['05b_buscar_aviasales'] = pedidos.map((it, i) => ({ json: respostas.aviasales(it.json.pedido), pairedItem: { item: i } }));
+    rodarCode('06b_normalizar_aviasales', s, s['05b_buscar_aviasales']);
+  }
+  rodarCode('07_juntar', s, []);
+  const lote = j0(s['07_juntar']).buscas;
+  s['08_gravar_buscas'] = lote.map((b) => ({ json: { k: b.k, id: String(1000 + b.k) } }));
+  rodarCode('08b_ligar_ofertas', s, s['08_gravar_buscas']);
+  const ins = (respostas.inseridas || []).map((x, i) => ({ json: { oferta: Object.assign({ id: 5000 + i }, x) } }));
+  s['09_gravar_ofertas'] = ins.length ? ins : [{ json: {} }];
+  rodarCode('10_montar_2_bilhetes', s, s['09_gravar_ofertas']);
+  s['11_gravar_2_bilhetes'] = [{ json: {} }];
+  rodarCode('12_ha_alerta_imediato', s, s['11_gravar_2_bilhetes']);
+  const sd = o.staticData || {};
+  const m13 = rodarCode('13_limite_1_por_rota_dia', s, s['12_ha_alerta_imediato'], sd);
+  if (m13.length) {
+    s['14_ler_destinatarios'] = DESTINATARIOS.filter((d) => d.ativo).map((d) => ({ json: d }));
+    rodarCode('14b_montar_envios', s, s['14_ler_destinatarios']);
+  }
+  return { s, p, sd };
+}
+const AVIA_FIX = () => fixture('aviasales_prices_for_dates.json');
+const avPorPedido = (ped) => (ped.ida_e_volta ? AVIA_FIX() : { success: true, currency: 'brl', data: [] });
+
+teste('W1 simulado — hora sem SerpApi (05h): o fluxo chega ao 08 com as 6 buscas do Aviasales e o marcador', () => {
+  const h = horaW1(5, { aviasales: avPorPedido });
+  assert.strictEqual(h.p.tem_serpapi, false);
+  assert.strictEqual(h.p.plano.motivo, 'sem_slot_serpapi');
+  const j = j0(h.s['07_juntar']);
+  assert.strictEqual(j.buscas.length, 6);
+  assert.ok(j.marcadores.includes('sem busca SerpApi nesta hora'));
+  assert.ok(j.buscas.every((b) => b.fonte === 'aviasales_dates' && b.cota_consumida === 0 && b.retry === false));
+  assert.strictEqual(h.s['08_gravar_buscas'].length, 6, 'o 08 recebe as buscas da hora');
+  assert.ok(j0(h.s['08b_ligar_ofertas']).ofertas.length > 0 && j0(h.s['08b_ligar_ofertas']).ofertas.every((o) => o.busca_id >= 1000));
+  assert.strictEqual(j.cota_gasta, 0);
+});
+
+teste('W1 simulado — hora 00: calendário da SerpApi + Aviasales, 7 buscas gravadas, ofertas com sanidade', () => {
+  const h = horaW1(0, { serpapi: [fixture('google_flights_calendar_type1.json')], aviasales: avPorPedido });
+  const j = j0(h.s['07_juntar']);
+  assert.strictEqual(j.buscas.length, 7);
+  assert.deepStrictEqual([j.buscas[0].fonte, j.buscas[0].cota_consumida, j.buscas[0].retry, j.buscas[0].status], ['serpapi_calendar', 1, false, 'ok']);
+  assert.strictEqual(j.cota_gasta, 1);
+  assert.ok(j.ofertas.length > 5 && j.ofertas.every((o) => typeof o.valido === 'boolean' && o.k >= 0));
+  assert.strictEqual(j.serpapi_falhou, false);
+});
+
+teste('W1 simulado — SerpApi falha duas vezes: 2 linhas (retry false e true), erro limpo da chave, e o 11b vai parar o workflow', () => {
+  const erro = { error: { message: 'Request failed: https://serpapi.com/search.json?engine=google_flights&api_key=CHAVE_FALSA_123 timeout' } };
+  const h = horaW1(9, { serpapi: [erro, erro], aviasales: avPorPedido });
+  assert.strictEqual(j0(h.s['05c_conferir_serpapi']).tentar_de_novo, true);
+  const a = j0(h.s['06a_normalizar_serpapi']);
+  assert.deepStrictEqual(a.buscas.map((b) => [b.status, b.retry, b.cota_consumida]), [['erro', false, 1], ['erro', true, 1]]);
+  const j = j0(h.s['07_juntar']);
+  assert.strictEqual(j.serpapi_falhou, true);
+  assert.strictEqual(j.cota_gasta, 2);
+  assert.ok(!JSON.stringify(h.s['07_juntar']).includes('CHAVE_FALSA_123'), 'a chave foi para voos.buscas');
+  assert.ok(noW1('11b_serpapi_falhou').parameters.conditions.conditions[0].leftValue.includes("$('07_juntar').first().json.serpapi_falhou === true"));
+});
+
+teste('W1 simulado — a resposta da Account API (com a chave) não passa do 02b; Account API fora do ar → contagem própria', () => {
+  const h = horaW1(0, { serpapi: [fixture('google_flights_calendar_type1.json')], aviasales: avPorPedido });
+  assert.deepStrictEqual(Object.keys(j0(h.s['02b_extrair_conta'])).sort(), ['conta', 'conta_lida']);
+  for (const [nome, its] of Object.entries(h.s)) {
+    if (nome === '02a_ler_conta_serpapi') continue;
+    const t = JSON.stringify(its);
+    assert.ok(!t.includes('CHAVE_FALSA_123') && !t.includes('ninguem@exemplo.invalid'), 'dado da conta na saída de ' + nome);
+  }
+  assert.strictEqual(j0(h.s['03_planejar_slot']).cota_inicio.fonte, 'account_api');
+  const fora = horaW1(0, { serpapi: [fixture('google_flights_calendar_type1.json')], aviasales: avPorPedido }, { conta: { error: { message: 'timeout' } } });
+  assert.deepStrictEqual([j0(fora.s['03_planejar_slot']).cota_inicio.fonte, j0(fora.s['03_planejar_slot']).cota_inicio.usadas], ['contagem_propria', 40]);
+});
+
+teste('W1 simulado — forte candidato gravado: desligado registra o que seria enviado, sem número e sem gastar o limite; ligado envia e grava o limite', () => {
+  const forte = Object.assign({}, FORTE, { busca_id: 1000 });
+  const off = horaW1(9, { serpapi: [fixture('google_flights_type1.json')], aviasales: avPorPedido, inseridas: [forte] });
+  const a12 = j0(off.s['12_ha_alerta_imediato']);
+  assert.strictEqual(a12.alertas.length, 1);
+  assert.strictEqual(a12.alertas[0].forte_candidato, true);
+  const b = off.s['14b_montar_envios'];
+  assert.strictEqual(b.length, 1);
+  assert.strictEqual(b[0].json.enviar, false);
+  assert.deepStrictEqual(b[0].json.seria_enviado.map((x) => x.para.join('+')), ['Pessoa A+Pessoa B']);
+  assert.ok(!JSON.stringify(b).includes('NUMERO-FALSO'), 'número no registro do que seria enviado');
+  assert.deepStrictEqual(off.sd, {}, 'staticData mudou com os envios desligados');
+  const on = horaW1(9, { serpapi: [fixture('google_flights_type1.json')], aviasales: avPorPedido, inseridas: [forte] }, { cfg: { ENVIAR_ALERTAS: true } });
+  assert.deepStrictEqual(on.s['14b_montar_envios'].map((x) => [x.json.enviar, x.json.numero]), [[true, 'NUMERO-FALSO-A'], [true, 'NUMERO-FALSO-B']]);
+  assert.deepStrictEqual(on.sd.limite_alerta, { dia: '2026-12-10', rotas: ['GRU⇄FCO'] });
+  const de_novo = horaW1(15, { serpapi: [fixture('google_flights_type1.json')], aviasales: avPorPedido, inseridas: [forte] }, { cfg: { ENVIAR_ALERTAS: true }, staticData: on.sd });
+  assert.strictEqual(de_novo.s['14b_montar_envios'], undefined, 'segundo alerta da rota no dia');
+});
+
+teste('W1 simulado — cota cruza os 50 restantes nesta hora: aviso operacional só para quem opera', () => {
+  const conta51 = Object.assign({}, CONTA_CRUA, { total_searches_left: 51 });
+  const h = horaW1(0, { serpapi: [fixture('google_flights_calendar_type1.json')], aviasales: avPorPedido }, { conta: conta51, cfg: { ENVIAR_ALERTAS: true } });
+  assert.deepStrictEqual(j0(h.s['12_ha_alerta_imediato']).avisos_cota_tipos, ['aviso_80']);
+  assert.deepStrictEqual(h.s['14b_montar_envios'].map((x) => [x.json.tipo, x.json.numero]), [['operacional', 'NUMERO-FALSO-A']]);
+});
+
+teste('W1 simulado — 2 bilhetes: pernas do banco + pernas da hora viram ofertas com busca_id das pernas', () => {
+  const h = horaW1(3, { serpapi: [fixture('google_flights_calendar_type2.json')], aviasales: avPorPedido },
+    { fila: { pernas: [Object.assign({}, IDA, { busca_id: 900 })], pernas_truncadas: {} } });
+  const ofs = j0(h.s['10_montar_2_bilhetes']).ofertas;
+  assert.ok(ofs.length > 0, 'nenhuma combinação');
+  assert.ok(ofs.every((o) => o.bilhetes === 2 && o.busca_ida_id === 900 && o.busca_volta_id >= 1000 && o.confirmada === false && typeof o.valido === 'boolean'));
+});
+
+// ================================================================== W1: estrutura do JSON (8.4, 8.6, 9.1 e os quatro cuidados)
+
+teste('W1 — 22 completo: cada Code node começa com os módulos do manifesto, na ordem, idênticos aos arquivos', () => {
+  const manifesto = JSON.parse(fs.readFileSync(path.join(SRC, 'manifesto_sha256.json'), 'utf8'));
+  const m = manifesto.w1_code_nodes;
+  const codeNodes = W1.nodes.filter((n) => n.type === 'n8n-nodes-base.code').map((n) => n.name).sort();
+  assert.deepStrictEqual(m.nos.map((x) => x.no).sort(), codeNodes, 'Code node sem registro no manifesto (ou registro sem node)');
+  for (const x of m.nos) {
+    const prefixo = x.modulos.map((md) => {
+      const t = fs.readFileSync(path.join(SRC, md.arquivo), 'utf8');
+      assert.strictEqual(sha256(t), md.sha256, md.arquivo + ' mudou e o manifesto não (rode montar_w1.js)');
+      return t;
+    }).join('');
+    const js = noW1(x.no).parameters.jsCode;
+    assert.ok(typeof js === 'string' && js.slice(0, prefixo.length) === prefixo, x.no + ': o começo do jsCode diverge dos módulos (rode montar_w1.js)');
+    assert.ok(js.length > prefixo.length, x.no + ': sem código próprio');
+  }
+  assert.ok(m.nos.find((x) => x.no === '06a_normalizar_serpapi').modulos.map((y) => y.arquivo).join(',').startsWith('bagagem.js,normalizar_serpapi.js'));
+  assert.strictEqual(m.nos.find((x) => x.no === '12_ha_alerta_imediato').modulos[0].arquivo, 'veredito.js');
+  assert.strictEqual(m.nos.find((x) => x.no === '00_config').modulos[0].arquivo, 'config.js');
+});
+
+teste('W1 — configuração de 8.6, credencial de cada nó pela tabela 8.2 e nós de 8.4', () => {
+  assert.deepStrictEqual(W1.settings, { executionOrder: 'v1', timezone: 'America/Sao_Paulo', errorWorkflow: 'FMJxBOdhzPi7e74h',
+    saveDataSuccessExecution: 'none', saveDataErrorExecution: 'all', availableInMCP: false });
+  assert.strictEqual(W1.active, false);
+  assert.deepStrictEqual(W1.tags, ['VIAGEM']);
+  const t = noW1('01_agendamento_slot').parameters.rule.interval[0];
+  assert.deepStrictEqual([t.field, t.expression], ['cronExpression', '0 * * * *']);
+  const SERP = ['httpQueryAuth', 'aaoIxZBpn4dZnmNw', 'Google Voos (SerpApi)'];
+  const esperado = {
+    '02a_ler_conta_serpapi': SERP, '05a_buscar_serpapi': SERP, '05e_buscar_serpapi_retry': SERP,
+    '05b_buscar_aviasales': ['httpHeaderAuth', '6yUxxXTV6eWONdTA', 'Travelpayouts Token'],
+    '15_enviar_alerta': ['httpHeaderAuth', 'HUdYU4DsaLiopzhL', 'Header Auth - Evolution Camburí'],
+  };
+  for (const n of W1.nodes) {
+    const c = n.credentials;
+    if (n.type === 'n8n-nodes-base.postgres') { assert.deepStrictEqual(c, { postgres: { id: 'ESsOJiJVbTZ5O5Ux', name: 'postgres_cloudfy' } }, n.name); continue; }
+    if (esperado[n.name]) { const [tipo, id, nome] = esperado[n.name]; assert.deepStrictEqual(c, { [tipo]: { id, name: nome } }, n.name); continue; }
+    assert.strictEqual(c, undefined, n.name + ' tem credencial que não devia');
+  }
+  for (const nome of ['00_config', '01_agendamento_slot', '02_ler_fila', '02a_ler_conta_serpapi', '02b_extrair_conta', '03_planejar_slot',
+    '04_tem_busca_serpapi', '05a_buscar_serpapi', '05b_buscar_aviasales', '06a_normalizar_serpapi', '06b_normalizar_aviasales', '07_juntar',
+    '08_gravar_buscas', '09_gravar_ofertas', '10_montar_2_bilhetes', '11_gravar_2_bilhetes', '12_ha_alerta_imediato',
+    '13_limite_1_por_rota_dia', '14_ler_destinatarios', '15_enviar_alerta']) assert.ok(noW1(nome), 'falta ' + nome);
+  assert.ok(W1.nodes.every((n) => n.type === 'n8n-nodes-base.stickyNote' || /^\d\d[a-z]?_[a-z0-9_]+$/.test(n.name)), 'nome fora da convenção');
+});
+
+teste('W1 — cuidado 2: retry da SerpApi explícito (sem retryOnFail no 05a/05e, erro vira dado); Aviasales com retry nativo', () => {
+  for (const n of ['05a_buscar_serpapi', '05e_buscar_serpapi_retry', '02a_ler_conta_serpapi']) {
+    assert.ok(!noW1(n).retryOnFail, n + ' com retry nativo');
+    assert.strictEqual(noW1(n).onError, 'continueRegularOutput', n + ' para o workflow no erro');
+  }
+  assert.deepStrictEqual([noW1('05b_buscar_aviasales').retryOnFail, noW1('05b_buscar_aviasales').maxTries, noW1('05b_buscar_aviasales').waitBetweenTries], [true, 2, 2000]);
+});
+
+// Os nós alcançáveis a partir de um nó, seguindo as conexões; para provar que toda hora chega à gravação sem Merge.
+function alcancaveis(de, ignorar) {
+  const vistos = new Set([de]);
+  const fila = [de];
+  while (fila.length) {
+    const n = fila.shift();
+    for (const saida of ((W1.connections[n] || {}).main || [])) for (const c of saida || []) {
+      if (ignorar && ignorar(n, c.node)) continue;
+      if (!vistos.has(c.node)) { vistos.add(c.node); fila.push(c.node); }
+    }
+  }
+  return vistos;
+}
+
+teste('W1 — cuidado 1: toda hora chega ao 08_gravar_buscas, com ou sem SerpApi, sem nó Merge', () => {
+  assert.ok(!W1.nodes.some((n) => n.type === 'n8n-nodes-base.merge'), 'há Merge');
+  const semSerp = alcancaveis('01_agendamento_slot', (de, para) => de === '04_tem_busca_serpapi' && para === '05a_buscar_serpapi');
+  assert.ok(semSerp.has('08_gravar_buscas'), 'hora sem SerpApi não chega ao 08');
+  const semNada = alcancaveis('01_agendamento_slot', (de, para) => (de === '04_tem_busca_serpapi' && para === '05a_buscar_serpapi') || (de === '05g_tem_aviasales' && para === '05b_buscar_aviasales'));
+  assert.ok(semNada.has('08_gravar_buscas'), 'hora sem nenhuma chamada não chega ao 08');
+  assert.deepStrictEqual(W1.connections['04_tem_busca_serpapi'].main.map((s) => s.map((c) => c.node)), [['05a_buscar_serpapi'], ['05f_pedidos_aviasales']]);
+  assert.deepStrictEqual(W1.connections['05g_tem_aviasales'].main.map((s) => s.map((c) => c.node)), [['05b_buscar_aviasales'], ['07_juntar']]);
+  const s = {};
+  s['03_planejar_slot'] = [{ json: { plano: { aviasales: [] } } }];
+  assert.deepStrictEqual(rodarCode('05f_pedidos_aviasales', s, []).map((x) => x.json), [{ sem_aviasales: true }]);
+});
+
+teste('W1 — cuidado 3: falha da SerpApi e do banco terminam em erro (W4), depois de gravar', () => {
+  assert.strictEqual(noW1('11c_parar_serpapi_falhou').type, 'n8n-nodes-base.stopAndError');
+  assert.strictEqual(noW1('02g_parar_banco_fora').type, 'n8n-nodes-base.stopAndError');
+  assert.deepStrictEqual(W1.connections['11_gravar_2_bilhetes'].main[0].map((c) => c.node).sort(), ['11b_serpapi_falhou', '12_ha_alerta_imediato']);
+  assert.ok(noW1('11b_serpapi_falhou').position[1] > noW1('12_ha_alerta_imediato').position[1]);
+  for (const n of ['08_gravar_buscas', '09_gravar_ofertas', '11_gravar_2_bilhetes']) assert.ok(!noW1(n).onError, n + ' engole erro de gravação');
+  assert.deepStrictEqual(W1.connections['02_ler_fila'].main[1].map((c) => c.node), ['02e_esperar_banco']);
+  assert.deepStrictEqual(W1.connections['02f_ler_fila_de_novo'].main[1].map((c) => c.node), ['02g_parar_banco_fora']);
+});
+
+teste('W1 — cuidado 4: SQL só com parâmetro (lote jsonb em $1), ofertas com on conflict do nothing, 08 devolve ids', () => {
+  for (const n of ['08_gravar_buscas', '09_gravar_ofertas', '11_gravar_2_bilhetes']) {
+    const p = noW1(n).parameters;
+    assert.ok(/jsonb_to_recordset\(\$1::jsonb\)/.test(p.query), n);
+    assert.ok(!p.query.includes('{{'), n + ': expressão dentro do SQL');
+    assert.ok(/^=\{\{ \[ JSON\.stringify\(.+\) \] \}\}$/.test(p.options.queryReplacement), n + ': parâmetro não é um array de um item');
+  }
+  assert.ok(/returning id/.test(noW1('08_gravar_buscas').parameters.query));
+  for (const n of ['09_gravar_ofertas', '11_gravar_2_bilhetes']) assert.ok(/on conflict do nothing/.test(noW1(n).parameters.query));
+  for (const n of ['02_ler_fila', '02f_ler_fila_de_novo', '14_ler_destinatarios']) {
+    assert.ok(!noW1(n).parameters.query.includes('{{') && !noW1(n).parameters.options.queryReplacement, n);
+    assert.ok(!/\b(insert|update|delete)\b/i.test(noW1(n).parameters.query.replace(/--.*$/gm, '')), n + ' escreve');
+  }
+  assert.strictEqual(noW1('02_ler_fila').parameters.query, noW1('02f_ler_fila_de_novo').parameters.query);
+});
+
+teste('W1 — layout: 180 px na horizontal ou 110 na vertical entre nós; irmãos na ordem pretendida; título no topo', () => {
+  const nos = W1.nodes.filter((n) => n.type !== 'n8n-nodes-base.stickyNote');
+  for (let i = 0; i < nos.length; i++) for (let k = i + 1; k < nos.length; k++) {
+    const [a, b] = [nos[i].position, nos[k].position];
+    assert.ok(Math.abs(a[0] - b[0]) >= 180 || Math.abs(a[1] - b[1]) >= 110, nos[i].name + ' e ' + nos[k].name + ' colados');
+  }
+  const multi = Object.entries(W1.connections).filter(([, v]) => v.main.some((s) => s && s.length > 1)).map(([k]) => k);
+  assert.deepStrictEqual(multi, ['11_gravar_2_bilhetes']);
+  const titulo = W1.nodes.find((n) => n.name === 'Titulo');
+  assert.ok(W1.nodes.every((n) => n === titulo || (n.position[1] > titulo.position[1] && n.position[0] >= titulo.position[0])), 'título não está no canto superior esquerdo');
+});
+
+teste('W1 — nenhum texto de nó com telefone, @s.whatsapp.net, api_key= com valor ou cabeçalho de autenticação com valor', () => {
+  const texto = JSON.stringify(W1).replace(/[0-9a-f]{64}/g, '');
+  assert.ok(!/[0-9]{10,}/.test(texto), 'sequência de 10+ dígitos');
+  assert.ok(!texto.includes('s.whatsapp.net'));
+  assert.ok(!/api_key=[A-Za-z0-9]/.test(texto), 'api_key= com valor');
+  assert.ok(!/(authorization|x-access-token|apikey)\\?"?\s*:\s*\\?"(bearer\s+)?[A-Za-z0-9]{8,}/i.test(texto), 'cabeçalho com valor');
+  assert.deepStrictEqual(varrer(JSON.stringify(W1)), { tel: 0, segredos: 0 });
+});
+
 // ================================================================== repositório
 
 const PROJETO = /^(Voos_Italia_|ZZ_Voos_)/;

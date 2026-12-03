@@ -1,23 +1,54 @@
 {
-  "_nota": "Manifesto do teste 22 (seção 8.5 e 10.1 da especificação v9). O sha256 abaixo é o do veredito.js que vale. Todo node que cola o veredito.js tem de ter exatamente este texto no topo do jsCode. ESTADO PARCIAL: os dois nodes ainda não existem; o W1 nasce no passo 5 e o W2 no passo 7. Até lá o runner só confere o arquivo contra este manifesto. Quando o JSON do workflow entrar em workflows/, o runner passa a conferir a cópia do node sozinho.",
+  "_nota": "Manifesto do teste 22 (seções 8.5 e 10.1 da especificação v11). arquivos: o sha256 de cada módulo que vai colado em Code node. copias_nos_nodes: os nodes que começam com o veredito.js. w1_code_nodes: os módulos de cada Code node do W1, na ordem. O W2 (05_ranking_veredito) nasce no passo 7; até lá aparece como pendente.",
   "arquivos": {
     "veredito.js": "ad47019bcb3849b518071424b841ce4142ee3ea5447efc8bea800096dbd975c7",
-    "aviso_erro.js": "b46b30832c3ed61037080b91bafac8f3277d5d67b1213922975f0c044062ff8a"
+    "aviso_erro.js": "b46b30832c3ed61037080b91bafac8f3277d5d67b1213922975f0c044062ff8a",
+    "config.js": "6dc5ce1ff983babf8718072fc1bf6722abe585e10fa30c382adaa699c5fd7b7a",
+    "cota.js": "4a61c8c7991930b181952e6c70d4c2998a036b2af28401316371aa10f157863e",
+    "dois_bilhetes.js": "bb3da83fd03c2d2e08c6e71d34a349a2d4636c15a00b22d70d6b821ed43426ac",
+    "planejamento.js": "e08c3ce87f5791353beb1c51aa6f8a48f40b4dc0572378200ca7632e631a3468",
+    "bagagem.js": "b5ec9e0558f3dd879f09d5e7ddc4be514f0b8cea3259167d8fa00268786d3e84",
+    "normalizar_serpapi.js": "c9a4eababa871a8ba480fd69360b828f21cde28a6c9462be3c4fb0d63f0ffc02",
+    "buscas.js": "85d74522e8b83e7ffb021995f8a40f474af278dc3db2f32d42dd2ea97a2c008a",
+    "normalizar_aviasales.js": "fe59664a6a770db3a6d9c747e23d1277b4cc70cfe0165f3a11006e866e5a37cf",
+    "alertas.js": "b4892c8da457f9ac98544ae484016dfb83ee341e83075ac406499a67b7fe05a0",
+    "mensagem.js": "a85017efa35b8adee6cab1984131457b8925f48f9eb3028a35f3779e641517d3"
   },
   "copias_nos_nodes": [
-    {
-      "workflow": "Voos_Italia_Coleta",
-      "id": "5yXBvFrm6PBBm77w",
-      "arquivo_json": "Voos_Italia_Coleta.json",
-      "no": "12_ha_alerta_imediato",
-      "situacao": "pendente: o node nasce no passo 5"
-    },
     {
       "workflow": "Voos_Italia_Resumo",
       "id": "tXocpPjqOa9GKJlP",
       "arquivo_json": "Voos_Italia_Resumo.json",
       "no": "05_ranking_veredito",
       "situacao": "pendente: o node nasce no passo 7"
+    },
+    {
+      "workflow": "Voos_Italia_Coleta",
+      "id": "5yXBvFrm6PBBm77w",
+      "arquivo_json": "Voos_Italia_Coleta.json",
+      "no": "03_planejar_slot",
+      "situacao": "no JSON desde o passo 5"
+    },
+    {
+      "workflow": "Voos_Italia_Coleta",
+      "id": "5yXBvFrm6PBBm77w",
+      "arquivo_json": "Voos_Italia_Coleta.json",
+      "no": "07_juntar",
+      "situacao": "no JSON desde o passo 5"
+    },
+    {
+      "workflow": "Voos_Italia_Coleta",
+      "id": "5yXBvFrm6PBBm77w",
+      "arquivo_json": "Voos_Italia_Coleta.json",
+      "no": "10_montar_2_bilhetes",
+      "situacao": "no JSON desde o passo 5"
+    },
+    {
+      "workflow": "Voos_Italia_Coleta",
+      "id": "5yXBvFrm6PBBm77w",
+      "arquivo_json": "Voos_Italia_Coleta.json",
+      "no": "12_ha_alerta_imediato",
+      "situacao": "no JSON desde o passo 5"
     }
   ],
   "copias_aviso_erro": [
@@ -27,5 +58,172 @@
       "arquivo_json": "Voos_Italia_Erro.json",
       "no": "02_montar_aviso"
     }
-  ]
+  ],
+  "w1_code_nodes": {
+    "workflow": "Voos_Italia_Coleta",
+    "id": "5yXBvFrm6PBBm77w",
+    "arquivo_json": "Voos_Italia_Coleta.json",
+    "_nota": "Cada Code node do W1 começa com o texto inteiro destes módulos, nesta ordem, sem separador entre eles; depois vem o código do node. O runner reconstrói o começo a partir dos arquivos e compara com o JSON.",
+    "nos": [
+      {
+        "no": "00_config",
+        "modulos": [
+          {
+            "arquivo": "config.js",
+            "sha256": "6dc5ce1ff983babf8718072fc1bf6722abe585e10fa30c382adaa699c5fd7b7a"
+          }
+        ]
+      },
+      {
+        "no": "02b_extrair_conta",
+        "modulos": [
+          {
+            "arquivo": "cota.js",
+            "sha256": "4a61c8c7991930b181952e6c70d4c2998a036b2af28401316371aa10f157863e"
+          }
+        ]
+      },
+      {
+        "no": "03_planejar_slot",
+        "modulos": [
+          {
+            "arquivo": "veredito.js",
+            "sha256": "ad47019bcb3849b518071424b841ce4142ee3ea5447efc8bea800096dbd975c7"
+          },
+          {
+            "arquivo": "dois_bilhetes.js",
+            "sha256": "bb3da83fd03c2d2e08c6e71d34a349a2d4636c15a00b22d70d6b821ed43426ac"
+          },
+          {
+            "arquivo": "cota.js",
+            "sha256": "4a61c8c7991930b181952e6c70d4c2998a036b2af28401316371aa10f157863e"
+          },
+          {
+            "arquivo": "planejamento.js",
+            "sha256": "e08c3ce87f5791353beb1c51aa6f8a48f40b4dc0572378200ca7632e631a3468"
+          }
+        ]
+      },
+      {
+        "no": "05c_conferir_serpapi",
+        "modulos": [
+          {
+            "arquivo": "cota.js",
+            "sha256": "4a61c8c7991930b181952e6c70d4c2998a036b2af28401316371aa10f157863e"
+          }
+        ]
+      },
+      {
+        "no": "06a_normalizar_serpapi",
+        "modulos": [
+          {
+            "arquivo": "bagagem.js",
+            "sha256": "b5ec9e0558f3dd879f09d5e7ddc4be514f0b8cea3259167d8fa00268786d3e84"
+          },
+          {
+            "arquivo": "normalizar_serpapi.js",
+            "sha256": "c9a4eababa871a8ba480fd69360b828f21cde28a6c9462be3c4fb0d63f0ffc02"
+          },
+          {
+            "arquivo": "buscas.js",
+            "sha256": "85d74522e8b83e7ffb021995f8a40f474af278dc3db2f32d42dd2ea97a2c008a"
+          },
+          {
+            "arquivo": "aviso_erro.js",
+            "sha256": "b46b30832c3ed61037080b91bafac8f3277d5d67b1213922975f0c044062ff8a"
+          }
+        ]
+      },
+      {
+        "no": "05f_pedidos_aviasales",
+        "modulos": []
+      },
+      {
+        "no": "06b_normalizar_aviasales",
+        "modulos": [
+          {
+            "arquivo": "normalizar_aviasales.js",
+            "sha256": "fe59664a6a770db3a6d9c747e23d1277b4cc70cfe0165f3a11006e866e5a37cf"
+          },
+          {
+            "arquivo": "buscas.js",
+            "sha256": "85d74522e8b83e7ffb021995f8a40f474af278dc3db2f32d42dd2ea97a2c008a"
+          },
+          {
+            "arquivo": "aviso_erro.js",
+            "sha256": "b46b30832c3ed61037080b91bafac8f3277d5d67b1213922975f0c044062ff8a"
+          }
+        ]
+      },
+      {
+        "no": "07_juntar",
+        "modulos": [
+          {
+            "arquivo": "veredito.js",
+            "sha256": "ad47019bcb3849b518071424b841ce4142ee3ea5447efc8bea800096dbd975c7"
+          }
+        ]
+      },
+      {
+        "no": "08b_ligar_ofertas",
+        "modulos": []
+      },
+      {
+        "no": "10_montar_2_bilhetes",
+        "modulos": [
+          {
+            "arquivo": "veredito.js",
+            "sha256": "ad47019bcb3849b518071424b841ce4142ee3ea5447efc8bea800096dbd975c7"
+          },
+          {
+            "arquivo": "dois_bilhetes.js",
+            "sha256": "bb3da83fd03c2d2e08c6e71d34a349a2d4636c15a00b22d70d6b821ed43426ac"
+          }
+        ]
+      },
+      {
+        "no": "12_ha_alerta_imediato",
+        "modulos": [
+          {
+            "arquivo": "veredito.js",
+            "sha256": "ad47019bcb3849b518071424b841ce4142ee3ea5447efc8bea800096dbd975c7"
+          },
+          {
+            "arquivo": "dois_bilhetes.js",
+            "sha256": "bb3da83fd03c2d2e08c6e71d34a349a2d4636c15a00b22d70d6b821ed43426ac"
+          },
+          {
+            "arquivo": "cota.js",
+            "sha256": "4a61c8c7991930b181952e6c70d4c2998a036b2af28401316371aa10f157863e"
+          },
+          {
+            "arquivo": "alertas.js",
+            "sha256": "b4892c8da457f9ac98544ae484016dfb83ee341e83075ac406499a67b7fe05a0"
+          },
+          {
+            "arquivo": "mensagem.js",
+            "sha256": "a85017efa35b8adee6cab1984131457b8925f48f9eb3028a35f3779e641517d3"
+          }
+        ]
+      },
+      {
+        "no": "13_limite_1_por_rota_dia",
+        "modulos": [
+          {
+            "arquivo": "alertas.js",
+            "sha256": "b4892c8da457f9ac98544ae484016dfb83ee341e83075ac406499a67b7fe05a0"
+          }
+        ]
+      },
+      {
+        "no": "14b_montar_envios",
+        "modulos": [
+          {
+            "arquivo": "alertas.js",
+            "sha256": "b4892c8da457f9ac98544ae484016dfb83ee341e83075ac406499a67b7fe05a0"
+          }
+        ]
+      }
+    ]
+  }
 }
