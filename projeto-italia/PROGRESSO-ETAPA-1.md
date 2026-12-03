@@ -1,7 +1,7 @@
 # Etapa 1 — progresso
 
 Registro do que já foi feito. A especificação é
-`projeto-italia/ESPECIFICACAO-ETAPA-1.md` (v11) e continua sendo a fonte do
+`projeto-italia/ESPECIFICACAO-ETAPA-1.md` (v12) e continua sendo a fonte do
 **que** construir; este documento diz **o que está pronto**. Se os dois divergirem
 sobre uma decisão, a especificação vale.
 
@@ -439,6 +439,17 @@ a conferência fica para a 6b.
 `workflows/Voos_Italia_Coleta.json` estão na versão do passo 5. Falta incorporar o `02a`
 chamando o W5 (6a.2) e a decisão 44 (05c e 06a), e rodar de novo o teste do repositório.
 
+**Duas frases da v12 que não batem com `voos.buscas`** (lido em 03/12/2026, só SerpApi,
+ids 7 a 38). Não mudei a especificação: ela tem de ser igual à do Projeto.
+- Decisão 44, "5 de 8 chamadas voltaram assim": foram **6 de 8** chamadas (ids 14, 15, 29,
+  30, 37, 38), ou **3 de 5** buscas sem contar o retry.
+- Seção 12, "só as buscas com datas do fim de outubro voltaram sem resultados; as de 01 a
+  21/10 vieram": os dois calendários de volta (NAP→GRU e BDS→GRU) pediram **10/10 a 01/11**
+  e não trouxeram nenhuma data, nem as de meados de outubro. Só o detalhe (21/10 → 31/10)
+  é de fim de outubro. Os que vieram (RT e ida GRU→FCO, 21 datas cada) são de 01 a 21/10.
+  A hipótese da venda não aberta pode valer, mas falta separar data de rota: a 6b vê se o
+  calendário FCO→GRU e o BRI→GRU (dias pares) voltam com datas.
+
 ## Repositório
 
 Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
@@ -449,7 +460,7 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
 | `projeto-italia/voos_schema_sem_transacao.sql` (não usado) | `bc03dd62…cb3bb5ea` | c145afa |
 | `projeto-italia/voos_schema_01_simular.sql` | `62f33fdc…bbad745` | 32f0f81 |
 | `projeto-italia/voos_schema_03_conferir.sql` | `f8f7e617…c9c20fa` | 32f0f81 |
-| `projeto-italia/ESPECIFICACAO-ETAPA-1.md` | v10 `d5f860ec…6328c8a` no branch; **v11 `a1581661…16b51673` a gravar** | 54fe97f |
+| `projeto-italia/ESPECIFICACAO-ETAPA-1.md` | v12 `7730721a…fe19491c` (v11 `a1581661…16b51673` em 486f550) | este commit |
 | `projeto-italia/PROGRESSO-ETAPA-1.md` | **esta versão a gravar** | — |
 | `workflows/ZZ_Voos_Schema_Aplica.json` | — | 32f0f81 |
 | `workflows/ZZ_Voos_Destinatarios.json` | — | fa9d866 |

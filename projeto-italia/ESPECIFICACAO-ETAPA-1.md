@@ -1,6 +1,6 @@
 # Etapa 1 — Especificação: passagens com histórico, resumos e painel
 
-Projeto Viagem Itália · Out/2027. **Versão 11, 02/12/2026.**
+Projeto Viagem Itália · Out/2027. **Versão 12, 03/12/2026.**
 
 Complementa o `projeto-italia/CONTEXTO.md`; onde divergir, **este documento vale para a Etapa 1**. Não existe versão mais nova do CONTEXTO: ele é de 29/11 e tudo decidido depois está aqui.
 
@@ -15,6 +15,8 @@ A v9 corrige uma contradição interna achada na preparação do passo 3: **a se
 A v10 incorpora o fim do passo 3. A forma da resposta do `google_flights_calendar`, que a lógica tinha presumido, foi conferida na documentação oficial e **estava errada** (5.8). Os calendários passam a pedir `stops=2` (5.2). A comparação de 2 bilhetes ganha um fallback, sem o qual ela não funcionaria em 3 das 4 rotas (5.6). E as decisões de implementação do passo 3 ficam registradas.
 
 A v11 incorpora o passo 4 e prepara o passo 5. **A cota da SerpApi passa a ser lida da própria SerpApi**, pela Account API (5.1): o monitor antigo usa a mesma chave, e o ciclo da cota renova na data do plano, não no dia 1. O W1 nasce com os envios desligados, porque o passo 6 coleta 48h sem mensagem (7.3). E o rótulo `sem bilhete único para comparar` ganha posição na ordem fixa (6). **O `voos_schema.sql` não muda desde a v7.**
+
+A v12 incorpora os passos 5, 5b e 6a. **O `json_restrictor` não vale para a Account API**: a resposta inteira, com a `api_key`, ficou guardada numa execução do W1. A leitura da cota passa para um sub-workflow novo, o **W5 `Voos_Italia_Cota`**, que não guarda execução nenhuma e devolve só os números (decisão 43, 5.1). E **"sem resultados" da SerpApi vira `sem_tarifa`**, sem retry e sem erro (decisão 44, 5.1).
 
 Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 e os 14 dias de histórico exigidos pelo veredito.
 
@@ -66,6 +68,8 @@ Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 
 | 40 | **`sem bilhete único para comparar` é o 5º rótulo** da ordem fixa do 🟡, depois de `bagagem não confirmada` (6) | 02/12 |
 | 41 | **O W1 nasce com os envios desligados** (`ENVIAR_ALERTAS: false` no `00_config`). O passo 6 coleta 48h sem mensagem; o passo 8 liga. O W4 continua avisando (7.3) | 02/12 |
 | 42 | **O conector Cloudfy grava credencial em nó HTTP**, confirmado no W4. A descrição do workflow só grava pela ferramenta do n8n, com `availableInMCP: true` durante a gravação (9.1) | 02/12 |
+| 43 | **A cota é lida pelo W5 `Voos_Italia_Cota`**, sub-workflow chamado pelo `02a` do W1, com `saveDataSuccessExecution` e `saveDataErrorExecution` em `none`. Ele devolve só `total_searches_left`, `this_month_usage`, `plan_renewal_date` e `searches_per_month`. O W5 fica **publicado**, porque o n8n recusa chamar sub-workflow não publicado; o único gatilho dele é a chamada do W1. Se o W5 falhar, vale a `v_cota_mes` (5.1). Motivo: o `json_restrictor` não limita a Account API, e a resposta crua com a `api_key` ficou guardada na execução 159058 | 02/12 |
+| 44 | **"Sem resultados" da SerpApi é `sem_tarifa`.** A resposta `... hasn't returned any results for this query` (calendário ou detalhe, inclusive dentro de um HTTP 400) é gravada como `sem_tarifa`, com o texto em `erro_detalhe`, **sem retry e sem terminar a execução com erro**. Conta 1 na cota, porque a SerpApi cobra. Qualquer outro erro segue a regra de 1 retry e erro. Motivo: no passo 6a, 5 de 8 chamadas voltaram assim, todas com datas do fim de outubro de 2027, e cada retry gastava uma busca a mais | 03/12 |
 
 **Alvo:** 4 rotas — `GRU⇄FCO`, `GRU→FCO / NAP→GRU`, `GRU→FCO / BRI→GRU`, `GRU→FCO / BDS→GRU`. 11 datas de ida, de 2 em 2 dias: 01, 03, 05, 07, 09, 11, 13, 15, 17, 19 e 21/10/2027. Voltas de 10/10 a 01/11/2027 (9 a 11 noites). 2 adultos, BRL.
 
@@ -240,9 +244,9 @@ A `v_cota_mes` continua existindo: é o registro do que **nós** gastamos, para 
 | Trava | `total_searches_left <= 25` (90% usados): a coleta SerpApi para, o Aviasales continua, 1 aviso |
 | Account API falhou ou respondeu fora do formato | Vale a `v_cota_mes`, com aviso em 200 e trava em 225, e a aba `saude` mostra que a fonte foi a contagem própria |
 
-> **A resposta da Account API traz a chave da API em texto** (campo `api_key`). O nó seguinte à chamada guarda **só os números**; a resposta crua nunca vai para `voos.buscas`, mensagem, aviso ou log. O passo 6 confere se o parâmetro `json_restrictor` da SerpApi limita os campos dessa resposta; se limitar, ele entra na chamada e a chave nem chega ao n8n.
+> **A resposta da Account API traz a chave da API em texto** (campo `api_key`), e o `json_restrictor` **não** limita essa resposta (conferido no passo 6a, execução 159058). Como o n8n guarda a saída de todo nó, a chamada fica no **W5 `Voos_Italia_Cota`** (decisão 43), que não guarda execução nenhuma e devolve ao W1 só os quatro números. A resposta crua nunca chega ao W1, a `voos.buscas`, mensagem, aviso ou log.
 
-Toda chamada registra consumo. **No máximo 1 retry por busca**, contando na cota. As 25 buscas abaixo da trava ficam de reserva para conferência manual.
+Toda chamada registra consumo. **No máximo 1 retry por busca**, contando na cota. **"Sem resultados" não tem retry**: vira `sem_tarifa` e a execução não termina com erro (decisão 44). As 25 buscas abaixo da trava ficam de reserva para conferência manual.
 
 ### 5.2 Os 7 slots SerpApi do dia
 
@@ -526,10 +530,11 @@ A instância já tem a credencial `UptimeRobot`. Um monitor apontando para a aba
 | `Voos_Italia_Resumo` (W2) | `tXocpPjqOa9GKJlP` |
 | `Voos_Italia_Painel_GET` (W3) | `0jlXX3Mn1nJzJyGu` |
 | `Voos_Italia_Erro` (W4) | `FMJxBOdhzPi7e74h` |
+| `Voos_Italia_Cota` (W5, sub-workflow, publicado) | `JX6ApsdKEzU9vlim` |
 
 Instância `raregoat-n8n.cloudfy.live`, projeto pessoal do n8n, **tag `VIAGEM`**.
 
-Os dois ZZ temporários dos passos 1 e 2 — `ZZ_Voos_Schema_Aplica` (`23IZTablC2LmmsgR`) e `ZZ_Voos_Destinatarios` (`lU4Rz2MqoDjmTsvF`) — estão arquivados e não fazem parte da Etapa 1 em operação.
+Os dois ZZ temporários dos passos 1 e 2 — `ZZ_Voos_Schema_Aplica` (`23IZTablC2LmmsgR`) e `ZZ_Voos_Destinatarios` (`lU4Rz2MqoDjmTsvF`) — estão arquivados e não fazem parte da Etapa 1 em operação. O mesmo vale para o `ZZ_Voos_Teste_Parametro` (`POqbIFD1GJ7FApn6`) do passo 5b.
 
 ### 8.2 Credenciais — as 4 bastam
 
@@ -578,6 +583,7 @@ Por isso o arquivo não usa `require` nem `import`, não depende de API só de N
 - **Workflow de erro: `Voos_Italia_Erro`** (8.7).
 - **`saveDataSuccessExecution: none`.**
 - **Execuções com erro continuam salvas.** Com `saveDataErrorExecution: none` o workflow de erro não dispara — testado e registrado no `antere-automacao` em 16/10/2026.
+- **Exceção permanente: o W5** não guarda execução nenhuma (`saveDataErrorExecution: none` também) e não tem workflow de erro. Ele carrega a resposta crua da Account API; a falha dele aparece no W1, que cai na `v_cota_mes` (decisão 43).
 - **Exceção temporária:** nos passos 6 e 7, ligar `saveDataSuccessExecution` só no W1 para colher respostas reais e trocar as fixtures sintéticas. Desligar ao fim do passo 7.
 - Fuso `America/Sao_Paulo`. Bloco de título no canto superior esquerdo, blocos numerados por etapa em português simples, descrição preenchida no n8n.
 - **Layout não é neutro:** com `executionOrder: v1` a posição define a ordem dos ramos irmãos (de cima para baixo; na mesma altura, da esquerda para a direita). Mínimo de 180 px na horizontal e 110 px na vertical. Importa no W1, que tem ramos paralelos.
@@ -669,7 +675,7 @@ São **29 itens**: 26 números, com o 5 desdobrado em 5a, 5b e 5c.
 | 5b | Preço a **60%** do mínimo (queda real de 40%) | **Válido.** Entra no ranking e pode virar 🔥 novo mínimo. É o caso que um piso de 60% suprimiria |
 | 5c | Preço a **30%** do mínimo | `valido = false`, `motivo_invalido = 'preco_implausivel'` |
 | 6 | A conta chega a 50 buscas restantes, depois a 25 | Aviso em 80%; na trava a SerpApi para, o Aviasales continua. Com a Account API fora do ar, vale a contagem própria, com 200 e 225 |
-| 7 | Busca falha | 1 retry, `retry = true`, consumo registrado; nunca 2 |
+| 7 | Busca falha | 1 retry, `retry = true`, consumo registrado; nunca 2. "Sem resultados" não é falha: `sem_tarifa`, sem retry, sem erro (decisão 44) |
 | 8 | 8 de 24 horas com busca | Aviso na conferência das 7h |
 | 9 | Painel sem token, com token errado e com token vencido | Nega nos três; o token não aparece na resposta nem no log |
 | 10 | 2 bilhetes campeão, economia de R$ 150 contra bilhete único | **Não** vai à confirmação; segue 🟡 `a confirmar`; nenhuma cota gasta |
@@ -708,8 +714,8 @@ Deploy e commit ao fim de cada etapa; a configuração de 8.6 entra em cada work
 | 2 | Inserir as linhas de `voos.destinatarios` | 1 | **Concluído 02/12/2026** |
 | 3 | `workflows/src/` com `veredito.js`, fixtures sintéticas e runner passando | — | **Concluído 02/12/2026** |
 | 4 | Construir o **W4** (é o menor e os outros dependem dele como workflow de erro); deploy e commit | 1, 2 | **Concluído 02/12/2026** |
-| 5 | Construir o **W1** inativo, com `ENVIAR_ALERTAS: false`; deploy e commit | 3, 4 | Liberado |
-| 6 | Ativar o W1, coletar **48h** sem mensagem (`ENVIAR_ALERTAS` desligado). Conferir se o `json_restrictor` limita a resposta da Account API. Colher respostas reais, trocar as fixtures. Conferir: 7 buscas/dia, 144 Aviasales/dia, pernas gravadas e fora das views, 2 bilhetes, `regra_normalizacao`, inválidas por motivo, `datas_recebidas`, **se `price_insights` vem em `type=3`**, **se o `price` com `adults=2` é total**, e **quais textos de bagagem aparecem nos `extensions`** | 5 | |
+| 5 | Construir o **W1** inativo, com `ENVIAR_ALERTAS: false`; deploy e commit | 3, 4 | **Concluído 02/12/2026** |
+| 6 | Ativar o W1, coletar **48h** sem mensagem (`ENVIAR_ALERTAS` desligado). Conferir se o `json_restrictor` limita a resposta da Account API. Colher respostas reais, trocar as fixtures. Conferir: 7 buscas/dia, 144 Aviasales/dia, pernas gravadas e fora das views, 2 bilhetes, `regra_normalizacao`, inválidas por motivo, `datas_recebidas`, **se `price_insights` vem em `type=3`**, **se o `price` com `adults=2` é total**, e **quais textos de bagagem aparecem nos `extensions`** | 5 | **Em andamento.** 6a concluída (W1 ativo, W5 publicado, decisão 44); 48h desde 03/12/2026 00:09 |
 | 7 | Construir o **W2** inativo; testar veredito e forte candidato com as ofertas do banco. Desligar o `saveDataSuccessExecution` do W1. Deploy e commit | 6 | |
 | 8 | Ativar o W2, ligar o `ENVIAR_ALERTAS` do W1 e desativar o monitor antigo, no mesmo dia | 7 | |
 | 9 | Inserir o token e construir o **W3**; deploy e commit | 1, 8 | |
@@ -732,4 +738,5 @@ Restrições em todos os passos: não executar workflow manualmente; snapshot an
 | **Continuidade da SerpApi** | Google v. SerpApi e Reddit v. SerpApi em curso. O Aviasales é plano B só na camada de preço: sem SerpApi não há oferta confirmada |
 | **Acordo de parceria do Travelpayouts** | O Data API não tem cota nem exige tráfego mínimo, mas pede que o acordo seja observado. Abrir ticket em support@travelpayouts.com |
 | **Painel de produção não lido** | 247.651 caracteres, acima do limite da API do n8n |
+| **Datas do fim de outubro de 2027 ainda sem venda** | A confirmar. No passo 6a, só as buscas com datas do fim de outubro voltaram "sem resultados"; as de 01 a 21/10 vieram. Hipótese: as companhias ainda não abriram a venda. Tratado como `sem_tarifa` (decisão 44); a 6b mede por rota e por data |
 | **Monitor antigo na mesma chave da SerpApi** | **Resolvido** pela Account API (5.1): a trava enxerga o saldo real da conta, inclusive o que o monitor antigo gastar até ser desligado no passo 8 |
