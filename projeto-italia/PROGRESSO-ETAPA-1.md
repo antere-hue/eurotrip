@@ -19,7 +19,7 @@ Atualizado em 03/12/2026.
 | 3 | `workflows/src/` com `veredito.js`, fixtures e runner | **Concluído em 02/12/2026**, com as correções da v10 |
 | 4 | Construir o W4 | **Concluído em 02/12/2026** |
 | 5 | Construir o W1 inativo, com os envios desligados | **Concluído em 03/12/2026** |
-| 6 | Ativar o W1, coletar 48h | Liberado |
+| 6 | Ativar o W1, coletar 48h | **6a concluído em 03/12/2026** (W1 ativo); 6b pendente |
 | 7 | Construir o W2 inativo | Não começado |
 | 8 | Ativar o W2, desativar o monitor antigo | Não começado |
 | 9 | Inserir o token e construir o W3 | Não começado |
@@ -242,6 +242,66 @@ aprovação: execução **158984**, `success`, em 03/12/2026 às 01:14:15 UTC (0
 
 Tudo igual ao esperado. O W1 não foi tocado.
 
+## Passo 6a — W1 ativado e a primeira hora conferida
+
+**Gravação** (uma só, com aprovação), pelo conector: snapshot **`mws_JTXGyg74Zr6n`**.
+Versão `613cf52f-9956-48b9-ab39-f19ffc778976` → **`91645799-508e-413e-b78b-4f477cf02fbe`**.
+Duas mudanças, nada mais:
+
+- `02a_ler_conta_serpapi`: parâmetro de consulta
+  `json_restrictor=total_searches_left,this_month_usage,plan_renewal_date,searches_per_month`
+  (`sendQuery: true`, `specifyQuery: keypair`). O `02b` usa só os três primeiros campos.
+- Settings: `saveDataSuccessExecution: all` (antes `none`).
+
+Conferido por SQL no `raregoat.workflow_entity`: md5 de cada um dos 39 nós igual ao
+montado localmente, e só o `02a` difere do passo 5 (novo md5 `1fe7c28d…192d3e`);
+conexões `b316b820…bc819ded8f1540a22630dbec`, iguais; as 11 credenciais nos mesmos nós
+com os mesmos ids; `ENVIAR_ALERTAS: false` no `00_config`; `errorWorkflow` = W4
+(`FMJxBOdhzPi7e74h`); demais settings iguais ao 8.6.
+
+**Ativação** (com aprovação): snapshot **`mws_zoqzq1ScD1qd`**, em 03/12/2026 às
+01:43 UTC (02/12, 22:43 de São Paulo). Leitura direta: `active: true`,
+`activeVersionId` = `91645799…`, tag `VIAGEM`, 0 execuções. Nenhuma execução manual.
+
+**Primeira execução agendada: 159058**, `success`, gatilho, de 02:00:00 a 02:00:06 UTC
+(23:00 de São Paulo). Hora sem slot SerpApi: só Aviasales e a leitura da conta.
+
+| Tabela | Fonte | Status | Linhas |
+|---|---|---|---|
+| `voos.buscas` | `aviasales_dates` | `ok` | 3 (GRU⇄FCO rt, GRU→FCO ida, FCO→GRU volta) |
+| `voos.buscas` | `aviasales_dates` | `sem_tarifa` | 3 (NAP→GRU, BRI→GRU, BDS→GRU) |
+| `voos.buscas` | `serpapi_*` | — | 0 (hora sem slot) |
+| `voos.ofertas` | `aviasales_dates` | `valido` | 4 |
+
+Cota SerpApi gasta: 0. Sem erro, então o W4 não foi acionado.
+
+**`api_key` nos dados da execução 159058: SIM.** Consulta só booleana
+(`position('api_key' in data) > 0`) na coluna `data` do `raregoat.execution_data`; o
+conteúdo não foi lido nem mostrado. A coluna `workflowData` não entrou (ela tem o texto
+`api_key` nos comentários do código e daria falso positivo).
+
+**Decisão (tabela do 6a):** sucesso com `api_key` presente → **W1 continua ativo**,
+Rodrigo avisado. Como o `02a` roda toda hora e agora toda execução com sucesso é
+guardada, **cada execução do W1 a partir da 159058 deve ter o mesmo problema** até a
+correção.
+
+**Proposta, não aplicada:** o `02a` só roda nas 7 horas de slot SerpApi (00, 01, 02, 03,
+04, 09 e 15h); nas outras horas, `conta = null` e o `03` não precisa da conta. Isso
+reduz de 24 para 7 execuções por dia com a resposta da Account API guardada, mas não
+zera. Para zerar, a 6b decide entre: descobrir, sem ler a chave, se o `json_restrictor`
+foi aplicado (por exemplo, um booleano para um campo que ele deveria cortar) ou se a
+chave vem de outro lugar da execução; ou voltar `saveDataSuccessExecution` para `none`
+nas horas sem necessidade. Testar localmente antes de qualquer gravação.
+
+**Repositório:** `workflows/Voos_Italia_Coleta.json` e `montar_w1.js` continuam na
+versão do passo 5 (o 6a só grava este arquivo). A 6b leva para o montador a mudança do
+`02a` e das settings descritas acima.
+
+**Fica para a 6b:** o Rodrigo apagar as execuções com a chave; decidir e testar a
+correção do `02a`; acompanhar as 48h (slots SerpApi das 00h às 04h, 09h e 15h, cota,
+truncamento, formatos reais de resposta); ler os nós de resposta de fonte só se a
+ferramenta filtrar por nó sem trazer o `02a` nem o `14`.
+
 ## Repositório
 
 Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
@@ -268,6 +328,8 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
    `Sub_Criar_Lead_RDStation`), num link `wa.me/` da assinatura de e-mail. Fora do
    escopo deste projeto: o teste 23 só informa esses arquivos, sem falhar.
 2. **O `insert` do `voos.painel_tokens`** — só antes do passo 9.
+3. **Apagar na interface do n8n as execuções do W1 a partir da 159058**, que guardam a
+   resposta da Account API com a chave (ver passo 6a). Avisado em 03/12/2026.
 
 ## Para os próximos passos
 
