@@ -19,7 +19,7 @@ Atualizado em 03/12/2026.
 | 3 | `workflows/src/` com `veredito.js`, fixtures e runner | **Concluído em 02/12/2026**, com as correções da v10 |
 | 4 | Construir o W4 | **Concluído em 02/12/2026** |
 | 5 | Construir o W1 inativo, com os envios desligados | **Concluído em 03/12/2026** |
-| 6 | Ativar o W1, coletar 48h | **6a concluído em 03/12/2026** (W1 ativo); 6a.2 parado na parte 1; 6b pendente |
+| 6 | Ativar o W1, coletar 48h | **6a e 6a.2 concluídos em 03/12/2026** (W1 ativo, chave fora das execuções); janela de 48h desde 03:09:32 UTC de 03/12; 6b pendente |
 | 7 | Construir o W2 inativo | Não começado |
 | 8 | Ativar o W2, desativar o monitor antigo | Não começado |
 | 9 | Inserir o token e construir o W3 | Não começado |
@@ -302,7 +302,7 @@ correção do `02a`; acompanhar as 48h (slots SerpApi das 00h às 04h, 09h e 15h
 truncamento, formatos reais de resposta); ler os nós de resposta de fonte só se a
 ferramenta filtrar por nó sem trazer o `02a` nem o `14`.
 
-## Passo 6a.2 — tirar a chave da SerpApi das execuções salvas (parado na parte 1)
+## Passo 6a.2 — tirar a chave da SerpApi das execuções salvas
 
 **Parte 1 — feita e conferida (03/12/2026, 02:13 UTC = 23:13 de 02/12 em SP).**
 Uma gravação no W1 (`5yXBvFrm6PBBm77w`), com o clique do Rodrigo, depois do snapshot
@@ -315,7 +315,7 @@ settings com `none`. Uma gravação só de settings **não muda** `versionId` ne
 **Execuções que guardaram a chave:** só a **159058** (W1, 02:00 UTC de 03/12). Não houve
 outra execução do W1 entre ela e a parte 1.
 
-**Parte 2 — começada e parada.**
+**Parte 2 — primeira tentativa (parada às 02:26 UTC).**
 
 1. **W5 `Voos_Italia_Cota` criado:** id **`JX6ApsdKEzU9vlim`**, versão
    `e03b71d3-d79f-4b12-8f55-3962c6fd0a44`, **inativo**, tag VIAGEM. Nós:
@@ -349,16 +349,49 @@ outra execução do W1 entre ela e a parte 1.
 prompt pedia o W5 inativo. Publicar o W5 não faz ele rodar sozinho (o único gatilho é
 ser chamado pelo W1), mas é desvio do combinado: decisão do Rodrigo.
 
-**Estado agora:** W1 ativo com o `02a` antigo e `saveDataSuccessExecution: none` —
+**Estado entre 02:26 e 02:46 UTC:** W1 ativo com o `02a` antigo e `saveDataSuccessExecution: none` —
 execuções de sucesso não guardam dados, então a chave não é gravada nelas. Execuções
 **com erro** ainda guardam dados (`saveDataErrorExecution: all`) e podem trazer a
 resposta do `02a`. O item 5 (contagem por SQL) e o item 6 (voltar a `all`, início das
 48h) não foram feitos.
 
-**Falta, depois da decisão:** publicar o W5 (clique), gravar o W1 com o `02a` novo
-(clique, depois do snapshot; payload pronto, só o `02a` muda, md5 do nó
-`7fce0f7c…`), conferir, esperar a próxima execução agendada, contar `api_key` só na
-coluna `data`, e só com 0 voltar a `all`.
+**Decisão 43 (alterada pelo Rodrigo em 03/12/2026):** o W5 fica **publicado**, porque o
+n8n exige isso para um sub-workflow chamado pelo W1; o único gatilho dele é a chamada do W1.
+
+**Parte 2 — concluída.**
+
+4. **W5 publicado** (clique): snapshot `mws_4ZXGF9oSTHHn`. Conferido às 02:36:46 UTC:
+   ativo, `versionId` = `activeVersionId` = `e03b71d3…`, tag VIAGEM, settings intactas.
+5. **W1 gravado** (clique) às **02:46:21 UTC** com o mesmo payload recusado antes, depois
+   do snapshot **`mws_j2pCiSRx29U2`**. Sem erro. Versão nova
+   **`5b405d6f-5460-4d9a-b8a2-9aae5e7de0b6`** (= versão ativa). Conferido por leitura
+   direta: `active: true`; **39 de 39 nós iguais ao esperado**, só o `02a` difere da 6a
+   (Execute Workflow chamando o W5, md5 `7fce0f7c…`); conexões `b316b820…`; credenciais
+   dos outros nós iguais (md5 dos nós iguais); `saveDataSuccessExecution: none`; a linha do
+   `workflow_history` da versão ativa tem o `02a` como `executeWorkflow`.
+6. **Teste ajustado pelo Rodrigo** (com `none` no W1 e o W5 sem salvar nada, contar na
+   execução das 00h00 não provaria nada):
+   - **Execução das 00h00 SP (03:00 UTC):** sem erro (nenhuma execução guardada do W1 ou
+     do W5; o W1 guarda as de erro) e `voos.buscas` cresceu do id 6 ao 13 às 03:00:07 UTC
+     (1 calendário SerpApi GRU⇄FCO ok + 6 Aviasales).
+   - **W1 religado** para `saveDataSuccessExecution: all` (clique) às **03:09:32 UTC**
+     (00:09 SP), snapshot **`mws_LuYigNzVa8YU`**. Conferido: ativo, versão ativa
+     `5b405d6f…`, `02a` novo, settings completas. **A janela de 48h conta daqui.**
+   - **Contagem** (só a coluna `data`, execuções do W1 e do W5 depois da religação): a
+     da 01h00 SP (**159251**) e as seguintes (159327, 159399, 159476, 159558, até 05h00
+     SP) → **0** com `api_key`. Nenhuma execução do W5 guardada (como previsto).
+   - Correção de premissa: a hora 00h00 já tem busca SerpApi (calendário RT); a 01h00
+     é a primeira **guardada** com o `02a` novo.
+
+**Achado para a 6b — "sem resultados" da SerpApi vira falha.** As execuções 159251
+(01h SP), 159399 (03h) e 159476 (04h) terminaram com **erro**: a SerpApi respondeu *"Google
+Flights [Calendar] hasn't returned any results for this query."* (detalhe RT GRU⇄FCO;
+calendário de volta NAP→GRU; calendário de volta BDS→GRU). O `06a` trata isso como erro, o
+`05c` gasta o retry (mais 1 busca de cota, mesma resposta) e o `11c` para o W1 com erro
+(o W4 é chamado). Custo: 2 buscas por slot em vez de 1 (ids 14–15, 29–30, 37–38). As buscas
+e o Aviasales foram gravados normalmente. O W4 está inativo e não guardou execução; não
+foi verificado se mandou mensagem. Decidir na 6b se "sem resultados" é `sem_tarifa` (sem
+retry, sem erro).
 
 ## Repositório
 
@@ -388,8 +421,9 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
 2. **O `insert` do `voos.painel_tokens`** — só antes do passo 9.
 3. **Apagar na interface do n8n a execução 159058 do W1**, a única que guarda a
    resposta da Account API com a chave (ver passos 6a e 6a.2). Avisado em 03/12/2026.
-4. **Decidir se o W5 (`JX6ApsdKEzU9vlim`) pode ser publicado**: o n8n recusa o W1
-   chamando um sub-workflow não publicado (passo 6a.2).
+   Depois do 6a.2, nenhuma outra execução guardou a chave.
+4. ~~Decidir se o W5 pode ser publicado~~ — decidido: publicado (decisão 43 alterada).
+5. **"Sem resultados" da SerpApi derruba o W1 e gasta retry** (passo 6a.2): decidir na 6b.
 
 ## Para os próximos passos
 
