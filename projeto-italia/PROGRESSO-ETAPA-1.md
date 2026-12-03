@@ -214,10 +214,33 @@ Snapshots: `mws_BhDszdTobopw` (antes do `availableInMCP` temporário) e
 24 mutações de desfazer-a-correção, todas pegas. No branch: **04e53c2** (parte A) e
 **70ab14b** (parte B).
 
-**Riscos para o passo 6:** a forma de lista do `queryReplacement`
-(`={{ [ JSON.stringify(x) ] }}`) não foi provada numa execução; o `cache` da SerpApi
+**Riscos para o passo 6:** a forma de lista do `queryReplacement` foi provada no
+passo 5b (abaixo); o `cache` da SerpApi
 é tratado como falso (cada busca conta 1); o cruzamento de cota só vê o que esta
 execução gastou; o `json_restrictor` e as frases reais de bagagem ficam para o passo 6.
+
+## Passo 5b — teste do parâmetro do Postgres
+
+Prova de que `options.queryReplacement = ={{ [ JSON.stringify($json.lote) ] }}`, a
+forma usada no `08`, `09` e `11` do W1, chega inteira ao Postgres: sem partir nas
+vírgulas e sem estragar as aspas.
+
+**`ZZ_Voos_Teste_Parametro`** (`POqbIFD1GJ7FApn6`). Tinha 3 nós: gatilho manual, Code
+com um lote de 3 textos e um nó Postgres 2.6 com `postgres_cloudfy`, que só lia. Foi
+criado pelo conector, com a tag `VIAGEM`, **sem workflow de erro** e com
+`availableInMCP: true` para poder ser disparado. Executado **uma única vez**, com
+aprovação: execução **158984**, `success`, em 03/12/2026 às 01:14:15 UTC (02/12/2026,
+22:14:15 de São Paulo). Arquivado logo depois, não apagado. Nada foi gravado no banco.
+
+| Campo | Esperado | Obtido |
+|---|---|---|
+| tipo | `array` | `array` |
+| qtd | `3` | `3` |
+| t1 | `a, b, c` | `a, b, c` |
+| t2 | `aspas "duplas" e 'simples'` | `aspas "duplas" e 'simples'` |
+| t3 | `vírgula,no,fim,` | `vírgula,no,fim,` |
+
+Tudo igual ao esperado. O W1 não foi tocado.
 
 ## Repositório
 
