@@ -19,7 +19,7 @@ Atualizado em 03/12/2026.
 | 3 | `workflows/src/` com `veredito.js`, fixtures e runner | **Concluído em 02/12/2026**, com as correções da v10 |
 | 4 | Construir o W4 | **Concluído em 02/12/2026** |
 | 5 | Construir o W1 inativo, com os envios desligados | **Concluído em 03/12/2026** |
-| 6 | Ativar o W1, coletar 48h | **6a concluído em 03/12/2026** (W1 ativo); 6b pendente |
+| 6 | Ativar o W1, coletar 48h | **6a concluído em 03/12/2026** (W1 ativo); 6a.2 parado na parte 1; 6b pendente |
 | 7 | Construir o W2 inativo | Não começado |
 | 8 | Ativar o W2, desativar o monitor antigo | Não começado |
 | 9 | Inserir o token e construir o W3 | Não começado |
@@ -302,6 +302,64 @@ correção do `02a`; acompanhar as 48h (slots SerpApi das 00h às 04h, 09h e 15h
 truncamento, formatos reais de resposta); ler os nós de resposta de fonte só se a
 ferramenta filtrar por nó sem trazer o `02a` nem o `14`.
 
+## Passo 6a.2 — tirar a chave da SerpApi das execuções salvas (parado na parte 1)
+
+**Parte 1 — feita e conferida (03/12/2026, 02:13 UTC = 23:13 de 02/12 em SP).**
+Uma gravação no W1 (`5yXBvFrm6PBBm77w`), com o clique do Rodrigo, depois do snapshot
+`mws_SgMv39VqbZBM`: só `saveDataSuccessExecution: none` (o resto das settings igual).
+Conferido por leitura direta: `active: true`, nós e conexões iguais aos da `91645799…`,
+settings com `none`. Uma gravação só de settings **não muda** `versionId` nem
+`activeVersionId` no n8n (as settings ficam em `workflow_entity`): a versão ativa seguiu
+`91645799…`, comportamento do n8n e não falha.
+
+**Execuções que guardaram a chave:** só a **159058** (W1, 02:00 UTC de 03/12). Não houve
+outra execução do W1 entre ela e a parte 1.
+
+**Parte 2 — começada e parada.**
+
+1. **W5 `Voos_Italia_Cota` criado:** id **`JX6ApsdKEzU9vlim`**, versão
+   `e03b71d3-d79f-4b12-8f55-3962c6fd0a44`, **inativo**, tag VIAGEM. Nós:
+   `01_chamado_pelo_w1` (gatilho de sub-workflow) → `02_ler_conta_serpapi` (HTTP
+   `account.json`, a mesma credencial da SerpApi do `02a`, por referência; erro segue
+   como dado) → `03_so_quatro_campos` (Code: devolve só `total_searches_left`,
+   `this_month_usage`, `plan_renewal_date`, `searches_per_month`; com erro ou formato
+   inesperado, devolve objeto vazio). Settings: `saveDataSuccessExecution` e
+   `saveDataErrorExecution` `none`, sem workflow de erro, fuso de SP, `callerPolicy`
+   `workflowsFromSameOwner`. Desvios: `saveManualExecutions: false` a mais (para nem
+   execução manual guardar a resposta); o comentário do Code diz `02_so_quatro_campos`,
+   o nó se chama `03_so_quatro_campos`.
+2. **Teste local passou** (dados simulados, chave falsa): só os 4 campos saem, em
+   nenhum caso a chave vaza (nem com erro HTTP trazendo a URL); resposta completa →
+   fonte `account_api`; vazio, sem item, erro e fora do formato → `extrairConta` nulo →
+   plano B `contagem_propria` com 200/225 (decisão 39). O `02b` fica igual.
+3. **Gravação no W1 recusada pelo n8n e desfeita.** Às 02:24 UTC a gravação (só o `02a`
+   trocado por Execute Workflow chamando o W5, settings com `none`; snapshot
+   `mws_jaykr7pdaMwt`) voltou com HTTP 400: *"references workflow JX6ApsdKEzU9vlim
+   (Voos_Italia_Cota) which is not published. Please publish all referenced
+   sub-workflows first."* Mesmo com o 400, o n8n deixou salva e marcada como ativa a
+   versão `5c1334a6-3854-417d-95ca-2e3e0b81607f` com o `02a` novo — estado ambíguo.
+   Às 02:26 UTC o W1 voltou ao snapshot `mws_jaykr7pdaMwt` (o estado da parte 1;
+   snapshot do rollback `mws_asyLonYxED8A`). Conferido por leitura direta: `active:
+   true`, versão ativa `2555bf5d-7b16-4284-a5cc-6a3c711930a0` (nova por causa do
+   rollback), **39 de 39 nós iguais aos da 6a**, conexões `b316b820…`,
+   `saveDataSuccessExecution: none`, workflow de erro W4. Nenhuma execução rodou
+   enquanto a versão `5c1334a6` esteve salva (02:24–02:26 UTC).
+
+**Por que parou:** o n8n exige o W5 **publicado (ativo)** para o W1 referenciá-lo, e o
+prompt pedia o W5 inativo. Publicar o W5 não faz ele rodar sozinho (o único gatilho é
+ser chamado pelo W1), mas é desvio do combinado: decisão do Rodrigo.
+
+**Estado agora:** W1 ativo com o `02a` antigo e `saveDataSuccessExecution: none` —
+execuções de sucesso não guardam dados, então a chave não é gravada nelas. Execuções
+**com erro** ainda guardam dados (`saveDataErrorExecution: all`) e podem trazer a
+resposta do `02a`. O item 5 (contagem por SQL) e o item 6 (voltar a `all`, início das
+48h) não foram feitos.
+
+**Falta, depois da decisão:** publicar o W5 (clique), gravar o W1 com o `02a` novo
+(clique, depois do snapshot; payload pronto, só o `02a` muda, md5 do nó
+`7fce0f7c…`), conferir, esperar a próxima execução agendada, contar `api_key` só na
+coluna `data`, e só com 0 voltar a `all`.
+
 ## Repositório
 
 Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
@@ -328,8 +386,10 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
    `Sub_Criar_Lead_RDStation`), num link `wa.me/` da assinatura de e-mail. Fora do
    escopo deste projeto: o teste 23 só informa esses arquivos, sem falhar.
 2. **O `insert` do `voos.painel_tokens`** — só antes do passo 9.
-3. **Apagar na interface do n8n as execuções do W1 a partir da 159058**, que guardam a
-   resposta da Account API com a chave (ver passo 6a). Avisado em 03/12/2026.
+3. **Apagar na interface do n8n a execução 159058 do W1**, a única que guarda a
+   resposta da Account API com a chave (ver passos 6a e 6a.2). Avisado em 03/12/2026.
+4. **Decidir se o W5 (`JX6ApsdKEzU9vlim`) pode ser publicado**: o n8n recusa o W1
+   chamando um sub-workflow não publicado (passo 6a.2).
 
 ## Para os próximos passos
 
