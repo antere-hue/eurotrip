@@ -1,6 +1,6 @@
 # Etapa 1 — Especificação: passagens com histórico, resumos e painel
 
-Projeto Viagem Itália · Out/2027. **Versão 10, 02/12/2026.**
+Projeto Viagem Itália · Out/2027. **Versão 11, 02/12/2026.**
 
 Complementa o `projeto-italia/CONTEXTO.md`; onde divergir, **este documento vale para a Etapa 1**. Não existe versão mais nova do CONTEXTO: ele é de 29/11 e tudo decidido depois está aqui.
 
@@ -12,7 +12,9 @@ A v8 resolveu o deploy sem chave da API do n8n (decisão 33 e seção 9.1), expl
 
 A v9 corrige uma contradição interna achada na preparação do passo 3: **a seção 6 não dizia como os rótulos do 🟡 se combinam, e o teste 16 esperava `a confirmar` numa oferta já confirmada.** Agora os rótulos acumulam em ordem fixa (6) e o teste 16 espera o rótulo certo (10.1).
 
-A v10 incorpora o fim do passo 3. A forma da resposta do `google_flights_calendar`, que a lógica tinha presumido, foi conferida na documentação oficial e **estava errada** (5.8). Os calendários passam a pedir `stops=2` (5.2). A comparação de 2 bilhetes ganha um fallback, sem o qual ela não funcionaria em 3 das 4 rotas (5.6). E as decisões de implementação do passo 3 ficam registradas. **O `voos_schema.sql` não muda desde a v7.**
+A v10 incorpora o fim do passo 3. A forma da resposta do `google_flights_calendar`, que a lógica tinha presumido, foi conferida na documentação oficial e **estava errada** (5.8). Os calendários passam a pedir `stops=2` (5.2). A comparação de 2 bilhetes ganha um fallback, sem o qual ela não funcionaria em 3 das 4 rotas (5.6). E as decisões de implementação do passo 3 ficam registradas.
+
+A v11 incorpora o passo 4 e prepara o passo 5. **A cota da SerpApi passa a ser lida da própria SerpApi**, pela Account API (5.1): o monitor antigo usa a mesma chave, e o ciclo da cota renova na data do plano, não no dia 1. O W1 nasce com os envios desligados, porque o passo 6 coleta 48h sem mensagem (7.3). E o rótulo `sem bilhete único para comparar` ganha posição na ordem fixa (6). **O `voos_schema.sql` não muda desde a v7.**
 
 Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 e os 14 dias de histórico exigidos pelo veredito.
 
@@ -60,6 +62,10 @@ Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 
 | 36 | **Toda busca SerpApi leva `stops=2`** (no máximo 1 escala), para o calendário medir o mesmo que o filtro de qualidade de 4.3 (5.2) | 02/12 |
 | 37 | **Comparação de 2 bilhetes com fallback**: mesma rota, data e noites; se não houver, `GRU⇄FCO` com a mesma data e noites, dizendo a rota na mensagem; se nenhum, não confirma (5.6) | 02/12 |
 | 38 | **A negação do painel é idêntica em todos os casos.** O motivo (`sem_token_cadastrado`, errado, vencido) fica só na saída interna, nunca na resposta (7.5) | 02/12 |
+| 39 | **A cota da SerpApi é lida da própria SerpApi**, pela Account API, gratuita e fora da cota. O monitor antigo usa a mesma chave, e o ciclo renova na data do plano. A `v_cota_mes` fica como registro e como plano B (5.1) | 02/12 |
+| 40 | **`sem bilhete único para comparar` é o 5º rótulo** da ordem fixa do 🟡, depois de `bagagem não confirmada` (6) | 02/12 |
+| 41 | **O W1 nasce com os envios desligados** (`ENVIAR_ALERTAS: false` no `00_config`). O passo 6 coleta 48h sem mensagem; o passo 8 liga. O W4 continua avisando (7.3) | 02/12 |
+| 42 | **O conector Cloudfy grava credencial em nó HTTP**, confirmado no W4. A descrição do workflow só grava pela ferramenta do n8n, com `availableInMCP: true` durante a gravação (9.1) | 02/12 |
 
 **Alvo:** 4 rotas — `GRU⇄FCO`, `GRU→FCO / NAP→GRU`, `GRU→FCO / BRI→GRU`, `GRU→FCO / BDS→GRU`. 11 datas de ida, de 2 em 2 dias: 01, 03, 05, 07, 09, 11, 13, 15, 17, 19 e 21/10/2027. Voltas de 10/10 a 01/11/2027 (9 a 11 noites). 2 adultos, BRL.
 
@@ -218,7 +224,25 @@ Valores num node `00_config`, não em coluna, para que mudar o limite não inval
 
 ### 5.1 Controle de cota
 
-Contador em `v_cota_mes`, lido **antes** de planejar o slot. **Trava dura em 225/mês** (90% de 250): a coleta SerpApi para, o Aviasales continua, 1 aviso. **Aviso em 80%** (200). Toda chamada registra consumo. **No máximo 1 retry por busca**, contando na cota. Reserva: 8 buscas/mês para conferência manual.
+**A fonte da cota é a própria SerpApi.** Antes de planejar o slot, o W1 consulta a Account API (`https://serpapi.com/account.json`), que é gratuita e não conta na cota, e lê `total_searches_left`, `this_month_usage` e `plan_renewal_date`.
+
+Por que não basta contar as nossas buscas:
+
+1. **O monitor antigo usa a mesma chave** e continua ativo até o passo 8. Nas 48h de operação paralela os dois gastam das mesmas 250, e uma contagem só nossa não veria o gasto dele.
+2. **O ciclo renova na `plan_renewal_date`** da conta, não no dia 1. A `v_cota_mes` agrupa por mês de calendário.
+3. **Busca manual de conferência também gasta.**
+
+A `v_cota_mes` continua existindo: é o registro do que **nós** gastamos, para a aba `saude`, para auditoria e como plano B.
+
+| Situação | Regra |
+|---|---|
+| Aviso | `total_searches_left <= 50` (80% de 250 usados), uma vez, na execução em que cruza |
+| Trava | `total_searches_left <= 25` (90% usados): a coleta SerpApi para, o Aviasales continua, 1 aviso |
+| Account API falhou ou respondeu fora do formato | Vale a `v_cota_mes`, com aviso em 200 e trava em 225, e a aba `saude` mostra que a fonte foi a contagem própria |
+
+> **A resposta da Account API traz a chave da API em texto** (campo `api_key`). O nó seguinte à chamada guarda **só os números**; a resposta crua nunca vai para `voos.buscas`, mensagem, aviso ou log. O passo 6 confere se o parâmetro `json_restrictor` da SerpApi limita os campos dessa resposta; se limitar, ele entra na chamada e a chave nem chega ao n8n.
+
+Toda chamada registra consumo. **No máximo 1 retry por busca**, contando na cota. As 25 buscas abaixo da trava ficam de reserva para conferência manual.
 
 ### 5.2 Os 7 slots SerpApi do dia
 
@@ -359,6 +383,7 @@ Referências da rota + noites + bilhetes: `min_hist_anterior`, `media_7d` (ambos
 | 2 | `histórico insuficiente (X de 14 dias)` | `dias_de_historico < 14` na rota |
 | 3 | `sem referência` | não há `min_hist_anterior` nem `media_7d` para a combinação, **e** `dias_de_historico >= 14` |
 | 4 | `bagagem não confirmada` | `bagagem_despachada = 'nao_informada'` |
+| 5 | `sem bilhete único para comparar` | oferta de 2 bilhetes sem comparação possível (5.6) |
 
 **`a confirmar` quer dizer uma coisa só: a oferta não passou por busca detalhada.** Não é rótulo guarda-chuva. Numa oferta já confirmada ele nunca aparece — faltar a faixa típica do Google não é "a confirmar", é só não haver condição (c) para o 🟢.
 
@@ -439,13 +464,17 @@ Destinatários vêm de `voos.destinatarios` (`recebe_resumo`). Até 5 opções d
 
 Disparado pelo W1 após gravar as ofertas, em dois casos: **🟢 confirmado e novo mínimo histórico** (14+ dias) ou **🟡 forte candidato** (menos de 14). **Limite de 1 por rota por dia, compartilhado entre os dois gatilhos**, no staticData do W1. Destinatários de `voos.destinatarios` (`recebe_alerta`).
 
+**O W1 nasce com `ENVIAR_ALERTAS: false`** no `00_config` (decisão 41). Desligado, ele decide tudo normalmente — veredito, limite por rota, destinatários, aviso de cota — e registra a decisão, mas o `15_enviar_alerta` não envia nada. É o que permite ao passo 6 coletar 48h sem mensagem. O passo 8 liga, no mesmo dia em que o W2 é ativado. O W4 não depende dessa chave: falha do W1 avisa sempre, e é assim que o teste 26 se prova no passo 6.
+
+**O limite de 1 por rota por dia só conta alerta enviado.** Com `ENVIAR_ALERTAS: false`, nada é contado no `staticData`; senão o passo 8 começaria com o limite já gasto.
+
 ### 7.4 Silêncio, e os três avisos sem estado novo
 
 O `staticData` guarda **só dois** contadores de supressão: o limite de alerta por rota/dia no W1 e o aviso vazio por dia no W2. Os outros três avisos são resolvidos sem estado:
 
 | Aviso | Como funciona sem estado |
 |---|---|
-| Cota em 80% e na trava de 225 | Sai na execução do W1 em que a cota **cruza** o limite. Não precisa lembrar: o cruzamento acontece uma vez. Vai para quem tem `recebe_operacional`, pelo mesmo node de envio do alerta (`15_enviar_alerta`), com o filtro de destinatário trocado |
+| Cota em 80% e na trava (5.1) | Sai na execução do W1 em que a cota **cruza** o limite. Não precisa lembrar: o cruzamento acontece uma vez. Vai para quem tem `recebe_operacional`, pelo mesmo node de envio do alerta (`15_enviar_alerta`), com o filtro de destinatário trocado |
 | "Nada mudou" | Calculado do banco, recomputando o top 5 da janela anterior e comparando. Sobrevive à perda do `staticData` e é auditável |
 | Coletor parado | **Conferência diária às 7h**, no W2, por `v_horas_coletadas_24h`. Deixa de ser "imediato": o imediato de verdade é a verificação externa (7.7), que é a única que funciona quando o n8n está fora do ar |
 
@@ -596,7 +625,9 @@ Regras de uso, herdadas do que o `antere-automacao` aprendeu na prática e confi
 - **Mandar o campo inteiro.** Um update que mexe nas settings manda `settings` completo; um que mexe nos nodes manda `nodes` e `connections`. Mandar settings pela metade apaga as chaves que ficaram de fora.
 - **Conferir a credencial pela definição depois de gravar.** O n8n preenche sozinho com a primeira credencial do mesmo tipo quando a associação não vem no payload — em 26/09 isso pôs um token do Chatwoot num node que chamava outro serviço. Leia os nomes de credencial por node na definição gravada e compare com a tabela de 8.2.
 - **Conferir posições depois de gravar.** Se a gravação mexer nas posições, a ordem de execução dos ramos irmãos muda (8.6). Releia e compare com o payload.
-- **Se a credencial não colar** nos nodes HTTP por esse caminho, aí sim cai no plano B: a sessão commita o JSON e o Rodrigo roda o `n8n_workflow_put.sh` na máquina dele. Nunca a chave no ambiente.
+- **Credencial em nó HTTP pelo conector: funciona.** Confirmado no W4 em 02/12/2026, lido na definição gravada: `Header Auth - Evolution Camburí` ficou no `04_enviar_whatsapp`.
+- **Descrição do workflow:** o `n8n_update_workflow` do conector não grava a descrição. Ela vai pela ferramenta do n8n, que só enxerga o workflow com `availableInMCP: true`. Ligue para gravar, desligue em seguida e confira na releitura.
+- **Se a credencial não colar** num nó HTTP por esse caminho, aí sim cai no plano B: a sessão commita o JSON e o Rodrigo roda o `n8n_workflow_put.sh` na máquina dele. Nunca a chave no ambiente.
 
 ### 9.2 O token do conector não escreve no banco
 
@@ -606,7 +637,7 @@ O token do conector Cloudfy tem `postgres:read`, `n8n:read` e `n8n:write`. **Nã
 
 ## 10. Critérios de pronto
 
-1. Trava em 225/mês, aviso em 80%, 1 retry no máximo, consumo registrado em toda chamada.
+1. Cota lida da Account API; trava com 25 buscas restantes, aviso com 50, contagem própria como plano B; 1 retry no máximo; consumo registrado em toda chamada.
 2. Toda busca gravada, inclusive as que falharam, sem chave em `requisicao`.
 3. Preços para 2 pessoas, com `regra_normalizacao` sempre preenchida.
 4. Dado sujo marcado com `motivo_invalido`, visível na aba `saude`.
@@ -637,7 +668,7 @@ São **29 itens**: 26 números, com o 5 desdobrado em 5a, 5b e 5c.
 | 5a | Preço a **50%** do mínimo válido da rota e perna | `valido = false`, `motivo_invalido = 'preco_suspeito_pp'` |
 | 5b | Preço a **60%** do mínimo (queda real de 40%) | **Válido.** Entra no ranking e pode virar 🔥 novo mínimo. É o caso que um piso de 60% suprimiria |
 | 5c | Preço a **30%** do mínimo | `valido = false`, `motivo_invalido = 'preco_implausivel'` |
-| 6 | Cota chega a 200 e depois a 225 | Aviso em 80%; na trava a SerpApi para, o Aviasales continua |
+| 6 | A conta chega a 50 buscas restantes, depois a 25 | Aviso em 80%; na trava a SerpApi para, o Aviasales continua. Com a Account API fora do ar, vale a contagem própria, com 200 e 225 |
 | 7 | Busca falha | 1 retry, `retry = true`, consumo registrado; nunca 2 |
 | 8 | 8 de 24 horas com busca | Aviso na conferência das 7h |
 | 9 | Painel sem token, com token errado e com token vencido | Nega nos três; o token não aparece na resposta nem no log |
@@ -675,12 +706,12 @@ Deploy e commit ao fim de cada etapa; a configuração de 8.6 entra em cada work
 |---|---|---|---|
 | 1 | Aplicar `voos_schema.sql`: 4 tabelas, 15 índices, 7 views | — | **Concluído 02/12/2026** |
 | 2 | Inserir as linhas de `voos.destinatarios` | 1 | **Concluído 02/12/2026** |
-| 3 | `workflows/src/` com `veredito.js`, fixtures sintéticas e runner passando | — | **Concluído 02/12/2026**, com as correções da v10 pendentes |
-| 4 | Construir o **W4** (é o menor e os outros dependem dele como workflow de erro); deploy e commit | 1, 2 | Em andamento |
-| 5 | Construir o **W1** inativo; deploy e commit | 3, 4 | |
-| 6 | Ativar o W1, coletar **48h** sem mensagem. Colher respostas reais, trocar as fixtures. Conferir: 7 buscas/dia, 144 Aviasales/dia, pernas gravadas e fora das views, 2 bilhetes, `regra_normalizacao`, inválidas por motivo, `datas_recebidas`, **se `price_insights` vem em `type=3`**, **se o `price` com `adults=2` é total**, e **quais textos de bagagem aparecem nos `extensions`** | 5 | |
+| 3 | `workflows/src/` com `veredito.js`, fixtures sintéticas e runner passando | — | **Concluído 02/12/2026** |
+| 4 | Construir o **W4** (é o menor e os outros dependem dele como workflow de erro); deploy e commit | 1, 2 | **Concluído 02/12/2026** |
+| 5 | Construir o **W1** inativo, com `ENVIAR_ALERTAS: false`; deploy e commit | 3, 4 | Liberado |
+| 6 | Ativar o W1, coletar **48h** sem mensagem (`ENVIAR_ALERTAS` desligado). Conferir se o `json_restrictor` limita a resposta da Account API. Colher respostas reais, trocar as fixtures. Conferir: 7 buscas/dia, 144 Aviasales/dia, pernas gravadas e fora das views, 2 bilhetes, `regra_normalizacao`, inválidas por motivo, `datas_recebidas`, **se `price_insights` vem em `type=3`**, **se o `price` com `adults=2` é total**, e **quais textos de bagagem aparecem nos `extensions`** | 5 | |
 | 7 | Construir o **W2** inativo; testar veredito e forte candidato com as ofertas do banco. Desligar o `saveDataSuccessExecution` do W1. Deploy e commit | 6 | |
-| 8 | Ativar o W2 e desativar o monitor antigo no mesmo dia | 7 | |
+| 8 | Ativar o W2, ligar o `ENVIAR_ALERTAS` do W1 e desativar o monitor antigo, no mesmo dia | 7 | |
 | 9 | Inserir o token e construir o **W3**; deploy e commit | 1, 8 | |
 | 10 | Apresentar a verificação externa (UptimeRobot) e, com OK, configurar | 9 | |
 | 11 | Esperar **14 dias** de histórico: liberar `quando-comprar`, `fontes` e a possibilidade de 🟢 | 9 | |
@@ -701,3 +732,4 @@ Restrições em todos os passos: não executar workflow manualmente; snapshot an
 | **Continuidade da SerpApi** | Google v. SerpApi e Reddit v. SerpApi em curso. O Aviasales é plano B só na camada de preço: sem SerpApi não há oferta confirmada |
 | **Acordo de parceria do Travelpayouts** | O Data API não tem cota nem exige tráfego mínimo, mas pede que o acordo seja observado. Abrir ticket em support@travelpayouts.com |
 | **Painel de produção não lido** | 247.651 caracteres, acima do limite da API do n8n |
+| **Monitor antigo na mesma chave da SerpApi** | **Resolvido** pela Account API (5.1): a trava enxerga o saldo real da conta, inclusive o que o monitor antigo gastar até ser desligado no passo 8 |

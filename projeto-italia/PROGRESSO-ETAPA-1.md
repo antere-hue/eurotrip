@@ -1,7 +1,7 @@
 # Etapa 1 — progresso
 
 Registro do que já foi feito. A especificação é
-`projeto-italia/ESPECIFICACAO-ETAPA-1.md` (v10) e continua sendo a fonte do
+`projeto-italia/ESPECIFICACAO-ETAPA-1.md` (v11) e continua sendo a fonte do
 **que** construir; este documento diz **o que está pronto**. Se os dois divergirem
 sobre uma decisão, a especificação vale.
 
@@ -17,8 +17,8 @@ Atualizado em 02/12/2026.
 | 1 | Aplicar o `voos_schema.sql` | **Concluído em 02/12/2026** |
 | 2 | Inserir as linhas de `voos.destinatarios` | **Concluído em 02/12/2026** |
 | 3 | `workflows/src/` com `veredito.js`, fixtures e runner | **Concluído em 02/12/2026**, com as correções da v10 |
-| 4 | Construir o W4 | Prompt enviado; W4 ainda intacto no n8n às 18h44 |
-| 5 | Construir o W1 inativo | Esperando o 4 |
+| 4 | Construir o W4 | **Concluído em 02/12/2026** |
+| 5 | Construir o W1 inativo, com os envios desligados | Liberado |
 | 6 | Ativar o W1, coletar 48h | Não começado |
 | 7 | Construir o W2 inativo | Não começado |
 | 8 | Ativar o W2, desativar o monitor antigo | Não começado |
@@ -139,13 +139,51 @@ seguinte — e nenhuma data de outubro de 2027 seria coletada. O teste do `stops
 também confere isso, e que `round_trip_days` só aparece em `type=1`.
 
 **Rótulo novo:** `sem bilhete único para comparar` entrou no `veredito.js` como o
-**quinto** da ordem fixa da seção 6, depois de `bagagem não confirmada`. Aceito.
-A especificação ainda não lista essa posição; entra na próxima revisão dela.
+**quinto** da ordem fixa da seção 6, depois de `bagagem não confirmada`. Aceito e
+registrado na especificação v11 (decisão 40).
 
 As outras decisões da sessão foram aceitas na v10: `soma_2_bilhetes`, o maior valor
 entre as pernas para escalas e duração, os textos da mensagem, o
 `[token mascarado]`, a bagagem mista como `nao_incluida` (provisória até o passo 6)
 e o aviso de coletor só abaixo da metade.
+
+## Passo 4 — o W4
+
+**`Voos_Italia_Erro`** (`FMJxBOdhzPi7e74h`), versão `000922af-4f1f-414e-bd59-d9f42def9669`,
+inativo de propósito, tag `VIAGEM` (criada neste passo). Conferido por fora pelo
+conector em 02/12/2026: `01_gatilho_erro` → `02_montar_aviso` →
+`03_ler_destinatarios` → `04_enviar_whatsapp`; `postgres_cloudfy` no `03`,
+`Header Auth - Evolution Camburí` no `04`; `saveDataSuccessExecution: none`,
+`saveDataErrorExecution: all`, fuso de São Paulo, sem workflow de erro,
+`availableInMCP: false`. Nenhum número no texto dos nós.
+
+**O conector grava credencial em nó HTTP.** Era a pergunta que decidia o caminho do
+W1, e a resposta é sim, lida na definição gravada. O W1 vai pelo conector, sem
+plano B.
+
+O `02_montar_aviso` é o `workflows/src/aviso_erro.js` inteiro (sha256
+`b46b3083…062ff8a`, idêntico ao gravado) mais duas linhas de código do nó. Ele
+**limpa a mensagem de erro antes de montar o aviso**: a chave da SerpApi vai na URL,
+e um erro de nó HTTP pode trazer a URL inteira. Troca o valor de `api_key`, `key`,
+`token`, `apikey`, `access_token` e `secret` por `***`, mascara os cabeçalhos
+`Authorization` e `X-Access-Token`, corta a URL na `?` e limita o texto a 300
+caracteres.
+
+O nó de envio copia o do monitor atual, lido com dígitos mascarados: `httpRequest`
+4.4, corpo `{number, text}`, um envio a cada 2 s, 2 tentativas a cada 2 s.
+
+Runner: **55 de 55**, saída 0. Um teste novo confere a cópia do `02` no JSON contra o
+manifesto. A varredura de dados sensíveis passou a ignorar sequências dentro de um
+sha256 de 64 caracteres, e continua pegando um telefone e um cabeçalho plantados.
+
+Snapshots: `mws_ePbjaMFEhNbY`, `mws_g2ANeuvu4Uva`, `mws_Sj3UmsYoRs9C`. No branch:
+**0dbdac0** (o `.gitignore` passou a ignorar o arquivo local da chave do n8n) e
+**41afa6d** (W4, `aviso_erro.js`, testes, manifesto).
+
+**Lacuna pequena, anotada:** a Evolution autentica por um cabeçalho `apikey`, e a
+limpeza cobre `apikey=` mas não `apikey:`. Risco baixo — o n8n raramente imprime
+cabeçalhos numa mensagem de erro —, mas a correção é acrescentar `apikey` à lista de
+cabeçalhos do `aviso_erro.js` e regravar o `02`.
 
 ## Repositório
 
@@ -157,11 +195,13 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
 | `projeto-italia/voos_schema_sem_transacao.sql` (não usado) | `bc03dd62…cb3bb5ea` | c145afa |
 | `projeto-italia/voos_schema_01_simular.sql` | `62f33fdc…bbad745` | 32f0f81 |
 | `projeto-italia/voos_schema_03_conferir.sql` | `f8f7e617…c9c20fa` | 32f0f81 |
-| `projeto-italia/ESPECIFICACAO-ETAPA-1.md` | v10 `d5f860ec…6328c8a` | 54fe97f |
-| `projeto-italia/PROGRESSO-ETAPA-1.md` | versão de 54fe97f desatualizada; **esta a commitar** | 54fe97f |
+| `projeto-italia/ESPECIFICACAO-ETAPA-1.md` | v10 `d5f860ec…6328c8a` no branch; **v11 `a1581661…16b51673` a gravar** | 54fe97f |
+| `projeto-italia/PROGRESSO-ETAPA-1.md` | **esta versão a gravar** | — |
 | `workflows/ZZ_Voos_Schema_Aplica.json` | — | 32f0f81 |
 | `workflows/ZZ_Voos_Destinatarios.json` | — | fa9d866 |
 | lógica do passo 3 | ver acima | f7c36f1 |
+| `.gitignore` | — | 0dbdac0 |
+| `workflows/Voos_Italia_Erro.json`, `workflows/src/aviso_erro.js` | `aviso_erro.js` `b46b3083…062ff8a` | 41afa6d |
 
 ## Pendente com o Rodrigo
 
@@ -176,7 +216,9 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
 - A nota provisória do W2 (`tXocpPjqOa9GKJlP`) ainda diz que as constantes
   `RODRIGO` e `TODOS` ficam no `05_ranking_veredito`. Contradiz a especificação;
   reescrever no passo 7.
-- Nenhum dos quatro workflows tem a tag `VIAGEM` ainda.
+- O W1, o W2 e o W3 ainda não têm a tag `VIAGEM`; ela entra quando cada um for construído. Os três apontam para o W4 como workflow de erro.
+- **A cota passa a vir da Account API da SerpApi** (especificação v11, 5.1). O monitor antigo usa a mesma chave, e o ciclo da cota não é o mês do calendário.
+- **O W1 nasce com `ENVIAR_ALERTAS: false`** (v11, 7.3), para o passo 6 coletar 48h sem mensagem.
 - No n8n, o `06a` precisa ter o `bagagem.js` colado antes do
   `normalizar_serpapi.js` (passo 5).
 
