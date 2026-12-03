@@ -19,7 +19,7 @@ Atualizado em 03/12/2026.
 | 3 | `workflows/src/` com `veredito.js`, fixtures e runner | **Concluído em 02/12/2026**, com as correções da v10 |
 | 4 | Construir o W4 | **Concluído em 02/12/2026** |
 | 5 | Construir o W1 inativo, com os envios desligados | **Concluído em 03/12/2026** |
-| 6 | Ativar o W1, coletar 48h | **6a e 6a.2 concluídos em 03/12/2026** (W1 ativo, chave fora das execuções); janela de 48h desde 03:09:32 UTC de 03/12; 6b pendente |
+| 6 | Ativar o W1, coletar 48h | **6a, 6a.2 e decisão 44 concluídos em 03/12/2026** (W1 ativo, chave fora das execuções, "sem resultados" vira `sem_tarifa`); janela de 48h desde 03:09:32 UTC de 03/12; 6b pendente |
 | 7 | Construir o W2 inativo | Não começado |
 | 8 | Ativar o W2, desativar o monitor antigo | Não começado |
 | 9 | Inserir o token e construir o W3 | Não começado |
@@ -390,8 +390,54 @@ calendário de volta NAP→GRU; calendário de volta BDS→GRU). O `06a` trata i
 `05c` gasta o retry (mais 1 busca de cota, mesma resposta) e o `11c` para o W1 com erro
 (o W4 é chamado). Custo: 2 buscas por slot em vez de 1 (ids 14–15, 29–30, 37–38). As buscas
 e o Aviasales foram gravados normalmente. O W4 está inativo e não guardou execução; não
-foi verificado se mandou mensagem. Decidir na 6b se "sem resultados" é `sem_tarifa` (sem
-retry, sem erro).
+foi verificado se mandou mensagem. Resolvido na decisão 44 (abaixo).
+
+## Decisão 44 — "sem resultados" da SerpApi é `sem_tarifa`
+
+**Regra (Rodrigo, 03/12/2026):** quando a SerpApi responder *"hasn't returned any results
+for this query"* (calendário ou detalhe), a busca é gravada com `status = sem_tarifa`, o
+texto vai para `erro_detalhe`, **não há retry** e a execução **não termina com erro**.
+Qualquer outro erro segue como antes: 1 retry e, se falhar de novo, o `11c` para o W1 com
+erro e o W4 avisa.
+
+**O que mudou no W1** (só dois Code nodes; os módulos colados acima de cada um não mudaram):
+- `05c_conferir_serpapi`: reconhece o texto (regex `hasn['’]t returned any results for this
+  query`, sem diferenciar maiúsculas, aceita o erro como texto ou como objeto) e não conta
+  como falha → `tentar_de_novo = false`. Sai também `sem_resultados`.
+- `06a_normalizar_serpapi`: com esse texto, a linha de `voos.buscas` sai `sem_tarifa`,
+  `erro_detalhe` = o texto limpo por `AvisoErro.limpar`, `datas_recebidas` nula, nenhuma
+  oferta. Como o status não é `erro`, `serpapi_falhou` = false e o `11b` não manda ao `11c`.
+- `cota_consumida` continua **1** nessas linhas (a SerpApi cobra a busca).
+
+**Teste local** (`test_44.js`, simula `$` e `$input` e roda o código dos dois nodes) — tudo passou:
+
+| Caso | Resultado |
+|---|---|
+| Mensagem real do calendário (*"Google Flights Calendar hasn't returned…"*) | `sem_tarifa`, 1 tentativa, sem retry, `serpapi_falhou` false, texto em `erro_detalhe` |
+| Mensagem real do detalhe (*"Google Flights hasn't returned…"*) | idem |
+| Mesmo texto dentro de um objeto de erro HTTP 400 | `sem_tarifa` |
+| "Invalid API key" | `erro` + retry (`erro`), `serpapi_falhou` true |
+| HTTP 500 com URL contendo chave fictícia | `erro` + retry; a URL é cortada, a chave não aparece |
+| Resposta com preços | `ok`, 1 oferta |
+
+**Gravação** (com o clique do Rodrigo), 03/12/2026 às **10:32:50 UTC**: snapshot antes da
+gravação `mws_Qa7Nojb8gSoN`; versão nova `ad92977f-7fb1-438b-bf10-98be8813d200`.
+
+**Conferência por leitura direta** (`raregoat.workflow_entity`): `active` true,
+`activeVersionId` = `versionId` = `ad92977f…`, 39 nós, conexões `b316b820…` (iguais), settings
+`saveDataSuccessExecution: all` e `saveDataErrorExecution: all` (sem mudança). Por md5 de
+cada nó, só dois diferem da versão do 6a.2: `05c_conferir_serpapi` `84ca817d…` e
+`06a_normalizar_serpapi` `3a75c171…`, os dois iguais ao montado localmente. Os outros 37
+iguais, inclusive o `02a` (`7fce0f7c…`).
+
+**Prova combinada:** na próxima hora com busca SerpApi (09h ou 15h SP de 03/12), a execução
+não pode terminar com erro por "sem resultados", e não pode haver linha `retry = true` com
+esse texto em `voos.buscas`. **Por pedido do Rodrigo, não acompanhei as 9h nem as 15h**:
+a conferência fica para a 6b.
+
+**Fontes do repositório ainda atrás do W1 vivo:** `workflows/src/montar_w1.js` e
+`workflows/Voos_Italia_Coleta.json` estão na versão do passo 5. Falta incorporar o `02a`
+chamando o W5 (6a.2) e a decisão 44 (05c e 06a), e rodar de novo o teste do repositório.
 
 ## Repositório
 
@@ -423,7 +469,9 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
    resposta da Account API com a chave (ver passos 6a e 6a.2). Avisado em 03/12/2026.
    Depois do 6a.2, nenhuma outra execução guardou a chave.
 4. ~~Decidir se o W5 pode ser publicado~~ — decidido: publicado (decisão 43 alterada).
-5. **"Sem resultados" da SerpApi derruba o W1 e gasta retry** (passo 6a.2): decidir na 6b.
+5. ~~"Sem resultados" da SerpApi derruba o W1 e gasta retry~~ — decidido (decisão 44) e
+   gravado no W1 em 03/12/2026 às 10:32:50 UTC; a prova na hora seguinte com SerpApi fica
+   para a 6b.
 
 ## Para os próximos passos
 
