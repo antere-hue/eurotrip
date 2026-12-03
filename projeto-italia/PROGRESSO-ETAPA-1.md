@@ -19,7 +19,7 @@ Atualizado em 03/12/2026.
 | 3 | `workflows/src/` com `veredito.js`, fixtures e runner | **Concluído em 02/12/2026**, com as correções da v10 |
 | 4 | Construir o W4 | **Concluído em 02/12/2026** |
 | 5 | Construir o W1 inativo, com os envios desligados | **Concluído em 03/12/2026** |
-| 6 | Ativar o W1, coletar 48h | **6a, 6a.2 e decisão 44 concluídos em 03/12/2026** (W1 ativo, chave fora das execuções, "sem resultados" vira `sem_tarifa`); janela de 48h desde 03:09:32 UTC de 03/12; 6b pendente |
+| 6 | Ativar o W1, coletar 48h | **6a, 6a.2, decisão 44 e 6a.3 concluídos em 03/12/2026** (W1 ativo, chave fora das execuções, "sem resultados" vira `sem_tarifa`, W4 publicado e provado); janela de 48h desde 03:09:32 UTC de 03/12; 6b pendente |
 | 7 | Construir o W2 inativo | Não começado |
 | 8 | Ativar o W2, desativar o monitor antigo | Não começado |
 | 9 | Inserir o token e construir o W3 | Não começado |
@@ -85,7 +85,7 @@ Commit **fa9d866**.
 | Passou no runner | 1 a 5c, 6 a 19, 23, 24, 25 |
 | Provado no passo 1, depende do banco | 20, 21 |
 | Parcial até o passo 7 (manifesto de sha256) | 22 |
-| Depende de operação real | 26 |
+| Provado em operação real (passo 6a.3, 03/12/2026, com o W4 publicado) | 26 |
 
 Os três casos de borda passaram; a exclusão do dia de hoje foi provada num Postgres
 descartável (`projeto-italia/prova_exclusao_hoje.sql`): um preço de hoje ficou fora
@@ -391,6 +391,53 @@ calendário de volta NAP→GRU; calendário de volta BDS→GRU). O `06a` trata i
 (o W4 é chamado). Custo: 2 buscas por slot em vez de 1 (ids 14–15, 29–30, 37–38). As buscas
 e o Aviasales foram gravados normalmente. O W4 está inativo e não guardou execução; não
 foi verificado se mandou mensagem. Resolvido na decisão 44 (abaixo).
+
+## Passo 6a.3 — o aviso de erro (W4) não disparava
+
+**Diagnóstico.** O W1 terminou com erro 3 vezes na madrugada de 03/12 (execuções 159251,
+159399 e 159476, `mode: trigger`), e nenhum WhatsApp chegou. O W1 aponta para o W4
+(`errorWorkflow` = `FMJxBOdhzPi7e74h`). O W4 estava `active: false` e com
+`activeVersionId` nulo: **nunca tinha sido publicado**. O n8n desta instância é o
+**2.20.11**, que trabalha com versão publicada.
+
+**O que achei nos metadados, sem ler dados:** nenhuma evidência direta de chamada recusada.
+As três execuções não têm linhas em `execution_metadata`, `event_destinations` está vazio e
+o log de eventos do n8n fica em arquivo, fora do alcance do conector. A
+`workflow_publish_history` não tinha nenhuma linha do W4; o W1 e o W5 têm as deles. Uma
+ressalva: o W4 não guarda execução bem-sucedida, então "nenhuma execução" só prova que ele
+não falhou. O que prova que ele não foi chamado é o WhatsApp que não chegou. A seção 8.7 da
+especificação ("o W4 fica inativo") partiu de um comportamento de versões antigas do n8n.
+
+**W4 publicado** (clique do Rodrigo), 03/12/2026 às 10:51:48 UTC. Snapshot
+`mws_UfaQWJp7v9AB`. Leitura direta: `active: true`, `activeVersionId` =
+`000922af-4f1f-414e-bd59-d9f42def9669`, **a mesma versão do passo 4**. Nós (md5
+`59a6f492…`), conexões e settings iguais aos de antes de publicar. Primeira linha do W4 na
+`workflow_publish_history`: `activated`.
+
+**Prova com falha real e controlada:**
+- `ZZ_Voos_Teste_Erro`, id **`lac8oHeVfPH5G9hg`**, tag `VIAGEM`. Dois nós: Schedule Trigger
+  `5 8 3 12 *` (só 08:05 SP de 03/12) e Stop and Error com `teste do W4, pode ignorar`.
+  Settings: `errorWorkflow` = W4, `saveDataErrorExecution: all`,
+  `saveDataSuccessExecution: none`. Nenhuma credencial nem chamada externa.
+- Ativado (snapshot `mws_C8UPaJfRiDyQ`). Rodou às 11:05:00 UTC: execução **159953**,
+  `status: error`, 26 ms.
+- **O n8n chamou o W4 no mesmo instante:** execução **159955**, `mode: error`, início
+  11:05:00.089 UTC. Ficou `running` por alguns minutos, junto com duas execuções de outros
+  workflows iniciadas no mesmo minuto (lentidão da instância, não do W4). Às 11:21 UTC a
+  linha já não existia. Como o W4 apaga execução bem-sucedida e guarda a com erro, ele
+  terminou **sem erro**. A Evolution `rodrigo-camburi` estava `open`.
+- **O Rodrigo confirmou que o aviso chegou no WhatsApp.** A Fabi não tem
+  `recebe_operacional`; ela não confirmou se deixou de receber.
+- ZZ desativado (snapshot `mws_ycEcmpvVgVjZ`). Para arquivar foi preciso ligar
+  `availableInMCP` nas settings dele (snapshot `mws_Mmt5Kv5YKaKL`). Depois, arquivado. A
+  execução 159953 continua guardada.
+
+**Teste 26 provado:** uma falha real de um workflow que aponta para o W4 disparou o W4, e o
+aviso chegou ao destinatário operacional. Condição: **o W4 tem de estar publicado.** A
+especificação v12 (8.7) ainda diz "fica inativo" e precisa mudar na v13.
+
+**Achado lateral:** o passo 4 registra a tag `VIAGEM` no W4, mas a leitura de 03/12 mostra o
+W4 sem tag. Não mexi: fica para quando o W4 for regravado.
 
 ## Decisão 44 — "sem resultados" da SerpApi é `sem_tarifa`
 
