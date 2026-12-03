@@ -55,7 +55,7 @@ const Planejamento = (function () {
       requisicao: Object.assign({ engine: 'google_flights', type: '2', departure_id: origem, arrival_id: destino, outbound_date: data }, cfg.serpapi_fixos) };
   }
 
-  // entrada: { data, hora, cota_usadas, dias_historico_rt, min_hist_anterior_rt, calendario_00h: [ofertas rt de 1 bilhete],
+  // entrada: { data, hora, cota: Cota.estado(...), dias_historico_rt, min_hist_anterior_rt, calendario_00h: [ofertas rt de 1 bilhete],
   //            campea_2b: { oferta, perseguir } | null, alvo_manha, fila_detalhe: [alvos], pernas_truncadas: { rota: bool } }
   function planejar(e, cfg) {
     const h = cfg.horas_slots;
@@ -65,8 +65,10 @@ const Planejamento = (function () {
       : [];
     const sai = (serpapi, motivo) => ({ serpapi, motivo, aviasales });
 
-    // 5.1: a trava é lida antes de planejar o slot.
-    if ((Number(e.cota_usadas) || 0) >= cfg.cota_trava) return sai(null, 'trava');
+    // 5.1 (v11): a cota é lida antes de planejar o slot (Account API, ou a contagem própria como plano B) e chega
+    // pronta em e.cota (Cota.estado). Sem estado de cota, nenhuma busca SerpApi: na dúvida, não gasta.
+    if (!e.cota || typeof e.cota.travado !== 'boolean') return sai(null, 'cota_desconhecida');
+    if (e.cota.travado) return sai(null, 'trava');
 
     const jr = cfg.janelas.rt;
     const jv = cfg.janelas.volta;

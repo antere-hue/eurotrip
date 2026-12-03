@@ -1,4 +1,4 @@
-// config.js — os números da especificação v9 num lugar só, espelho do que vai no node 00_config do n8n.
+// config.js — os números da especificação v11 num lugar só, espelho do que vai no node 00_config do n8n.
 // Por que existe: a lógica (veredito.js e irmãos) não embute nenhum limite (seção 4.3 e 8.5). Ela recebe este
 // objeto. Mudar um limite é mudar aqui e no 00_config, nunca a lógica, e não invalida o histórico.
 // Nada aqui é segredo nem dado pessoal: telefones vêm de voos.destinatarios e o token de voos.painel_tokens.
@@ -29,11 +29,18 @@ const CONFIG_PADRAO = {
   // 5.6: 2 bilhetes
   min_economia_2_bilhetes: 300,
 
-  // 5.1: cota SerpApi
+  // 5.1 (v11): cota SerpApi. A fonte é a Account API (buscas restantes); a contagem própria (usadas no mês da
+  // v_cota_mes) é o plano B quando a Account API falha ou responde fora do formato.
   cota_limite_mes: 250,
-  cota_aviso: 200,
-  cota_trava: 225,
+  cota_aviso_restantes: 50,   // Account API: aviso com total_searches_left <= 50 (80% de 250 usados)
+  cota_trava_restantes: 25,   // Account API: trava com total_searches_left <= 25 (90% usados)
+  cota_aviso: 200,            // plano B: aviso com 200 usadas
+  cota_trava: 225,            // plano B: trava com 225 usadas
   max_retries_por_busca: 1,
+
+  // 7.3 (v11, decisão 41): o W1 nasce com os envios desligados. Desligado, decide tudo e diz o que enviaria, mas não
+  // envia nada e não gasta o limite de 1 alerta por rota por dia. O passo 8 liga aqui e no 00_config.
+  ENVIAR_ALERTAS: false,
 
   // 5.2 a 5.5: coleta
   intervalo_aviasales_horas: 1,

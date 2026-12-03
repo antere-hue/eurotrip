@@ -210,6 +210,10 @@ const Resumo = require(path.join(SRC, 'resumo.js'));
 const Mensagem = require(path.join(SRC, 'mensagem.js'));
 const PainelToken = require(path.join(SRC, 'painel_token.js'));
 
+// Conta da SerpApi inventada, bem longe da trava: o estado de cota que o 03_planejar_slot recebe nos testes de slot.
+const CONTA_LIVRE = { total_searches_left: 200, this_month_usage: 50, plan_renewal_date: '2027-01-05' };
+const LIVRE = Cota.estado(CONTA_LIVRE, null, CFG);
+
 const FIX = path.join(SRC, '..', 'fixtures');
 const fixture = (n) => JSON.parse(fs.readFileSync(path.join(FIX, n), 'utf8'));
 
@@ -270,28 +274,73 @@ teste('10.1 #4 — Aviasales devolve preço de 1 adulto: gravado ×2 com regra a
 
 // ================================================================== cota, retry e coleta
 
-teste('10.1 #6 — cota chega a 200 e a 225: aviso em 80%; na trava a SerpApi para e o Aviasales continua', () => {
-  assert.deepStrictEqual(Cota.avisosDoCruzamento(199, 200, CFG), ['aviso_80']);
-  assert.deepStrictEqual(Cota.avisosDoCruzamento(200, 201, CFG), [], 'aviso repetido');
-  assert.deepStrictEqual(Cota.avisosDoCruzamento(224, 225, CFG), ['trava']);
-  const p = Planejamento.planejar({ data: '2026-12-10', hora: 9, cota_usadas: 225, fila_detalhe: [{ rota: 'GRU⇄FCO', data_ida: '2027-10-05', data_volta: '2027-10-15', noites: 10 }] }, CFG);
+teste('10.1 #6 — conta chega a 50 restantes, depois a 25: aviso em 80%; na trava a SerpApi para e o Aviasales continua; sem Account API valem 200 e 225', () => {
+  const conta = (left) => Cota.estado({ total_searches_left: left, this_month_usage: 250 - left, plan_renewal_date: '2027-01-05' }, null, CFG);
+  // fonte: Account API, decisão pelas buscas restantes, aviso e trava só na execução que cruza
+  assert.strictEqual(conta(51).fonte, 'account_api');
+  assert.deepStrictEqual(Cota.avisosDoCruzamento(conta(51), Cota.depoisDoConsumo(conta(51), 1, CFG)), ['aviso_80']);
+  assert.deepStrictEqual(Cota.avisosDoCruzamento(conta(50), Cota.depoisDoConsumo(conta(50), 1, CFG)), [], 'aviso repetido');
+  assert.deepStrictEqual(Cota.avisosDoCruzamento(conta(26), Cota.depoisDoConsumo(conta(26), 1, CFG)), ['trava']);
+  assert.deepStrictEqual(Cota.avisosDoCruzamento(conta(52), Cota.depoisDoConsumo(conta(52), 2, CFG)), ['aviso_80'], 'busca e retry na mesma execução');
+  assert.deepStrictEqual([conta(50).aviso, conta(51).aviso, conta(25).travado, conta(26).travado], [true, false, true, false]);
+  const fila = [{ rota: 'GRU⇄FCO', data_ida: '2027-10-05', data_volta: '2027-10-15', noites: 10 }];
+  const p = Planejamento.planejar({ data: '2026-12-10', hora: 9, cota: conta(25), fila_detalhe: fila }, CFG);
   assert.strictEqual(p.serpapi, null);
   assert.strictEqual(p.motivo, 'trava');
   assert.strictEqual(p.aviasales.length, 6);
-  const livre = Planejamento.planejar({ data: '2026-12-10', hora: 0, cota_usadas: 224 }, CFG);
-  assert.ok(livre.serpapi, 'abaixo da trava a SerpApi roda');
+  assert.ok(Planejamento.planejar({ data: '2026-12-10', hora: 0, cota: conta(26) }, CFG).serpapi, 'acima da trava a SerpApi roda');
+  // a contagem própria não manda quando a Account API respondeu: 240 usadas por nós, mas a conta diz 100 restantes
+  assert.strictEqual(Cota.estado({ total_searches_left: 100, this_month_usage: 150, plan_renewal_date: '2027-01-05' }, 240, CFG).travado, false);
+  // plano B: Account API fora do ar ou fora do formato → contagem própria, com 200 e 225, e a saída diz a fonte
+  for (const ruim of [null, { error: 'Invalid API key.' }, { total_searches_left: '30' }, { total_searches_left: 30, this_month_usage: 220 }, 'texto']) {
+    const c = Cota.extrairConta(ruim);
+    assert.strictEqual(c, null, JSON.stringify(ruim));
+    const e199 = Cota.estado(c, 199, CFG);
+    const e200 = Cota.estado(c, 200, CFG);
+    assert.strictEqual(e200.fonte, 'contagem_propria');
+    assert.deepStrictEqual(Cota.avisosDoCruzamento(e199, Cota.depoisDoConsumo(e199, 1, CFG)), ['aviso_80']);
+    assert.deepStrictEqual(Cota.avisosDoCruzamento(e200, Cota.depoisDoConsumo(e200, 1, CFG)), []);
+    const e224 = Cota.estado(c, 224, CFG);
+    assert.deepStrictEqual(Cota.avisosDoCruzamento(e224, Cota.depoisDoConsumo(e224, 1, CFG)), ['trava']);
+    assert.strictEqual(Planejamento.planejar({ data: '2026-12-10', hora: 9, cota: Cota.estado(c, 225, CFG), fila_detalhe: fila }, CFG).motivo, 'trava');
+    assert.ok(Planejamento.planejar({ data: '2026-12-10', hora: 0, cota: e224 }, CFG).serpapi);
+  }
+  // sem estado de cota nenhum, não gasta busca
+  assert.strictEqual(Planejamento.planejar({ data: '2026-12-10', hora: 0 }, CFG).motivo, 'cota_desconhecida');
+});
+
+teste('A1 — Account API: a função de extração devolve só os três campos, e a chave nunca sai dela', () => {
+  const crua = { account_id: 'conta-ficticia', api_key: 'CHAVE_FALSA_123', account_email: 'ninguem@exemplo.invalid',
+    plan_id: 'free', plan_name: 'Free Plan', searches_per_month: 250, plan_searches_left: 120, extra_credits: 0,
+    total_searches_left: 120, this_month_usage: 130, this_hour_searches: 1, last_hour_searches: 2, account_rate_limit_per_hour: 250,
+    plan_renewal_date: '2027-01-05', nested: { api_key: 'CHAVE_FALSA_123' } };
+  const c = Cota.extrairConta(crua);
+  assert.deepStrictEqual(Object.keys(c).sort(), ['plan_renewal_date', 'this_month_usage', 'total_searches_left']);
+  assert.deepStrictEqual(c, { total_searches_left: 120, this_month_usage: 130, plan_renewal_date: '2027-01-05' });
+  const tudo = JSON.stringify([c, Cota.estado(c, 0, CFG), Cota.depoisDoConsumo(Cota.estado(c, 0, CFG), 1, CFG)]);
+  assert.ok(!tudo.includes('api_key'), 'campo api_key na saída');
+  assert.ok(!tudo.includes('CHAVE_FALSA_123'), 'valor da chave na saída');
+  assert.ok(!tudo.includes('exemplo.invalid'), 'e-mail da conta na saída');
+  // a saída é um objeto novo: mexer nela não mexe na resposta crua, e vice-versa
+  crua.total_searches_left = 1;
+  assert.strictEqual(c.total_searches_left, 120);
 });
 
 teste('10.1 #7 — busca falha: 1 retry marcado retry = true, consumo registrado, nunca 2', () => {
   const pedido = { fonte: 'serpapi_calendar', modo: 'calendario', rota: 'GRU⇄FCO', perna: 'rt', requisicao: { engine: 'google_flights_calendar' } };
+  const inicio = Cota.estado(CONTA_LIVRE, null, CFG);
   const l1 = Buscas.linhaBusca(pedido, { status: 'erro', erro_detalhe: 'timeout' }, { adultos: 2, hora: 0, retry: false });
-  const d1 = Cota.decidirRetry(1, true, 100, CFG);
+  const d1 = Cota.decidirRetry(1, true, Cota.depoisDoConsumo(inicio, 1, CFG), CFG);
   assert.deepStrictEqual(d1, { tentar_de_novo: true, retry: true });
   const l2 = Buscas.linhaBusca(pedido, { status: 'erro', erro_detalhe: 'timeout' }, { adultos: 2, hora: 0, retry: d1.retry });
-  const d2 = Cota.decidirRetry(2, true, 101, CFG);
+  const d2 = Cota.decidirRetry(2, true, Cota.depoisDoConsumo(inicio, 2, CFG), CFG);
   assert.deepStrictEqual(d2, { tentar_de_novo: false });
   assert.deepStrictEqual([l1.cota_consumida, l1.retry, l2.cota_consumida, l2.retry], [1, false, 1, true]);
-  assert.strictEqual(Cota.decidirRetry(1, true, 225, CFG).tentar_de_novo, false, 'retry na trava');
+  // o retry que cairia na trava não acontece: 26 restantes, a primeira tentativa leva a 25
+  const beira = Cota.estado({ total_searches_left: 26, this_month_usage: 224, plan_renewal_date: '2027-01-05' }, null, CFG);
+  assert.strictEqual(Cota.decidirRetry(1, true, Cota.depoisDoConsumo(beira, 1, CFG), CFG).tentar_de_novo, false, 'retry na trava');
+  assert.strictEqual(Cota.decidirRetry(1, true, Cota.depoisDoConsumo(Cota.estado(null, 223, CFG), 1, CFG), CFG).tentar_de_novo, true, 'plano B abaixo da trava');
+  assert.strictEqual(Cota.decidirRetry(1, false, inicio, CFG).tentar_de_novo, false, 'retry sem falha');
 });
 
 teste('10.1 #8 — 8 de 24 horas com busca: aviso na conferência das 7h', () => {
@@ -340,7 +389,7 @@ teste('10.1 #10 — 2 bilhetes campeão com economia de R$ 150: não vai à conf
   const { dois, decisao } = campea(150);
   assert.deepStrictEqual(decisao, { perseguir: false, economia: 150 });
   for (const hora of [9, 15]) {
-    const p = Planejamento.planejar({ data: '2026-12-10', hora, cota_usadas: 50, campea_2b: { oferta: dois, perseguir: decisao.perseguir },
+    const p = Planejamento.planejar({ data: '2026-12-10', hora, cota: LIVRE, campea_2b: { oferta: dois, perseguir: decisao.perseguir },
       fila_detalhe: [{ rota: 'GRU⇄FCO', data_ida: '2027-10-05', data_volta: '2027-10-15', noites: 10 }] }, CFG);
     assert.notStrictEqual(p.motivo, 'confirma_2_bilhetes');
     assert.ok(!p.serpapi || p.serpapi.perna === 'rt', 'gastou busca numa perna');
@@ -352,8 +401,8 @@ teste('10.1 #10 — 2 bilhetes campeão com economia de R$ 150: não vai à conf
 teste('10.1 #11 — 2 bilhetes campeão com economia de R$ 600: duas buscas confirmam as pernas; só então pode 🟢, com a comparação', () => {
   const { dois, unico, decisao } = campea(600);
   assert.strictEqual(decisao.perseguir, true);
-  const manha = Planejamento.planejar({ data: '2026-12-10', hora: 9, cota_usadas: 50, campea_2b: { oferta: dois, perseguir: true } }, CFG);
-  const tarde = Planejamento.planejar({ data: '2026-12-10', hora: 15, cota_usadas: 51, campea_2b: { oferta: dois, perseguir: true } }, CFG);
+  const manha = Planejamento.planejar({ data: '2026-12-10', hora: 9, cota: LIVRE, campea_2b: { oferta: dois, perseguir: true } }, CFG);
+  const tarde = Planejamento.planejar({ data: '2026-12-10', hora: 15, cota: LIVRE, campea_2b: { oferta: dois, perseguir: true } }, CFG);
   assert.deepStrictEqual([manha.serpapi.perna, manha.serpapi.type, manha.serpapi.data_ida], ['ida', 2, '2027-10-05']);
   assert.deepStrictEqual([tarde.serpapi.perna, tarde.serpapi.type, tarde.serpapi.data_ida, tarde.serpapi.rota], ['volta', 2, '2027-10-15', 'NAP→GRU']);
   // antes de confirmar: nunca 🟢
@@ -366,7 +415,7 @@ teste('10.1 #11 — 2 bilhetes campeão com economia de R$ 600: duas buscas conf
   const av = Veredito.avaliar(conf, ref({ dias_de_historico: 20, tem_comparacao_bilhete_unico: true }), CFG);
   assert.strictEqual(av.cor, Veredito.COR.VERDE);
   const msg = Mensagem.montar({ quando: '10/12 12:00', periodo: 'manhã', janela: '7h → 12h', itens: [{ oferta: conf, av, ref: { dias_de_historico: 20 }, idade: 'há 3 h', comparacao: { preco_unico: unico.preco_total, rota_unico: unico.rota } }],
-    status: { janela: 'ok', horas_com_busca: 24, horas_esperadas: 24, cota_usadas: 52, cota_pct: 20.8, avisos: [] } }, CFG);
+    status: { janela: 'ok', horas_com_busca: 24, horas_esperadas: 24, cota: LIVRE, cota_pct: 20.8, avisos: [] } }, CFG);
   assert.ok(msg.includes('bilhetes separados · vs 1 bilhete R$ 9.000 (economia R$ 600)'), msg);
 });
 
@@ -375,17 +424,17 @@ teste('10.1 #12 — calendário truncado: datas_recebidas menor que o intervalo;
     { engine: 'google_flights_calendar', type: 2, rota: 'NAP→GRU', perna: 'volta', intervalo: { de: '2027-10-10', ate: '2027-11-01' } }, CFG, Bagagem);
   assert.deepStrictEqual([r.datas_recebidas, r.datas_esperadas, r.truncado], [15, 23, true]);
   // 2026-12-11 é dia ímpar: volta A = NAP; truncada, pede a segunda metade. Dia par pede a primeira (e a volta A é FCO).
-  const impar = Planejamento.planejar({ data: '2026-12-11', hora: 3, cota_usadas: 10, pernas_truncadas: { 'NAP→GRU': true } }, CFG);
+  const impar = Planejamento.planejar({ data: '2026-12-11', hora: 3, cota: LIVRE, pernas_truncadas: { 'NAP→GRU': true } }, CFG);
   assert.deepStrictEqual([impar.serpapi.rota, impar.serpapi.intervalo], ['NAP→GRU', { de: '2027-10-21', ate: '2027-11-01' }]);
   assert.deepStrictEqual(Planejamento.intervaloDoDia('2027-10-10', '2027-11-01', true, '2026-12-10'), { de: '2027-10-10', ate: '2027-10-20' });
-  const semTrunc = Planejamento.planejar({ data: '2026-12-11', hora: 3, cota_usadas: 10 }, CFG);
+  const semTrunc = Planejamento.planejar({ data: '2026-12-11', hora: 3, cota: LIVRE }, CFG);
   assert.deepStrictEqual(semTrunc.serpapi.intervalo, { de: '2027-10-10', ate: '2027-11-01' });
 });
 
 teste('borda — slots da 5.2: par/ímpar pelo dia do mês, 7 slots SerpApi e Aviasales de hora em hora', () => {
   const slots = [];
   for (let h = 0; h < 24; h++) {
-    const p = Planejamento.planejar({ data: '2026-12-10', hora: h, cota_usadas: 10, fila_detalhe: [{ rota: 'GRU⇄FCO', data_ida: '2027-10-05', data_volta: '2027-10-15', noites: 10 }] }, CFG);
+    const p = Planejamento.planejar({ data: '2026-12-10', hora: h, cota: LIVRE, fila_detalhe: [{ rota: 'GRU⇄FCO', data_ida: '2027-10-05', data_volta: '2027-10-15', noites: 10 }] }, CFG);
     assert.strictEqual(p.aviasales.length, 6);
     assert.ok(p.aviasales.every((a) => a.origem !== 'SAO' && a.destino !== 'ROM'));
     if (p.serpapi) {
@@ -395,23 +444,23 @@ teste('borda — slots da 5.2: par/ímpar pelo dia do mês, 7 slots SerpApi e Av
     }
   }
   assert.deepStrictEqual(slots, [0, 1, 2, 3, 4, 9, 15]);
-  const par = Planejamento.planejar({ data: '2026-12-10', hora: 1, cota_usadas: 10, dias_historico_rt: 20 }, CFG);
-  const impar = Planejamento.planejar({ data: '2026-12-11', hora: 1, cota_usadas: 10, dias_historico_rt: 20 }, CFG);
+  const par = Planejamento.planejar({ data: '2026-12-10', hora: 1, cota: LIVRE, dias_historico_rt: 20 }, CFG);
+  const impar = Planejamento.planejar({ data: '2026-12-11', hora: 1, cota: LIVRE, dias_historico_rt: 20 }, CFG);
   assert.deepStrictEqual([par.serpapi.round_trip_days, impar.serpapi.round_trip_days], [9, 11]);
-  assert.strictEqual(Planejamento.planejar({ data: '2026-12-10', hora: 4, cota_usadas: 10 }, CFG).serpapi.rota, 'BRI→GRU');
-  assert.strictEqual(Planejamento.planejar({ data: '2026-12-11', hora: 4, cota_usadas: 10 }, CFG).serpapi.rota, 'BDS→GRU');
+  assert.strictEqual(Planejamento.planejar({ data: '2026-12-10', hora: 4, cota: LIVRE }, CFG).serpapi.rota, 'BRI→GRU');
+  assert.strictEqual(Planejamento.planejar({ data: '2026-12-11', hora: 4, cota: LIVRE }, CFG).serpapi.rota, 'BDS→GRU');
 });
 
 teste('10.1 #24 — slot das 01:00 com campeã de 2 bilhetes da noite anterior: não confirma; só bilhete único', () => {
   const { dois } = campea(600);
   const cal00 = NormSerp.normalizar(fixture('google_flights_calendar_type1.json'),
     { engine: 'google_flights_calendar', type: 1, rota: 'GRU⇄FCO', perna: 'rt', round_trip_days: 10, intervalo: { de: '2027-10-01', ate: '2027-10-21' } }, CFG, Bagagem).ofertas;
-  const p = Planejamento.planejar({ data: '2026-12-10', hora: 1, cota_usadas: 10, dias_historico_rt: 3, calendario_00h: cal00.concat([dois]),
+  const p = Planejamento.planejar({ data: '2026-12-10', hora: 1, cota: LIVRE, dias_historico_rt: 3, calendario_00h: cal00.concat([dois]),
     campea_2b: { oferta: dois, perseguir: true } }, CFG);
   assert.strictEqual(p.motivo, 'adaptativo_detalhe_unico');
   assert.deepStrictEqual([p.serpapi.perna, p.serpapi.bilhetes, p.serpapi.rota, p.serpapi.data_ida], ['rt', 1, 'GRU⇄FCO', '2027-10-05']);
   // sem candidata de bilhete único que qualifique, fica no calendário; nunca vai atrás das pernas
-  const nada = Planejamento.planejar({ data: '2026-12-10', hora: 1, cota_usadas: 10, dias_historico_rt: 20, min_hist_anterior_rt: 5000,
+  const nada = Planejamento.planejar({ data: '2026-12-10', hora: 1, cota: LIVRE, dias_historico_rt: 20, min_hist_anterior_rt: 5000,
     calendario_00h: cal00.concat([dois]), campea_2b: { oferta: dois, perseguir: true } }, CFG);
   assert.strictEqual(nada.serpapi.modo, 'calendario');
 });
@@ -425,7 +474,11 @@ const DESTINATARIOS = [
 ];
 
 teste('10.1 #25 — aviso de cota em 80%: só para quem tem recebe_operacional', () => {
-  assert.deepStrictEqual(Cota.avisosDoCruzamento(199, 200, CFG), ['aviso_80']);
+  const antes = Cota.estado({ total_searches_left: 51, this_month_usage: 199, plan_renewal_date: '2027-01-05' }, null, CFG);
+  assert.deepStrictEqual(Cota.avisosDoCruzamento(antes, Cota.depoisDoConsumo(antes, 1, CFG)), ['aviso_80']);
+  const ligado = Object.assign({}, CFG, { ENVIAR_ALERTAS: true });
+  const m = [{ tipo: 'operacional', rota: null, texto: Mensagem.avisoCota('aviso_80', Cota.depoisDoConsumo(antes, 1, CFG), CFG) }];
+  assert.deepStrictEqual(Alertas.montarEnvios(m, DESTINATARIOS, ligado).envios.map((e) => e.nome), ['Pessoa A']);
   assert.deepStrictEqual(Alertas.destinatarios(DESTINATARIOS, 'operacional').map((d) => d.nome), ['Pessoa A']);
   assert.deepStrictEqual(Alertas.destinatarios(DESTINATARIOS, 'resumo').map((d) => d.nome), ['Pessoa A', 'Pessoa B']);
 });
@@ -434,7 +487,7 @@ function item(o, dias, extra) {
   const r = ref(Object.assign({ dias_de_historico: dias }, extra || {}));
   return { oferta: o, av: Veredito.avaliar(o, r, CFG), ref: r, idade: 'há 2 h' };
 }
-const STATUS = { janela: 'ok', horas_com_busca: 22, horas_esperadas: 24, cota_usadas: 40, cota_pct: 16, avisos: [] };
+const STATUS = { janela: 'ok', horas_com_busca: 22, horas_esperadas: 24, cota: LIVRE, cota_pct: 16, avisos: [] };
 const FORTE = oferta({ preco_total: 9400, preco_pp: 4700, nivel_google: 'low', bagagem_despachada: 'nao_informada', cias: ['Companhia Ficticia A'],
   escalas: 1, via: ['LIS'], duracao_min: 860, tipico_min: 9800, tipico_max: 12500, link: 'https://exemplo.invalid/forte' });
 
@@ -501,6 +554,146 @@ teste('borda — mensagem: faixa típica some sem o campo, idade em toda linha d
   assert.ok(!msg.includes('📊'), 'linha do painel sem token');
   const comPainel = Mensagem.montar({ quando: 'x', periodo: 'x', janela: 'x', itens: [semFaixa], status: STATUS, link_painel: 'https://exemplo.invalid/painel' }, CFG);
   assert.ok(comPainel.includes('📊 https://exemplo.invalid/painel  ⚠️ não compartilhe'));
+});
+
+// ================================================================== A2: envios desligados (v11, 7.3)
+
+const LIGADO = Object.assign({}, CFG, { ENVIAR_ALERTAS: true });
+const DESLIGADO = Object.assign({}, CFG, { ENVIAR_ALERTAS: false });
+
+// Uma execução do W1 do ponto de vista dos nodes 13 e 14b: limite por rota e dia, depois os envios.
+function rodadaDeAlertas(cfg, estado, alertas, avisosCota) {
+  const lim = Alertas.aplicarLimite(alertas, estado, '2026-12-10', cfg);
+  const mensagens = lim.permitidos.map((a) => ({ tipo: 'alerta', rota: a.rota, texto: a.texto }))
+    .concat((avisosCota || []).map((t) => ({ tipo: 'operacional', rota: null, texto: t })));
+  return { lim, env: Alertas.montarEnvios(mensagens, DESTINATARIOS, cfg) };
+}
+const DOIS_ALERTAS = [{ rota: 'GRU⇄FCO', texto: 'alerta 1' }, { rota: 'GRU⇄FCO', texto: 'alerta 2' }, { rota: 'GRU→FCO / NAP→GRU', texto: 'alerta 3' }];
+
+teste('A2 — o W1 nasce com ENVIAR_ALERTAS desligado no config.js (e portanto no 00_config)', () => {
+  assert.strictEqual(CFG.ENVIAR_ALERTAS, false);
+});
+
+teste('A2 — desligado: a decisão é a mesma de ligado (veredito, limite, destinatários, aviso de cota) e a saída diz o que seria enviado', () => {
+  const av = item(FORTE, 5).av;
+  assert.strictEqual(Alertas.deveAlertar(av), true, 'o veredito decide igual');
+  const a = rodadaDeAlertas(DESLIGADO, null, DOIS_ALERTAS, ['cota 80%']);
+  const b = rodadaDeAlertas(LIGADO, null, DOIS_ALERTAS, ['cota 80%']);
+  assert.deepStrictEqual(a.lim.permitidos, b.lim.permitidos);
+  assert.deepStrictEqual(a.lim.bloqueados, b.lim.bloqueados);
+  assert.deepStrictEqual(a.lim.permitidos.map((x) => x.texto), ['alerta 1', 'alerta 3'], '1 por rota, também desligado');
+  assert.deepStrictEqual(a.env.seria_enviado, b.env.seria_enviado);
+  assert.deepStrictEqual(a.env.seria_enviado.map((x) => [x.tipo, x.para.join('+')]),
+    [['alerta', 'Pessoa A+Pessoa B'], ['alerta', 'Pessoa A+Pessoa B'], ['operacional', 'Pessoa A']]);
+  assert.ok(!JSON.stringify(a.env.seria_enviado).includes('NUMERO-FALSO'), 'o registro do que seria enviado não leva número');
+});
+
+teste('A2 — desligado: nada é enviado', () => {
+  const a = rodadaDeAlertas(DESLIGADO, null, DOIS_ALERTAS, ['cota 80%']);
+  assert.strictEqual(a.env.enviar_ligado, false);
+  assert.deepStrictEqual(a.env.envios, []);
+});
+
+teste('A2 — desligado: o limite de 1 por rota por dia não é gasto (o passo 8 começa com ele inteiro)', () => {
+  const antes = { dia: '2026-12-10', rotas: ['GRU→FCO / BDS→GRU'] };
+  const copia = JSON.parse(JSON.stringify(antes));
+  const a = rodadaDeAlertas(DESLIGADO, antes, DOIS_ALERTAS, []);
+  assert.strictEqual(a.lim.gravar_estado, false);
+  assert.deepStrictEqual(a.lim.estado, copia, 'estado mudou com os envios desligados');
+  assert.deepStrictEqual(antes, copia, 'o estado de entrada foi alterado');
+  // nada gasto: ligando depois, no mesmo dia, as duas rotas ainda alertam
+  const depois = rodadaDeAlertas(LIGADO, a.lim.estado, DOIS_ALERTAS, []);
+  assert.deepStrictEqual(depois.lim.permitidos.map((x) => x.texto), ['alerta 1', 'alerta 3']);
+});
+
+teste('A2 — ligado: envia como antes e gasta o limite; a segunda rodada do dia na mesma rota não envia', () => {
+  const r1 = rodadaDeAlertas(LIGADO, null, DOIS_ALERTAS, ['cota 80%']);
+  assert.strictEqual(r1.env.enviar_ligado, true);
+  assert.deepStrictEqual(r1.env.envios.map((e) => e.texto + '→' + e.numero),
+    ['alerta 1→NUMERO-FALSO-A', 'alerta 1→NUMERO-FALSO-B', 'alerta 3→NUMERO-FALSO-A', 'alerta 3→NUMERO-FALSO-B', 'cota 80%→NUMERO-FALSO-A']);
+  assert.strictEqual(r1.lim.gravar_estado, true);
+  assert.deepStrictEqual(r1.lim.estado, { dia: '2026-12-10', rotas: ['GRU⇄FCO', 'GRU→FCO / NAP→GRU'] });
+  const r2 = rodadaDeAlertas(LIGADO, r1.lim.estado, [{ rota: 'GRU⇄FCO', texto: 'alerta 4' }], []);
+  assert.deepStrictEqual(r2.env.envios, []);
+  assert.strictEqual(r2.lim.gravar_estado, false);
+  // e o mesmo que limitarPorRotaDia sempre fez (10.1 #15)
+  assert.strictEqual(Alertas.limitarPorRotaDia(r1.lim.estado, 'GRU⇄FCO', '2026-12-10').enviar, false);
+});
+
+teste('A2 — textos: alerta de forte candidato e de 🟢 novo mínimo, aviso de cota com a fonte; nenhum número de telefone', () => {
+  const forte = item(FORTE, 5);
+  const tf = Mensagem.alerta(forte, CFG);
+  assert.ok(tf.includes('⭐ *FORTE CANDIDATO* (histórico insuficiente: 5 de 14 dias)') && tf.includes('https://exemplo.invalid/forte'), tf);
+  const verde = item(oferta({ preco_total: 8800, preco_pp: 4400, nivel_google: 'low', link: 'https://exemplo.invalid/verde' }), 20,
+    { min_hist_anterior: 9100, media_7d: 9500 });
+  assert.strictEqual(verde.av.cor, Veredito.COR.VERDE);
+  assert.strictEqual(Alertas.deveAlertar(verde.av), true);
+  const tv = Mensagem.alerta(verde, CFG);
+  assert.ok(tv.includes('🟢 🔥 *novo mínimo* · *R$ 8.800*') && tv.includes('mín. anterior R$ 9.100'), tv);
+  const c = Mensagem.avisoCota('trava', Cota.estado(null, 225, CFG), CFG);
+  assert.ok(c.includes('contagem própria'), c);
+});
+
+// ================================================================== A3: um dia inteiro simulado (0 * * * *)
+
+// Roda o planejamento nas 24 horas de um dia, como o W1 de hora em hora: a cota é relida a cada hora e cada busca
+// SerpApi gasta 1; o calendário das 00:00 vem da fixture e alimenta o slot adaptativo das 01:00.
+function diaSimulado(data, restantesIniciais, entradaExtra) {
+  let restantes = restantesIniciais;
+  let cal00 = [];
+  const serp = [];
+  let aviasales = 0;
+  const travadas = [];
+  const fila = [{ rota: 'GRU→FCO / NAP→GRU', data_ida: '2027-10-07', data_volta: '2027-10-17', noites: 10 }];
+  for (let hora = 0; hora < 24; hora++) {
+    const cota = Cota.estado({ total_searches_left: restantes, this_month_usage: 250 - restantes, plan_renewal_date: '2027-01-05' }, null, CFG);
+    const p = Planejamento.planejar(Object.assign({ data, hora, cota, calendario_00h: cal00, fila_detalhe: fila }, entradaExtra || {}), CFG);
+    aviasales += p.aviasales.length;
+    if (cota.travado && p.serpapi) travadas.push(hora);
+    if (p.serpapi) {
+      serp.push({ hora, modo: p.serpapi.modo, motivo: p.motivo });
+      restantes -= 1;
+      if (hora === CFG.horas_slots.cal_rt_10) {
+        cal00 = NormSerp.normalizar(fixture('google_flights_calendar_type1.json'), p.serpapi, CFG, Bagagem).ofertas;
+      }
+    }
+  }
+  return { serp, aviasales, travadas, restantes };
+}
+
+teste('A3 — dia simulado: 24 horas dão 7 buscas SerpApi e 144 chamadas Aviasales; o slot adaptativo vira detalhe', () => {
+  const d = diaSimulado('2026-12-10', 200, { dias_historico_rt: 3 });
+  assert.deepStrictEqual(d.serp.map((x) => x.hora), [0, 1, 2, 3, 4, 9, 15]);
+  assert.strictEqual(d.aviasales, 144);
+  assert.strictEqual(d.serp.find((x) => x.hora === 1).motivo, 'adaptativo_detalhe_unico');
+  assert.deepStrictEqual(d.travadas, []);
+});
+
+teste('A3 — dia simulado: o slot adaptativo continua calendário quando nada qualifica; ainda 7 e 144', () => {
+  const d = diaSimulado('2026-12-11', 200, { dias_historico_rt: 20, min_hist_anterior_rt: 5000 });
+  assert.deepStrictEqual(d.serp.map((x) => x.hora), [0, 1, 2, 3, 4, 9, 15]);
+  assert.strictEqual(d.aviasales, 144);
+  assert.deepStrictEqual([d.serp.find((x) => x.hora === 1).modo, d.serp.find((x) => x.hora === 1).motivo], ['calendario', 'calendario_rt_11']);
+});
+
+teste('A3 — dia simulado com a trava no meio: nenhuma busca SerpApi depois dela; o Aviasales segue com 144', () => {
+  const d = diaSimulado('2026-12-10', 28, { dias_historico_rt: 3 });
+  assert.deepStrictEqual(d.serp.map((x) => x.hora), [0, 1, 2], 'parou ao chegar em 25 restantes');
+  assert.strictEqual(d.restantes, 25);
+  assert.deepStrictEqual(d.travadas, []);
+  assert.strictEqual(d.aviasales, 144);
+});
+
+teste('5.6 — 2 bilhetes: confirmada só com as duas pernas detalhadas; escalas e duração pelo maior; bagagem paga em uma reprova', () => {
+  const idaC = Object.assign({}, IDA, { confirmada: true, escalas: 0, duracao_min: 700, cias: ['XA'], bagagem_despachada: 'incluida' });
+  const voltaC = Object.assign({}, VOLTA, { confirmada: true, escalas: 1, duracao_min: 900, cias: ['XB'], bagagem_despachada: 'incluida' });
+  const so1 = DoisBilhetes.montar([idaC], [VOLTA], CFG)[0];
+  assert.strictEqual(so1.confirmada, false, 'uma perna só não confirma');
+  const duas = DoisBilhetes.montar([idaC], [voltaC], CFG)[0];
+  assert.deepStrictEqual([duas.confirmada, duas.escalas, duas.duracao_min, duas.cias, duas.bagagem_despachada], [true, 1, 900, ['XA', 'XB'], 'incluida']);
+  const paga = DoisBilhetes.montar([idaC], [Object.assign({}, voltaC, { bagagem_despachada: 'nao_incluida' })], CFG)[0];
+  assert.strictEqual(paga.bagagem_despachada, 'nao_incluida');
+  assert.strictEqual(DoisBilhetes.montar([IDA], [VOLTA], CFG)[0].escalas, null, 'calendário não inventa escalas');
 });
 
 // ================================================================== repositório
@@ -570,7 +763,7 @@ teste('v10 #2 — toda requisição SerpApi montada leva stops: 2, e a linha de 
     ['2026-12-10', 9, { alvo_manha: { rota: 'GRU→FCO / BRI→GRU', data_ida: '2027-10-05', data_volta: '2027-10-15', noites: 10 } }],
     ['2026-12-10', 15, { fila_detalhe: [{ rota: 'GRU⇄FCO', data_ida: '2027-10-05', data_volta: '2027-10-15', noites: 10 }] }],
     ['2026-12-10', 9, { campea_2b: { oferta: dois, perseguir: true } }], ['2026-12-10', 15, { campea_2b: { oferta: dois, perseguir: true } }]]) {
-    const p = Planejamento.planejar(Object.assign({ data, hora, cota_usadas: 10 }, extra || {}), CFG);
+    const p = Planejamento.planejar(Object.assign({ data, hora, cota: LIVRE }, extra || {}), CFG);
     pedidos.push(p.serpapi);
   }
   assert.ok(pedidos.every(Boolean), 'algum slot sem busca');
@@ -612,7 +805,7 @@ teste('v10 #3 — 10.1 #10 e #11 numa rota open-jaw (NAP) comparando pelo fallba
   const c600 = DoisBilhetes.melhorUnicoDoPeriodo(dois, [UNICO_GF(dois.preco_total + 600)]);
   const d600 = Veredito.devePerseguirDoisBilhetes(dois, c600.oferta, true, CFG);
   assert.deepStrictEqual(d600, { perseguir: true, economia: 600 });
-  const tarde = Planejamento.planejar({ data: '2026-12-10', hora: 15, cota_usadas: 51, campea_2b: { oferta: dois, perseguir: true } }, CFG);
+  const tarde = Planejamento.planejar({ data: '2026-12-10', hora: 15, cota: LIVRE, campea_2b: { oferta: dois, perseguir: true } }, CFG);
   assert.deepStrictEqual([tarde.serpapi.perna, tarde.serpapi.rota], ['volta', 'NAP→GRU']);
   const conf = Object.assign({}, dois, { confirmada: true, nivel_google: 'low', link: 'https://exemplo.invalid/ida', link_volta: 'https://exemplo.invalid/volta' });
   const av = Veredito.avaliar(conf, ref({ dias_de_historico: 20, tem_comparacao_bilhete_unico: true }), CFG);

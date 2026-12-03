@@ -123,7 +123,34 @@ const Mensagem = (function () {
     return '✈️ Monitor Itália · ' + quando + ': nada mudou desde o resumo anterior.';
   }
 
-  return { montar, linhaCurta, reais };
+  // 7.3: o alerta imediato do W1. item: { oferta, av, ref, comparacao }. Forte candidato usa o mesmo bloco do resumo;
+  // 🟢 novo mínimo mostra o mínimo anterior que foi batido.
+  function alerta(item, cfg) {
+    const o = item.oferta;
+    const cab = '🚨 *Alerta de preço · Monitor Itália Out/2027*';
+    if (item.av.forte_candidato) return [cab, '', blocoForte(item, cfg)].join('\n');
+    const r = item.ref || {};
+    return [
+      cab, '',
+      '🟢 🔥 *novo mínimo* · *' + reais(o.preco_total) + '* (' + reais(o.preco_pp) + '/pp) · ' + o.rota + ' · ' + bilhetes(o) + comparacao(item),
+      '📅 ' + ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + o.noites + ' noites · ' + cias(o) + ' · ' + escalas(o) + ' · ' + duracao(o.duracao_min),
+      '🧳 ' + bagagem(o) + ' · mín. anterior ' + reais(r.min_hist_anterior) + ' · média 7d ' + reais(r.media_7d),
+    ].concat(links(o)).join('\n');
+  }
+
+  // 5.1 e 7.4: o aviso de cota, para quem tem recebe_operacional. tipo: 'aviso_80' | 'trava'. e: Cota.estado.
+  function avisoCota(tipo, e, cfg) {
+    const fonte = e.fonte === 'account_api' ? 'conta da SerpApi' : 'contagem própria (a Account API não respondeu)';
+    const numeros = e.fonte === 'account_api'
+      ? e.restantes + ' buscas restantes de ' + cfg.cota_limite_mes + (e.renova_em ? ', renova em ' + ddmm(e.renova_em) + '/' + e.renova_em.slice(0, 4) : '')
+      : e.usadas + ' de ' + cfg.cota_limite_mes + ' buscas usadas no mês';
+    const o_que = tipo === 'trava'
+      ? '⛔ *Cota SerpApi na trava*: a coleta SerpApi parou; o Aviasales continua.'
+      : '⚠️ *Cota SerpApi em 80%*.';
+    return [o_que, numeros + ' · fonte: ' + fonte + '.'].join('\n');
+  }
+
+  return { montar, linhaCurta, reais, alerta, avisoCota };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Mensagem;
