@@ -1,7 +1,7 @@
 # Etapa 1 — progresso
 
 Registro do que já foi feito. A especificação é
-`projeto-italia/ESPECIFICACAO-ETAPA-1.md` (v12) e continua sendo a fonte do
+`projeto-italia/ESPECIFICACAO-ETAPA-1.md` (v13) e continua sendo a fonte do
 **que** construir; este documento diz **o que está pronto**. Se os dois divergirem
 sobre uma decisão, a especificação vale.
 
@@ -20,7 +20,7 @@ Atualizado em 09/12/2026.
 | 4 | Construir o W4 | **Concluído em 02/12/2026** |
 | 5 | Construir o W1 inativo, com os envios desligados | **Concluído em 03/12/2026** |
 | 6 | Ativar o W1, coletar 48h | **6a, 6a.2, decisão 44 e 6a.3 concluídos em 03/12/2026** (W1 ativo, chave fora das execuções, "sem resultados" vira `sem_tarifa`, W4 publicado e provado); **6b concluído em 09/12/2026** (A1 a A9 respondidos, respostas reais no repositório, repositório igual ao que está no ar). **Passo 6 concluído.** Ressalva: a documentação do Aviasales (A5) foi lida pelo resumo da busca, não pela página |
-| 7 | Construir o W2 inativo | Não começado |
+| 7 | Construir o W2 inativo | **Concluído em 09/12/2026** (W1 ajustado pelas decisões 47 a 49, W2 inativo, `saveDataSuccessExecution` do W1 em `none`, nota do W4) |
 | 8 | Ativar o W2, desativar o monitor antigo | Não começado |
 | 9 | Inserir o token e construir o W3 | Não começado |
 | 10 | Verificação externa (UptimeRobot) | Não começado |
@@ -647,6 +647,60 @@ Código e teste em `workflows/src/propostas/` (`node workflows/src/propostas/tes
 
 Commits desta etapa: **585a875** (B), **6c798f7** (C) e o deste registro.
 
+## Passo 7 — ajustes do coletor e o W2 inativo
+
+Em 09/12/2026. Decisões 45 a 49 tomadas pelo Rodrigo em 09/12 (texto na especificação v13).
+
+### A. W1: alvo do detalhe e `return_at`
+
+- `alvo_detalhe.js` novo (decisões 47 e 49) e `aviasales_mes_volta` no `config.js` (decisão 48). Gravado no W1
+  (versão `9d1933ae`), commit **f63a754**.
+- **Prova 1** (01:00 de 09/12, execução **175921**, `success`, 01:00:00 a 01:00:08): 7 buscas, nenhuma com erro.
+  A ida e volta do Aviasales foi com `departure_at=2027-10` e `return_at=2027-10`; as voltas de só ida, sem
+  `return_at`. As 2 ofertas dela são válidas, com volta até 17/10/2027: nenhuma `noites_fora_janela`
+  (eram 52,7% na 6b).
+- **Prova 2** (09:00 de 09/12, execução **176746**, `success`, 09:00:00 a 09:00:16): o detalhe foi
+  GRU⇄FCO **13/10→24/10/2027**, `ok`. Nunca tinha sido detalhada: não é 02/10→11/10 (ok em 08/12 09:00) nem
+  01/10→10/10 (ok em 08/12 15:00), e não tinha `sem_tarifa` anterior (regra 47).
+
+### B. W2 `Voos_Italia_Resumo` (`tXocpPjqOa9GKJlP`), inativo
+
+13 nós (9 de trabalho e 4 notas), tag `VIAGEM`, configuração de 8.6 com `saveDataSuccessExecution: none`.
+Gerado por `workflows/src/montar_w2.js`; módulos novos `ranking_resumo.js` e `resumo.js` (janela e mensagens).
+
+| Nó | O que faz |
+|---|---|
+| `01_agendamento_resumo` | Dispara às 7h, 12h e 19h (São Paulo) |
+| `00_config` | `config.js` inteiro, o mesmo do W1 |
+| `02_definir_janela` | `resumo.js` + a hora de São Paulo: começo, fim e janela anterior, em dia e hora |
+| `03_ler_ofertas_janela` | Ofertas de ida e volta da janela e da anterior, buscas da janela. Só leitura, parâmetro `$1::jsonb` |
+| `04_ler_referencias` | Mínimo anterior, média de 7 dias, histórico, faixa típica, cota e horas com busca, contados até o fim da janela |
+| `05_ranking_veredito` | `veredito.js`, `dois_bilhetes.js`, `mensagem.js`, `resumo.js` e `ranking_resumo.js` inteiros: Top 5, Melhor por rota com a opção de roteiro (decisão 46), status. Sem a linha 📊 até o passo 9 |
+| `06_vale_enviar` | Regra de silêncio de 7.4; o único estado é o dia do último aviso de janela vazia |
+| `07_ler_destinatarios` | Junta cada mensagem a `voos.destinatarios` (`recebe_resumo` ou `recebe_operacional`) |
+| `08_enviar_whatsapp` | Evolution, uma por vez (2 s), 2 tentativas |
+
+Conferido no banco depois de gravar: inativo, descrição, configuração, os 13 nós e as conexões iguais por md5 ao
+JSON do repositório, credenciais pela tabela 8.2, nenhum telefone nem chave no texto. A nota provisória que
+falava em `RODRIGO` e `TODOS` saiu. Testado com as ofertas reais de 08/12 (fixture
+`w2_janelas_2026-12-08.json`, conferida por md5 contra o banco), sem executar o W2: as 3 mensagens saem
+completas, 🔴 caro (todo preço passa do teto de R$ 10.000), sem forte candidato. Forte candidato, rótulos do 🟡
+e 2 bilhetes ficam cobertos pelos testes sintéticos. Commit **fdb967e**.
+
+### C. Ajustes no ar
+
+- **C.1:** `saveDataSuccessExecution: none` no W1, gravado depois das duas provas, com a configuração inteira.
+  Snapshot `mws_rTcQfCmtoyNn`. W1 ativo, mesma versão `9d1933ae`, nós e conexões iguais por md5. Commit **cb0fc60**.
+- **C.2:** a `Nota` do W4 diz que ele fica publicado (decisão 45). Snapshot `mws_xZR3egDNdTJR`. O n8n republicou
+  ao gravar: versão `6fb05a09` (antes `000922af`), com os 4 nós de trabalho e as conexões iguais por md5. A tag
+  `VIAGEM` já estava. **A descrição do W4 ainda diz "Fica inativo de propósito"**: ela só muda pela ferramenta
+  do n8n, com `availableInMCP` ligado, e isso não foi feito num workflow publicado. Commit **5d26ede**.
+
+### D. Registro
+
+Especificação v13 e este registro. `workflows/src/propostas/` (D1, D2 e o teste delas) saiu do repositório:
+virou as decisões 47 e 48 e o `alvo_detalhe.js`.
+
 ## Repositório
 
 Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
@@ -657,7 +711,7 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
 | `projeto-italia/voos_schema_sem_transacao.sql` (não usado) | `bc03dd62…cb3bb5ea` | c145afa |
 | `projeto-italia/voos_schema_01_simular.sql` | `62f33fdc…bbad745` | 32f0f81 |
 | `projeto-italia/voos_schema_03_conferir.sql` | `f8f7e617…c9c20fa` | 32f0f81 |
-| `projeto-italia/ESPECIFICACAO-ETAPA-1.md` | v12 `7730721a…fe19491c` (v11 `a1581661…16b51673` em 486f550) | este commit |
+| `projeto-italia/ESPECIFICACAO-ETAPA-1.md` | v13 `586a817b…7e13ca15` (v12 `7730721a…fe19491c`) | passo 7 D |
 | `projeto-italia/PROGRESSO-ETAPA-1.md` | **esta versão a gravar** | — |
 | `workflows/ZZ_Voos_Schema_Aplica.json` | — | 32f0f81 |
 | `workflows/ZZ_Voos_Destinatarios.json` | — | fa9d866 |
@@ -667,7 +721,8 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
 | `workflows/Voos_Italia_Coleta.json`, `workflows/src/montar_w1.js`, testes do W1 | ver `manifesto_sha256.json` | 70ab14b |
 | fixtures reais, `workflows/fixtures/sinteticas/` | — | 585a875 |
 | W1 = `ad92977f`; `Voos_Italia_Cota.json`, `montar_w5.js`, `w5_so_quatro_campos.js`; W4 `active: true`; `mutacoes.py` | — | 6c798f7 |
-| `workflows/src/propostas/` (D1, D2, testes) | — | registro da 6b |
+| `workflows/src/propostas/` (D1, D2, testes) | removido no passo 7 (virou as decisões 47 e 48) | passo 7 D |
+| `workflows/Voos_Italia_Resumo.json`, `montar_w2.js`, `ranking_resumo.js`, fixture de 08/12 | ver `manifesto_sha256.json` | fdb967e |
 
 ## Pendente com o Rodrigo
 
@@ -676,22 +731,20 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
    `Sub_Criar_Lead_RDStation`), num link `wa.me/` da assinatura de e-mail. Fora do
    escopo deste projeto: o teste 23 só informa esses arquivos, sem falhar.
 2. **O `insert` do `voos.painel_tokens`** — só antes do passo 9.
-3. **Apagar na interface do n8n a execução 159058 do W1**, a única que guarda a
-   resposta da Account API com a chave (ver passos 6a e 6a.2). Avisado em 03/12/2026.
-   Depois do 6a.2, nenhuma outra execução guardou a chave.
+3. ~~Apagar a execução 159058 do W1~~ — apagada pelo Rodrigo em 03/12/2026; o orquestrador
+   conferiu no banco.
 4. ~~Decidir se o W5 pode ser publicado~~ — decidido: publicado (decisão 43 alterada).
 5. ~~"Sem resultados" da SerpApi derruba o W1 e gasta retry~~ — decidido (decisão 44) e
    gravado no W1 em 03/12/2026 às 10:32:50 UTC; provado em operação na 6b.
-6. **Decidir as propostas da 6b** (D1 e D2, o alvo das 09:00 que se repete, o type=3 que
-   nunca roda) e as frases para a v13 da especificação. Ver "Passo 6b".
-7. **Corrigir a `Nota` do W4 no ar** ("inativo é o estado certo"): pede gravação no n8n.
+6. ~~Decidir as propostas da 6b~~ — decisões 45 a 49 tomadas em 09/12/2026 e gravadas no passo 7.
+   O `type=3` com volta pelo Sul fica para depois do passo 8.
+7. ~~Corrigir a `Nota` do W4 no ar~~ — feito no passo 7. Falta a **descrição** do W4, que ainda diz
+   "Fica inativo de propósito": pede a gravação pela ferramenta do n8n (ver passo 7, C.2).
 
 ## Para os próximos passos
 
-- A nota provisória do W2 (`tXocpPjqOa9GKJlP`) ainda diz que as constantes
-  `RODRIGO` e `TODOS` ficam no `05_ranking_veredito`. Contradiz a especificação;
-  reescrever no passo 7.
-- O W2 e o W3 ainda não têm a tag `VIAGEM` (o W1 já tem); ela entra quando cada um for construído. Os três apontam para o W4 como workflow de erro.
+- Passo 8: ativar o W2, ligar o `ENVIAR_ALERTAS` do W1 e desativar o monitor antigo, no mesmo dia.
+- O W3 ainda não tem a tag `VIAGEM`; ela entra quando ele for construído. W1, W2 e W3 apontam para o W4.
 - **A cota passa a vir da Account API da SerpApi** (especificação v11, 5.1). O monitor antigo usa a mesma chave, e o ciclo da cota não é o mês do calendário.
 - **O W1 nasce com `ENVIAR_ALERTAS: false`** (v11, 7.3), para o passo 6 coletar 48h sem mensagem.
 

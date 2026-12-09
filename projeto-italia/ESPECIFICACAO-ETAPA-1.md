@@ -1,6 +1,6 @@
 # Etapa 1 — Especificação: passagens com histórico, resumos e painel
 
-Projeto Viagem Itália · Out/2027. **Versão 12, 03/12/2026.**
+Projeto Viagem Itália · Out/2027. **Versão 13, 09/12/2026.**
 
 Complementa o `projeto-italia/CONTEXTO.md`; onde divergir, **este documento vale para a Etapa 1**. Não existe versão mais nova do CONTEXTO: ele é de 29/11 e tudo decidido depois está aqui.
 
@@ -17,6 +17,8 @@ A v10 incorpora o fim do passo 3. A forma da resposta do `google_flights_calenda
 A v11 incorpora o passo 4 e prepara o passo 5. **A cota da SerpApi passa a ser lida da própria SerpApi**, pela Account API (5.1): o monitor antigo usa a mesma chave, e o ciclo da cota renova na data do plano, não no dia 1. O W1 nasce com os envios desligados, porque o passo 6 coleta 48h sem mensagem (7.3). E o rótulo `sem bilhete único para comparar` ganha posição na ordem fixa (6). **O `voos_schema.sql` não muda desde a v7.**
 
 A v12 incorpora os passos 5, 5b e 6a. **O `json_restrictor` não vale para a Account API**: a resposta inteira, com a `api_key`, ficou guardada numa execução do W1. A leitura da cota passa para um sub-workflow novo, o **W5 `Voos_Italia_Cota`**, que não guarda execução nenhuma e devolve só os números (decisão 43, 5.1). E **"sem resultados" da SerpApi vira `sem_tarifa`**, sem retry e sem erro (decisão 44, 5.1).
+
+A v13 incorpora os passos 6b e 7. **O W4 fica publicado**, porque o n8n 2.20.11 só chama o workflow de erro publicado (decisão 45, 8.7). O roteiro passa a ter **duas opções**, as duas monitoradas pelas mesmas 4 rotas (decisão 46). O detalhe das 09:00 e das 15:00 deixa de repetir combinação: sai da fila a que voltou `sem_tarifa` (decisão 47) e a que já foi detalhada com `ok` há menos de 2 dias (decisão 49). A chamada de ida e volta do Aviasales passa a levar `return_at` (decisão 48, 5.5). E quatro presunções foram corrigidas com dado real: os `extensions` não trazem bagagem (4.3), o `type=3` não roda no desenho atual (5.4), o limite do Aviasales é de 600 requisições por minuto (5.5) e o `low_price` só vem quando é verdadeiro (5.8). **O `voos_schema.sql` não muda desde a v7.**
 
 Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 e os 14 dias de histórico exigidos pelo veredito.
 
@@ -70,6 +72,11 @@ Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 
 | 42 | **O conector Cloudfy grava credencial em nó HTTP**, confirmado no W4. A descrição do workflow só grava pela ferramenta do n8n, com `availableInMCP: true` durante a gravação (9.1) | 02/12 |
 | 43 | **A cota é lida pelo W5 `Voos_Italia_Cota`**, sub-workflow chamado pelo `02a` do W1, com `saveDataSuccessExecution` e `saveDataErrorExecution` em `none`. Ele devolve só `total_searches_left`, `this_month_usage`, `plan_renewal_date` e `searches_per_month`. O W5 fica **publicado**, porque o n8n recusa chamar sub-workflow não publicado; o único gatilho dele é a chamada do W1. Se o W5 falhar, vale a `v_cota_mes` (5.1). Motivo: o `json_restrictor` não limita a Account API, e a resposta crua com a `api_key` ficou guardada na execução 159058 | 02/12 |
 | 44 | **"Sem resultados" da SerpApi é `sem_tarifa`.** A resposta `... hasn't returned any results for this query` (calendário ou detalhe, inclusive dentro de um HTTP 400) é gravada como `sem_tarifa`, com o texto em `erro_detalhe`, **sem retry e sem terminar a execução com erro**. Conta 1 na cota, porque a SerpApi cobra. Qualquer outro erro segue a regra de 1 retry e erro. Motivo: no passo 6a, 5 de 8 chamadas voltaram assim, todas com datas do fim de outubro de 2027, e cada retry gastava uma busca a mais | 03/12 |
+| 45 | **O W4 fica publicado.** O n8n 2.20.11 só chama o workflow de erro publicado (passo 6a.3). Substitui o "fica inativo" da seção 8.7 | 09/12 |
+| 46 | **Duas opções de roteiro, as duas monitoradas.** A opção 1 é Roma e Sul, o roteiro atual, com volta por Roma, Nápoles, Bari ou Brindisi. A opção 2 é Roma, Veneza e Florença, só de trem, com ida e volta por Roma. As 4 rotas continuam. A GRU⇄FCO serve às duas opções, e as rotas com volta pelo Sul servem só à opção 1 | 09/12 |
+| 47 | **D1 aprovada:** uma combinação cujo último detalhe veio `sem_tarifa` sai da fila por 2 dias, depois 4, depois 7 (teto). Um `ok` zera a contagem, e erro de rede não bloqueia | 09/12 |
+| 48 | **D2 aprovada:** a chamada de ida e volta do Aviasales leva `return_at=2027-10` | 09/12 |
+| 49 | **Alvo do detalhe sem repetição:** uma combinação (rota, ida, volta) já detalhada com `ok` nos últimos 2 dias não volta a ser alvo das 09:00 nem das 15:00, mesmo que a linha do Aviasales dela siga sem confirmação | 09/12 |
 
 **Alvo:** 4 rotas — `GRU⇄FCO`, `GRU→FCO / NAP→GRU`, `GRU→FCO / BRI→GRU`, `GRU→FCO / BDS→GRU`. 11 datas de ida, de 2 em 2 dias: 01, 03, 05, 07, 09, 11, 13, 15, 17, 19 e 21/10/2027. Voltas de 10/10 a 01/11/2027 (9 a 11 noites). 2 adultos, BRL.
 
@@ -210,7 +217,9 @@ A regra da v5 exigia `bagagem_despachada = 'incluida'` para 🟢. Com esses dado
 | `incluida` | O texto diz que está incluída | Passa |
 | `nao_informada` | Nenhum texto sobre bagagem | **Passa**, com o rótulo `bagagem não confirmada` na mensagem |
 
-Se o mesmo texto disser que a bagagem está incluída **e** que é paga, vale `nao_incluida`. **Provisório:** frases como "1ª bagagem grátis, 2ª paga" cairiam aí e reprovariam tarifa boa. O passo 6 colhe os textos reais e revê esta regra.
+Se o mesmo texto disser que a bagagem está incluída **e** que é paga, vale `nao_incluida`.
+
+**Conferido no passo 6b: os `extensions` reais não trazem bagagem.** Nas 11 respostas de detalhe com tarifa (83 ofertas confirmadas), eles só falam de conforto e emissão ("Average legroom", "Wi-Fi for a fee", "In-seat USB outlet", "Carbon emissions estimate"), em inglês mesmo com `hl=pt`. As 83 ficaram `nao_informada`. **`nao_informada` é o caso normal**, e o rótulo `bagagem não confirmada` sai em quase toda oferta. "Wi-Fi for a fee" não é bagagem paga: a regra exige que o texto fale de bagagem. A bagagem só aparece nas opções de reserva da SerpApi, que custam uma busca a mais por oferta, e isso fica fora do desenho.
 
 Em vez de exigir prova de inclusão, reprova-se prova de exclusão. Mantém a intenção — não recomendar tarifa que vai custar mais R$ 400 em bagagem — sem travar o veredito. O rótulo avisa que a conferência fica para a hora da compra.
 
@@ -281,15 +290,15 @@ O slot das 01:00 **vira busca detalhada** quando o calendário das 00:00 marcar 
 | `price_insights` pode não vir em `type=3` | `nivel_google`, `tipico_min` e `tipico_max` ficam nulos. A condição (c) do 🟢 não dispara; (a) e (b) bastam. **O "forte candidato" depende dela** — nota em 6.1 |
 | `google_flights_calendar` type=2 pode truncar o intervalo de 23 dias | `06a` grava `intervalo_pedido` e `datas_recebidas`. Se truncar, `03_planejar_slot` passa a pedir em duas metades em noites alternadas: a primeira metade do intervalo nas noites de dia par, a segunda nas de dia ímpar. A aba `saude` mostra a cobertura |
 
-O passo 6 revela as duas com dado real.
+**Passo 6b:** em `type=1` o `price_insights` veio nas 11 respostas com tarifa. **Em `type=3` não há resposta, porque o `type=3` não roda no desenho atual** (0 de 45 buscas). O alvo do detalhe só pega oferta de bilhete único, e nas rotas com volta pelo Sul a única fonte de bilhete único é o próprio `type=3`: sem essa semente, ele nunca é escolhido, e essas rotas só têm ofertas de 2 bilhetes. A busca `type=3` com volta pelo Sul fica para depois do passo 8.
 
 ### 5.5 Aviasales — 6 chamadas, por código de aeroporto
 
 A v5 dizia "7 chamadas" e listava 6. **São 6**, e o número 7 era erro de contagem: 1 ida e volta, 1 ida de só ida e 4 voltas de só ida.
 
-E por código de **aeroporto**, não de cidade: `SAO` traz VCP e CGH, `ROM` traz CIA junto com FCO, e nenhum dos dois é a nossa rota. Comparar um voo de VCP com um mínimo de GRU é o que arruinaria a aba `fontes`. Então: `GRU⇄FCO`, `GRU→FCO`, `FCO→GRU`, `NAP→GRU`, `BRI→GRU`, `BDS→GRU`, com `departure_at=2027-10`.
+E por código de **aeroporto**, não de cidade: `SAO` traz VCP e CGH, `ROM` traz CIA junto com FCO, e nenhum dos dois é a nossa rota. Comparar um voo de VCP com um mínimo de GRU é o que arruinaria a aba `fontes`. Então: `GRU⇄FCO`, `GRU→FCO`, `FCO→GRU`, `NAP→GRU`, `BRI→GRU`, `BDS→GRU`, com `departure_at=2027-10`. A chamada de ida e volta leva também **`return_at=2027-10`** (decisão 48). Ela não aceita número de noites: sem o `return_at`, mais da metade das linhas de ida e volta voltava em 01/11, com 23 ou 24 noites, e caía em `noites_fora_janela` (passo 6b). Com ele, só a volta de 01/11 fica de fora; a sanidade (4.1) continua descartando o que sair de 9 a 11 noites.
 
-**De hora em hora**, intervalo no `00_config`. 144 chamadas/dia, ~4.400/mês. Sem cota mensal; 6 chamadas no mesmo minuto são 10% do menor limite relevante (60 req/min). Cache de até 7 dias com tarifas das últimas 48h: serve de varredura e de referência, **nunca** como oferta confirmada, e **nunca** gera 🟢 nem "forte candidato".
+**De hora em hora**, intervalo no `00_config`. 144 chamadas/dia, ~4.400/mês. Sem cota mensal; a documentação do Travelpayouts lista **600 requisições por minuto** para o `prices_for_dates` (consulta de 09/12/2026, pelo resumo da busca na web), e 6 chamadas no mesmo minuto ficam muito abaixo disso. Cache de até 7 dias com tarifas das últimas 48h: serve de varredura e de referência, **nunca** como oferta confirmada, e **nunca** gera 🟢 nem "forte candidato".
 
 ### 5.6 Ofertas de 2 bilhetes, e como uma delas fica confirmada
 
@@ -311,7 +320,7 @@ Sempre marcadas **"bilhetes separados"**, com o aviso de que perdem bagagem, pro
 2. Se não houver, **`GRU⇄FCO` com a mesma data de ida e o mesmo número de noites.** A mensagem diz a rota da comparação.
 3. Se nenhum dos dois existir, **não há comparação**: a oferta não vai à confirmação e sai com o rótulo `sem bilhete único para comparar`.
 
-O passo 2 é necessário, não opcional. Bilhete único nas rotas open-jaw (`NAP`, `BRI`, `BDS` na volta) só aparece em busca detalhada `type=3`, que acontece 2 a 3 vezes por dia. Sem o fallback, quase nunca haveria comparação nessas três rotas, e a regra dos R$ 300 travaria todas as ofertas de 2 bilhetes nelas. O `GRU⇄FCO` tem calendário todo dia (5.2), então a comparação quase sempre existe.
+O passo 2 é necessário, não opcional. Bilhete único nas rotas open-jaw (`NAP`, `BRI`, `BDS` na volta) só aparece em busca detalhada `type=3`, que no desenho atual não roda (5.4). Sem o fallback, quase nunca haveria comparação nessas três rotas, e a regra dos R$ 300 travaria todas as ofertas de 2 bilhetes nelas. O `GRU⇄FCO` tem calendário todo dia (5.2), então a comparação quase sempre existe.
 
 Gravação: `regra_normalizacao = 'soma_2_bilhetes'`. `escalas` e `duracao_min` guardam **o maior valor entre as duas pernas**, porque o filtro de 4.3 é por perna.
 
@@ -354,7 +363,7 @@ Sem as duas pernas confirmadas, uma oferta de 2 bilhetes nunca chega a 🟢 nem 
 | `outbound_date` | texto `AAAA-MM-DD` | |
 | `return_date` | texto `AAAA-MM-DD` | **Só em ida e volta** (`type=1`). Ausente em `type=2` |
 | `price` | inteiro | Na moeda pedida (`currency=BRL`) |
-| `low_price` | booleano | Verdadeiro quando o preço está a até 5% do mínimo do intervalo. É o único indicador de preço baixo |
+| `low_price` | booleano | **Só vem quando é verdadeiro** (preço a até 5% do mínimo do intervalo); nos outros itens o campo falta (passo 6b), e o normalizador grava nulo. É o único indicador de preço baixo |
 
 Parâmetros do calendário: `date_range_start` e `date_range_end` definem o intervalo de datas de ida; `round_trip_days` é a duração e **só vale com `type=1`**. Não existe `outbound_date` como parâmetro deste engine.
 
@@ -594,7 +603,7 @@ O `Mission_Control_Error_Handler` grava na `log_erros_producao` da Antere, lê a
 
 **`Voos_Italia_Erro`** resolve: `01_gatilho_erro` (errorTrigger) · `02_montar_aviso` (code: workflow, node, mensagem, hora) · `03_ler_destinatarios` (postgres, **`recebe_operacional`**) · `04_enviar_whatsapp`. Só Postgres e Evolution. Nenhum segredo de terceiro entra.
 
-**O W4 não tem workflow de erro, e fica inativo.** Apontá-lo para si mesmo entraria em laço. O n8n chama o workflow de erro de outro workflow independentemente de ele estar ativo, então ficar inativo é o estado correto e definitivo — não é pendência.
+**O W4 não tem workflow de erro, e fica publicado** (decisão 45). Apontá-lo para si mesmo entraria em laço. A v12 dizia que o n8n chama o workflow de erro mesmo inativo; no n8n 2.20.11 isso não vale. No passo 6a.3 o aviso não saía com o W4 inativo, e passou a sair depois de publicado. O único gatilho dele é a falha de outro workflow.
 
 As duas consequências, assumidas: se o W4 falhar, a falha aparece só na lista de execuções do n8n (por isso ele também tem `saveDataErrorExecution` ligado); e se a Evolution estiver fora do ar, o aviso de erro se perde, porque o caminho do aviso é o mesmo que quebrou. Nos dois casos quem cobre é a verificação externa (7.7) — que é, de novo, o único alerta que não depende da coisa que pode estar quebrada.
 
@@ -694,7 +703,7 @@ São **29 itens**: 26 números, com o 5 desdobrado em 5a, 5b e 5c.
 | 23 | Qualquer JSON de workflow no repositório | Nenhum telefone, nenhum token. Varredura real de `workflows/*.json` |
 | 24 | Slot das 01:00 com uma campeã de 2 bilhetes vinda das pernas da noite anterior | **Não confirma.** O slot das 01:00 só confirma bilhete único; a de 2 bilhetes espera as 09:00 e 15:00 |
 | 25 | Aviso de cota em 80% | Vai só para quem tem `recebe_operacional`, não para quem tem só `recebe_resumo` |
-| 26 | W1 falha com o W4 inativo | O n8n dispara o W4 de todo modo e o aviso sai. **Não é testável em laboratório**: sem execução manual, a prova é a primeira falha real. Entra na tabela final como "depende de operação real", e deve aparecer sozinho durante as 48h do passo 6 — a SerpApi vai falhar em algum momento, por tempo-limite ou por limite de taxa |
+| 26 | W1 falha com o W4 publicado (decisão 45) | O n8n dispara o W4 e o aviso sai. **Não é testável em laboratório**: sem execução manual, a prova é a primeira falha real. Entra na tabela final como "depende de operação real", e deve aparecer sozinho durante as 48h do passo 6 — a SerpApi vai falhar em algum momento, por tempo-limite ou por limite de taxa |
 
 As fixtures do calendário seguem o formato de 5.8. Um teste que passa com o formato errado não prova nada: o runner tem de ter ao menos um caso que **falha** quando a resposta vem com `calendar` no lugar de `prices`.
 
@@ -715,8 +724,8 @@ Deploy e commit ao fim de cada etapa; a configuração de 8.6 entra em cada work
 | 3 | `workflows/src/` com `veredito.js`, fixtures sintéticas e runner passando | — | **Concluído 02/12/2026** |
 | 4 | Construir o **W4** (é o menor e os outros dependem dele como workflow de erro); deploy e commit | 1, 2 | **Concluído 02/12/2026** |
 | 5 | Construir o **W1** inativo, com `ENVIAR_ALERTAS: false`; deploy e commit | 3, 4 | **Concluído 02/12/2026** |
-| 6 | Ativar o W1, coletar **48h** sem mensagem (`ENVIAR_ALERTAS` desligado). Conferir se o `json_restrictor` limita a resposta da Account API. Colher respostas reais, trocar as fixtures. Conferir: 7 buscas/dia, 144 Aviasales/dia, pernas gravadas e fora das views, 2 bilhetes, `regra_normalizacao`, inválidas por motivo, `datas_recebidas`, **se `price_insights` vem em `type=3`**, **se o `price` com `adults=2` é total**, e **quais textos de bagagem aparecem nos `extensions`** | 5 | **Em andamento.** 6a concluída (W1 ativo, W5 publicado, decisão 44); 48h desde 03/12/2026 00:09 |
-| 7 | Construir o **W2** inativo; testar veredito e forte candidato com as ofertas do banco. Desligar o `saveDataSuccessExecution` do W1. Deploy e commit | 6 | |
+| 6 | Ativar o W1, coletar **48h** sem mensagem (`ENVIAR_ALERTAS` desligado). Conferir se o `json_restrictor` limita a resposta da Account API. Colher respostas reais, trocar as fixtures. Conferir: 7 buscas/dia, 144 Aviasales/dia, pernas gravadas e fora das views, 2 bilhetes, `regra_normalizacao`, inválidas por motivo, `datas_recebidas`, **se `price_insights` vem em `type=3`**, **se o `price` com `adults=2` é total**, e **quais textos de bagagem aparecem nos `extensions`** | 5 | **Concluído 09/12/2026** (6a, 6a.2 e 6a.3 em 03/12; 6b em 09/12) |
+| 7 | Construir o **W2** inativo; testar veredito e forte candidato com as ofertas do banco. Desligar o `saveDataSuccessExecution` do W1. Deploy e commit | 6 | **Concluído 09/12/2026** |
 | 8 | Ativar o W2, ligar o `ENVIAR_ALERTAS` do W1 e desativar o monitor antigo, no mesmo dia | 7 | |
 | 9 | Inserir o token e construir o **W3**; deploy e commit | 1, 8 | |
 | 10 | Apresentar a verificação externa (UptimeRobot) e, com OK, configurar | 9 | |
