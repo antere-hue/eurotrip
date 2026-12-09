@@ -242,7 +242,7 @@ teste('invariantes — fixtures: sintéticas marcadas como tal; as de fixtures/ 
   for (const n of fs.readdirSync(FIX).filter((x) => x.endsWith('.json'))) assert.strictEqual(fixture(n)._sintetico, true, n);
   const reais = fs.readdirSync(FIX_REAL).filter((x) => x.endsWith('.json'));
   assert.deepStrictEqual(reais.sort(), ['aviasales_prices_for_dates.json', 'google_flights_calendar_type1.json', 'google_flights_calendar_type2.json',
-    'google_flights_calendar_type2_sem_resultados.json', 'google_flights_type1.json']);
+    'google_flights_calendar_type2_sem_resultados.json', 'google_flights_type1.json', 'w2_janelas_2026-12-08.json']);
   for (const n of reais) {
     const f = real(n);
     assert.strictEqual(f._real, true, n);
@@ -1537,6 +1537,202 @@ teste('47 e 49 — W1: o 02_ler_fila lê detalhes_recentes e agora; o 03 os pass
       detalhes_recentes: [det('1008-1017', 'ok', '2026-12-03T18:00:13Z')] } }] };
   const p = j0(rodarCode('03_planejar_slot', s, []));
   assert.deepStrictEqual([p.plano.serpapi.data_ida, p.plano.pulados[0].regra], ['2027-10-13', 49]);
+});
+
+
+// ================================================================== W2 (passo 7): resumos às 7h, 12h e 19h
+
+const W2_ARQ = path.join(SRC, '..', 'Voos_Italia_Resumo.json');
+const W2 = JSON.parse(fs.readFileSync(W2_ARQ, 'utf8'));
+const noW2 = (nome) => W2.nodes.find((n) => n.name === nome);
+// Roda um Code node do W2 como o n8n roda; $now só para o 02.
+function rodarW2(nome, saidas, extra) {
+  const e = extra || {};
+  const ref = (n) => ({ isExecuted: n in saidas, first: () => saidas[n][0], all: () => saidas[n] });
+  const inp = e.entrada || [];
+  const fn = new Function('$', '$input', '$getWorkflowStaticData', '$now', noW2(nome).parameters.jsCode);
+  const out = fn(ref, { first: () => inp[0], all: () => inp }, () => e.estado || {}, e.now);
+  saidas[nome] = out;
+  return out;
+}
+const agoraSP = (data, hora) => ({ setZone: (z) => { assert.strictEqual(z, 'America/Sao_Paulo'); return { toFormat: () => data, hour: hora }; } });
+const OF2 = (preco, extra) => Object.assign({ rota: 'GRU⇄FCO', perna: 'rt', bilhetes: 1, data_ida: '2027-10-05', data_volta: '2027-10-15', noites: 10,
+  preco_total: preco, preco_pp: preco / 2, cias: ['XA'], escalas: 1, via: ['LIS'], duracao_min: 900, bagagem_despachada: 'nao_informada',
+  confirmada: false, valido: true, nivel_google: null, criado_em: '2026-12-10T12:00:00Z' }, extra || {});
+// Uma execução do 00 ao 06, com o 03 e o 04 no lugar do banco.
+function resumoW2(hora, d3, d4, estado) {
+  const s = {};
+  rodarW2('00_config', s);
+  rodarW2('02_definir_janela', s, { now: agoraSP('2026-12-10', hora) });
+  s['03_ler_ofertas_janela'] = [{ json: Object.assign({ fim_utc: '2026-12-10T' + String(hora + 3).padStart(2, '0') + ':00:00Z', ofertas: [], ofertas_anteriores: [],
+    total_ofertas: (d3.ofertas || []).length, buscas: { ok: 5, sem_tarifa: 1, erro: 0 } }, d3) }];
+  s['04_ler_referencias'] = [{ json: Object.assign({ referencias: [], historico: { 'GRU⇄FCO': 3 }, tipico: {}, cota_usadas: 50,
+    horas: { horas_com_busca: 24, horas_esperadas: 24, ultima_busca: '10/12 09:00' } }, d4 || {}) }];
+  const r5 = rodarW2('05_ranking_veredito', s);
+  const est = estado || {};
+  const r6 = rodarW2('06_vale_enviar', s, { entrada: r5, estado: est });
+  return { r5: r5[0].json, r6: r6.length ? r6[0].json : null, estado: est, janela: s['02_definir_janela'][0].json };
+}
+
+teste('W2 — 22 completo: cada Code node do W2 começa com os módulos do manifesto; o 05 começa com o veredito.js', () => {
+  const manifesto = JSON.parse(fs.readFileSync(path.join(SRC, 'manifesto_sha256.json'), 'utf8'));
+  const m = manifesto.w2_code_nodes;
+  const codeNodes = W2.nodes.filter((n) => n.type === 'n8n-nodes-base.code').map((n) => n.name).sort();
+  assert.deepStrictEqual(m.nos.map((x) => x.no).sort(), codeNodes);
+  for (const x of m.nos) {
+    const prefixo = x.modulos.map((md) => {
+      const t = fs.readFileSync(path.join(SRC, md.arquivo), 'utf8');
+      assert.strictEqual(sha256(t), md.sha256, md.arquivo + ' mudou e o manifesto não (rode montar_w2.js)');
+      return t;
+    }).join('');
+    const js = noW2(x.no).parameters.jsCode;
+    assert.ok(js.slice(0, prefixo.length) === prefixo && js.length > prefixo.length, x.no + ': o começo do jsCode diverge dos módulos (rode montar_w2.js)');
+  }
+  assert.strictEqual(m.nos.find((x) => x.no === '05_ranking_veredito').modulos[0].arquivo, 'veredito.js');
+  const c = manifesto.copias_nos_nodes.find((x) => x.workflow === 'Voos_Italia_Resumo');
+  assert.strictEqual(c.situacao, 'no JSON desde o passo 7', 'a cópia do W2 ainda aparece como pendente');
+});
+
+teste('W2 — 8.4, 8.6 e 8.2: nós, inativo, VIAGEM, 0 7,12,19, configuração, credencial de cada nó, ordem linear', () => {
+  assert.deepStrictEqual(W2.settings, { executionOrder: 'v1', timezone: 'America/Sao_Paulo', errorWorkflow: 'FMJxBOdhzPi7e74h',
+    saveDataSuccessExecution: 'none', saveDataErrorExecution: 'all', availableInMCP: false });
+  assert.strictEqual(W2.active, false);
+  assert.deepStrictEqual(W2.tags, ['VIAGEM']);
+  assert.ok(W2.description && W2.description.length > 40 && W2.description.length <= 255, 'descrição: o MCP do n8n aceita até 255');
+  const funcionais = ['00_config', '01_agendamento_resumo', '02_definir_janela', '03_ler_ofertas_janela', '04_ler_referencias',
+    '05_ranking_veredito', '06_vale_enviar', '07_ler_destinatarios', '08_enviar_whatsapp'];
+  assert.deepStrictEqual(W2.nodes.filter((n) => n.type !== 'n8n-nodes-base.stickyNote').map((n) => n.name).sort(), funcionais);
+  const t = noW2('01_agendamento_resumo').parameters.rule.interval[0];
+  assert.deepStrictEqual([t.field, t.expression], ['cronExpression', '0 7,12,19 * * *']);
+  const quem = {};
+  for (const n of W2.nodes) if (n.credentials) for (const [tipo, v] of Object.entries(n.credentials)) quem[n.name] = [tipo, v.id, v.name];
+  const PG = ['postgres', 'ESsOJiJVbTZ5O5Ux', 'postgres_cloudfy'];
+  assert.deepStrictEqual(quem, { '03_ler_ofertas_janela': PG, '04_ler_referencias': PG, '07_ler_destinatarios': PG,
+    '08_enviar_whatsapp': ['httpHeaderAuth', 'HUdYU4DsaLiopzhL', 'Header Auth - Evolution Camburí'] });
+  const seq = ['01_agendamento_resumo', '00_config', '02_definir_janela', '03_ler_ofertas_janela', '04_ler_referencias', '05_ranking_veredito',
+    '06_vale_enviar', '07_ler_destinatarios', '08_enviar_whatsapp'];
+  for (let i = 0; i + 1 < seq.length; i++) assert.deepStrictEqual(W2.connections[seq[i]].main, [[{ node: seq[i + 1], type: 'main', index: 0 }]], seq[i]);
+  assert.strictEqual(Object.keys(W2.connections).length, seq.length - 1);
+  const titulo = noW2('Titulo');
+  assert.ok(W2.nodes.every((n) => n.position[1] >= titulo.position[1]) && W2.nodes.every((n) => n.position[0] >= titulo.position[0]), 'título fora do canto');
+  assert.ok(['Etapa 1', 'Etapa 2', 'Etapa 3'].every((n) => noW2(n)));
+  assert.ok(!/RODRIGO|TODOS/.test(JSON.stringify(W2)), 'as constantes antigas voltaram');
+  const e = noW2('08_enviar_whatsapp');
+  assert.strictEqual(e.parameters.jsonBody, '={{ { "number": $json.numero, "text": $json.texto } }}');
+  assert.deepStrictEqual(e.parameters.options.batching.batch, { batchSize: 1, batchInterval: 2000 });
+});
+
+teste('W2 — SQL: 03 e 04 só leem, com a janela como parâmetro único; 07 escolhe quem recebe pela marca, no banco', () => {
+  const ESCRITA = /\b(insert|update|delete|truncate|alter|drop|create)\b/i;
+  for (const n of ['03_ler_ofertas_janela', '04_ler_referencias', '07_ler_destinatarios']) {
+    const p = noW2(n).parameters;
+    assert.ok(!ESCRITA.test(p.query.replace(/--.*$/gm, '')), n + ' escreve');
+    assert.ok(/\$1::jsonb/.test(p.query) && /^=\{\{ \[ JSON\.stringify\(/.test(p.options.queryReplacement), n + ': parâmetro');
+  }
+  assert.ok(!/now\(\)/.test((noW2('03_ler_ofertas_janela').parameters.query + noW2('04_ler_referencias').parameters.query).replace(/--.*$/gm, '')), 'o 03/04 dependem do relógio do banco');
+  const d = noW2('07_ler_destinatarios').parameters.query;
+  assert.ok(/m\.tipo = 'resumo' and d\.recebe_resumo/.test(d) && /m\.tipo = 'operacional' and d\.recebe_operacional/.test(d) && /d\.ativo/.test(d));
+  assert.ok(/criado_em >= t\.inicio/.test(noW2('03_ler_ofertas_janela').parameters.query));
+});
+
+teste('W2 — janela de cada resumo: 7h = 19h→7h de ontem, 12h = 7h→12h, 19h = 12h→19h; anterior; disparo atrasado', () => {
+  const j7 = Resumo.janela('2026-12-01', 7);
+  assert.deepStrictEqual([j7.periodo, j7.rotulo, j7.inicio, j7.fim, j7.anterior_inicio, j7.quando],
+    ['madrugada', '19h→7h', { data: '2026-11-30', hora: 19 }, { data: '2026-12-01', hora: 7 }, { data: '2026-11-30', hora: 12 }, '01/12 07:00']);
+  const j12 = Resumo.janela('2026-12-01', 12);
+  assert.deepStrictEqual([j12.periodo, j12.inicio, j12.anterior_inicio], ['manhã', { data: '2026-12-01', hora: 7 }, { data: '2026-11-30', hora: 19 }]);
+  const j19 = Resumo.janela('2026-12-01', 19);
+  assert.deepStrictEqual([j19.periodo, j19.inicio, j19.anterior_inicio], ['tarde', { data: '2026-12-01', hora: 12 }, { data: '2026-12-01', hora: 7 }]);
+  assert.strictEqual(Resumo.janela('2026-12-01', 13).hora, 12, 'atrasado: vale o último resumo');
+  assert.deepStrictEqual([Resumo.janela('2026-12-01', 3).hora, Resumo.janela('2026-12-01', 3).data], [19, '2026-11-30']);
+  assert.deepStrictEqual(Resumo.janela('2027-01-01', 7).inicio, { data: '2026-12-31', hora: 19 });
+  const s = {};
+  rodarW2('02_definir_janela', s, { now: agoraSP('2026-12-10', 19) });
+  assert.strictEqual(s['02_definir_janela'][0].json.rotulo, '12h→19h');
+});
+
+teste('W2 — 05: forte candidato em bloco e no Top, rótulos do 🟡, 2 bilhetes com comparação, Melhor por rota com a opção (decisão 46), sem 📊', () => {
+  const forte = OF2(9000, { confirmada: true, nivel_google: 'low', tipico_min: 9500, tipico_max: 12000, link: 'https://www.google.com/travel/flights?tfs=X', data_ida: '2027-10-02', data_volta: '2027-10-12' });
+  const aConf = OF2(9600, { data_ida: '2027-10-03', data_volta: '2027-10-13' });
+  const dois = OF2(9300, { rota: 'GRU→FCO / NAP→GRU', bilhetes: 2, data_ida: '2027-10-05', noites: 10, data_volta: '2027-10-15' });
+  const unico = OF2(9900, { data_ida: '2027-10-05' });
+  const bri = OF2(9950, { rota: 'GRU→FCO / BRI→GRU', bilhetes: 2, data_ida: '2027-10-09', data_volta: '2027-10-19' });
+  const r = resumoW2(12, { ofertas: [forte, aConf, dois, unico, bri, OF2(9999, { valido: false, motivo_invalido: 'suspeito_pp' })] },
+    { tipico: { 'GRU⇄FCO': { tipico_min: 9500, tipico_max: 12000 } }, referencias: [{ rota: 'GRU⇄FCO', noites: 10, bilhetes: 1, min_hist_anterior: 9800, media_7d: 10100 }] });
+  const t = r.r5.texto;
+  assert.strictEqual(r.r6.acao, 'completa');
+  assert.ok(t.includes('⭐ *FORTE CANDIDATO* (histórico insuficiente: 3 de 14 dias)'), 'sem bloco ⭐');
+  assert.ok(t.includes('1. 🟡 ⭐ *R$ 9.000*'), 'forte fora da posição dele no Top');
+  assert.strictEqual((t.match(/https:\/\/www\.google\.com\/travel\/flights\?tfs=X/g) || []).length, 2, 'link do forte: bloco e Top, só ele');
+  assert.ok(t.startsWith('✈️ *Monitor Itália · Out/2027*\n🕗 10/12 12:00 · manhã (7h→12h)\n\n🟡 forte candidato'));
+  assert.ok(t.includes('a confirmar · histórico insuficiente (3 de 14 dias) · bagagem não confirmada'), 'rótulos do 🟡');
+  assert.ok(t.includes('GRU→FCO / NAP→GRU · bilhetes separados · vs 1 bilhete GRU⇄FCO R$ 9.900 (economia R$ 600)'));
+  assert.ok(t.includes('• GRU⇄FCO (opções 1 e 2): *R$ 9.000* (02/10) · 🔥 novo mínimo · típico Google R$ 9.500–R$ 12.000'));
+  assert.ok(t.includes('• GRU→FCO / NAP→GRU (opção 1): *R$ 9.300*') && t.includes('• GRU→FCO / BRI→GRU (opção 1): *R$ 9.950*'));
+  assert.ok(t.includes('⚠️ sem oferta válida nesta janela: GRU→FCO / BDS→GRU (opção 1)'));
+  assert.ok(t.includes('⚠️ 1 oferta(s) inválida(s) na janela, fora do ranking (suspeito_pp: 1)'));
+  assert.ok(t.includes('cota SerpApi 50/250 (20%)'));
+  assert.ok(!t.includes('📊'), 'linha do painel sem token');
+  assert.deepStrictEqual(r.r6.mensagens.map((m) => m.tipo), ['resumo']);
+});
+
+teste('W2 — 7.4: sem busca ok, nada; vazio 1 aviso por dia a quem opera; nada mudou, linha curta; forte novo é mudança; coletor parado às 7h', () => {
+  const sem = resumoW2(12, { buscas: { ok: 0, sem_tarifa: 0, erro: 6 }, total_ofertas: 0 });
+  assert.strictEqual(sem.r6, null, 'janela sem busca ok mandou algo');
+  const est = {};
+  const v1 = resumoW2(12, { total_ofertas: 0 }, null, est);
+  assert.deepStrictEqual([v1.r6.acao, v1.r6.mensagens.map((m) => m.tipo), est.aviso_vazio_dia], ['aviso_vazio', ['operacional'], '2026-12-10']);
+  assert.ok(/nenhuma oferta em nenhuma fonte na janela 7h→12h/.test(v1.r6.mensagens[0].texto));
+  assert.strictEqual(resumoW2(19, { total_ofertas: 0 }, null, est).r6, null, 'segundo aviso vazio no mesmo dia');
+  const a = OF2(10500);
+  const b = OF2(10600, { data_ida: '2027-10-06', data_volta: '2027-10-16' });
+  const igual = resumoW2(19, { ofertas: [a, b], ofertas_anteriores: [a, b] });
+  assert.strictEqual(igual.r6.acao, 'linha_curta');
+  assert.deepStrictEqual(igual.r6.mensagens.map((m) => m.texto), ['✈️ Monitor Itália · 10/12 19:00: nada mudou desde o resumo anterior.']);
+  const mudouPreco = resumoW2(19, { ofertas: [a, OF2(10590, { data_ida: '2027-10-06', data_volta: '2027-10-16' })], ofertas_anteriores: [a, b] });
+  assert.strictEqual(mudouPreco.r6.acao, 'completa');
+  assert.ok(mudouPreco.r5.texto.includes('↓ R$ 10 vs janela anterior'));
+  // Forte candidato novo conta como mudança, mesmo com o mesmo top: na janela anterior a oferta veio sem confirmação.
+  const f = OF2(9000, { confirmada: true, nivel_google: 'low', tipico_min: 9500, tipico_max: 12000 });
+  const virouForte = resumoW2(19, { ofertas: [f, b], ofertas_anteriores: [Object.assign({}, f, { confirmada: false }), b] });
+  assert.strictEqual(virouForte.r6.acao, 'completa', 'forte novo virou linha curta');
+  const parado = resumoW2(7, { ofertas: [a] }, { horas: { horas_com_busca: 11, horas_esperadas: 24, ultima_busca: '10/12 02:00' } });
+  assert.deepStrictEqual(parado.r6.mensagens.map((m) => m.tipo), ['resumo', 'operacional']);
+  assert.ok(parado.r6.mensagens[1].texto.includes('coletor: 11 de 24 horas com busca'));
+  assert.strictEqual(resumoW2(12, { ofertas: [a] }, { horas: { horas_com_busca: 11, horas_esperadas: 24 } }).r6.mensagens.length, 1, 'conferência fora das 7h');
+  assert.strictEqual(resumoW2(7, { ofertas: [a] }, { horas: { horas_com_busca: 12, horas_esperadas: 24 } }).r6.mensagens.length, 1, 'metade exata não é parado');
+});
+
+teste('W2 real 08/12 — as 3 janelas lidas do banco: veredito 🔴 (acima do teto), Melhor por rota com as opções, nada repetido', () => {
+  const f = real('w2_janelas_2026-12-08.json');
+  const ver = {};
+  for (const h of [7, 12, 19]) {
+    const d = f.janelas[String(h)];
+    const d3 = d._03_ler_ofertas_janela;
+    const invalidas = [];
+    for (const [m, n] of Object.entries(d3.meta.invalidas || {})) for (let i = 0; i < n; i++) invalidas.push({ perna: 'rt', valido: false, motivo_invalido: m });
+    const s = {};
+    rodarW2('00_config', s);
+    rodarW2('02_definir_janela', s, { now: agoraSP('2026-12-08', h) });
+    s['03_ler_ofertas_janela'] = [{ json: { fim_utc: d3.meta.fim_utc, ofertas: d3.ofertas.map((o) => Object.assign({ perna: 'rt', valido: true }, o)).concat(invalidas),
+      ofertas_anteriores: d3.anteriores, total_ofertas: d3.meta.total_ofertas, buscas: d3.meta.buscas } }];
+    s['04_ler_referencias'] = [{ json: d._04_ler_referencias }];
+    const r5 = rodarW2('05_ranking_veredito', s)[0].json;
+    const r6 = rodarW2('06_vale_enviar', s, { entrada: [{ json: r5 }], estado: {} });
+    ver[h] = { r5, acao: r6.length ? r6[0].json.acao : 'nada' };
+  }
+  assert.deepStrictEqual([ver[7].acao, ver[12].acao, ver[19].acao], ['completa', 'completa', 'completa']);
+  assert.ok(ver[7].r5.texto.includes('🔴 caro · melhor: R$ 10.361 (GRU⇄FCO)'));
+  assert.ok(ver[7].r5.texto.includes('• GRU→FCO / NAP→GRU (opção 1): *R$ 12.076* (15/10)'));
+  assert.ok(ver[7].r5.texto.includes('• GRU→FCO / BDS→GRU (opção 1): *R$ 15.783*'));
+  assert.ok(ver[12].r5.texto.includes('• GRU⇄FCO (opções 1 e 2): *R$ 10.361* (02/10) · mín. anterior R$ 10.273 · típico Google R$ 9.600–R$ 14.000'));
+  assert.ok(ver[19].r5.texto.includes('🔴 caro · melhor: R$ 10.622 (GRU⇄FCO)'));
+  assert.ok(ver[7].r5.texto.includes('cota SerpApi 43/250 (17,2%)'));
+  for (const h of [7, 12, 19]) {
+    const linhas = ver[h].r5.texto.split('\n').filter((l) => /^\d\. /.test(l));
+    assert.strictEqual(new Set(linhas).size, linhas.length, h + 'h: linha repetida no Top');
+    assert.ok(!ver[h].r5.texto.includes('📊'));
+  }
 });
 
 for (const t of testes) {

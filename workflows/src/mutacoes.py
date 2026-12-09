@@ -1,6 +1,6 @@
 # mutacoes.py — desfaz cada correção numa cópia descartável de workflows/ e confere que o teste dela falha.
 # Uso: python3 workflows/src/mutacoes.py   (sai 0 só se todas as mutações forem pegas)
-# '+' no fim do arquivo = edita e regenera os JSON (montar_w1.js e montar_w5.js) antes do teste; '=' = edita sem regenerar.
+# '+' no fim do arquivo = edita e regenera os JSON (montar_w1.js, montar_w5.js e montar_w2.js) antes do teste; '=' = edita sem regenerar.
 import shutil, subprocess, os, sys, tempfile
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TMP = os.path.join(tempfile.mkdtemp(prefix='mut_'), 'workflows')
@@ -63,6 +63,14 @@ MUT = [
  ('47 e 49: o 03 não passa os detalhes', 'montar_w1.js+', "agora: f.agora, detalhes_recentes: f.detalhes_recentes || [],", "agora: f.agora,", ['47 e 49 — W1']),
  ('48 desfeita: sem return_at', 'aviasales_query.js+', "    if (pedido.ida_e_volta) q.return_at = cfg.aviasales_mes_volta;", "", ['48 —']),
  ('48 no lugar errado: return_at em todas', 'aviasales_query.js+', "    if (pedido.ida_e_volta) q.return_at", "    if (true) q.return_at", ['48 — 05f']),
+ ('46: Melhor por rota sem a opção de roteiro', 'ranking_resumo.js+', "const OPCAO = { 'GRU⇄FCO': 'opções 1 e 2' };", "const OPCAO = {};", ['W2 — 05', 'W2 real 08/12']),
+ ('W2 janela das 7h começa às 7h', 'resumo.js+', "rotulo: '19h→7h', inicio: { data: ontem, hora: 19 }", "rotulo: '19h→7h', inicio: { data: dia, hora: 7 }", ['W2 — janela']),
+ ('W2 forte novo não conta como mudança', 'resumo.js+', "return !(atual || []).some((o) => o.forte_candidato && fortesAntes.indexOf(chave(o)) < 0);", "return true;", ['W2 — 7.4']),
+ ('W2 aviso vazio a cada resumo', 'montar_w2.js+', "if (m.marcar_aviso_vazio) estado.aviso_vazio_dia = r.data;", "", ['W2 — 7.4']),
+ ('W2 resumo a quem não tem recebe_resumo', 'montar_w2.js+', "(m.tipo = 'resumo' and d.recebe_resumo)", "(m.tipo = 'resumo')", ['W2 — SQL']),
+ ('W2 guarda execução com sucesso', 'montar_w2.js+', "saveDataSuccessExecution: 'none',", "saveDataSuccessExecution: 'all',", ['W2 — 8.4']),
+ ('W2 módulo editado sem regenerar o JSON', 'ranking_resumo.js=', "const RankingResumo", "// mudança\nconst RankingResumo", ['W2 — 22 completo']),
+ ('W2 sem busca ok manda mesmo assim', 'resumo.js+', "if (!s.buscas_ok_na_janela) return { acao: 'nada', para: null };", "", ['W2 — 7.4']),
  ('6b: fixture real com token', 'aviasales_prices_for_dates.json@', '"link": "/search/GRU0810FCO17101"', '"link": "/search/GRU0810FCO17101?t=CA1822"', ['invariantes — fixtures']),
 ]
 ok = True
@@ -75,7 +83,7 @@ for nome, arq, de, para, esperados in MUT:
     assert de in t, (nome, de)
     open(f, 'w').write(t.replace(de, para, 1))
     if regen:
-        for m in ('montar_w1.js', 'montar_w5.js'):
+        for m in ('montar_w1.js', 'montar_w5.js', 'montar_w2.js'):
             g = subprocess.run(['node', os.path.join(TMP, 'src', m)], capture_output=True, text=True)
             assert g.returncode == 0, (nome, g.stderr[-500:])
     r = subprocess.run(['node', os.path.join(TMP, 'src', 'test.js')], capture_output=True, text=True)

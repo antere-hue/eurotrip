@@ -1,5 +1,5 @@
 {
-  "_nota": "Manifesto do teste 22 (seções 8.5 e 10.1 da especificação v11). arquivos: o sha256 de cada módulo que vai colado em Code node. copias_nos_nodes: os nodes que começam com o veredito.js. w1_code_nodes: os módulos de cada Code node do W1, na ordem. O W2 (05_ranking_veredito) nasce no passo 7; até lá aparece como pendente.",
+  "_nota": "Manifesto do teste 22 (seções 8.5 e 10.1 da especificação v13). arquivos: o sha256 de cada módulo que vai colado em Code node. copias_nos_nodes: os nodes que começam com o veredito.js (W1 e W2). w1_code_nodes e w2_code_nodes: os módulos de cada Code node, na ordem.",
   "arquivos": {
     "veredito.js": "ad47019bcb3849b518071424b841ce4142ee3ea5447efc8bea800096dbd975c7",
     "aviso_erro.js": "b46b30832c3ed61037080b91bafac8f3277d5d67b1213922975f0c044062ff8a",
@@ -14,7 +14,9 @@
     "alertas.js": "b4892c8da457f9ac98544ae484016dfb83ee341e83075ac406499a67b7fe05a0",
     "mensagem.js": "a85017efa35b8adee6cab1984131457b8925f48f9eb3028a35f3779e641517d3",
     "alvo_detalhe.js": "933f5207fa41556e3c5f444c762320bbf65adf1ced253cd06e692276e838da68",
-    "aviasales_query.js": "fdcb39ba065a410fa331db5f61f188b8a197e870ee9b1e838f2b289927bb01d0"
+    "aviasales_query.js": "fdcb39ba065a410fa331db5f61f188b8a197e870ee9b1e838f2b289927bb01d0",
+    "resumo.js": "3c2b24123c46b8488890447b894a15c62bc6173a76f6e6cf4a5c63e246b67b6b",
+    "ranking_resumo.js": "4155e9b37e5ea634b33224800f147d05d49b88347adda91d934dab4e845a231e"
   },
   "copias_nos_nodes": [
     {
@@ -22,7 +24,7 @@
       "id": "tXocpPjqOa9GKJlP",
       "arquivo_json": "Voos_Italia_Resumo.json",
       "no": "05_ranking_veredito",
-      "situacao": "pendente: o node nasce no passo 7"
+      "situacao": "no JSON desde o passo 7"
     },
     {
       "workflow": "Voos_Italia_Coleta",
@@ -232,6 +234,66 @@
           {
             "arquivo": "alertas.js",
             "sha256": "b4892c8da457f9ac98544ae484016dfb83ee341e83075ac406499a67b7fe05a0"
+          }
+        ]
+      }
+    ]
+  },
+  "w2_code_nodes": {
+    "workflow": "Voos_Italia_Resumo",
+    "id": "tXocpPjqOa9GKJlP",
+    "arquivo_json": "Voos_Italia_Resumo.json",
+    "_nota": "Como no W1: cada Code node do W2 começa com o texto inteiro destes módulos, nesta ordem; depois vem o código do node.",
+    "nos": [
+      {
+        "no": "00_config",
+        "modulos": [
+          {
+            "arquivo": "config.js",
+            "sha256": "007909d2332f38875ecf0580e8f85a0083834d16873d3ac183027861a5c3f795"
+          }
+        ]
+      },
+      {
+        "no": "02_definir_janela",
+        "modulos": [
+          {
+            "arquivo": "resumo.js",
+            "sha256": "3c2b24123c46b8488890447b894a15c62bc6173a76f6e6cf4a5c63e246b67b6b"
+          }
+        ]
+      },
+      {
+        "no": "05_ranking_veredito",
+        "modulos": [
+          {
+            "arquivo": "veredito.js",
+            "sha256": "ad47019bcb3849b518071424b841ce4142ee3ea5447efc8bea800096dbd975c7"
+          },
+          {
+            "arquivo": "dois_bilhetes.js",
+            "sha256": "bb3da83fd03c2d2e08c6e71d34a349a2d4636c15a00b22d70d6b821ed43426ac"
+          },
+          {
+            "arquivo": "mensagem.js",
+            "sha256": "a85017efa35b8adee6cab1984131457b8925f48f9eb3028a35f3779e641517d3"
+          },
+          {
+            "arquivo": "resumo.js",
+            "sha256": "3c2b24123c46b8488890447b894a15c62bc6173a76f6e6cf4a5c63e246b67b6b"
+          },
+          {
+            "arquivo": "ranking_resumo.js",
+            "sha256": "4155e9b37e5ea634b33224800f147d05d49b88347adda91d934dab4e845a231e"
+          }
+        ]
+      },
+      {
+        "no": "06_vale_enviar",
+        "modulos": [
+          {
+            "arquivo": "resumo.js",
+            "sha256": "3c2b24123c46b8488890447b894a15c62bc6173a76f6e6cf4a5c63e246b67b6b"
           }
         ]
       }
