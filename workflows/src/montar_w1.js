@@ -619,8 +619,8 @@ const wf = {
     executionOrder: 'v1',
     timezone: 'America/Sao_Paulo',
     errorWorkflow: W4_ID,
-    // Passo 6: 'all' temporário, para conferir as respostas reais. Volta a 'none' no passo 7 (a saída do 14 tem telefones).
-    saveDataSuccessExecution: 'all',
+    // Passo 7 (C.1): 'none'. O 'all' do passo 6 serviu para conferir as respostas reais; a saída do 14 tem telefones.
+    saveDataSuccessExecution: 'none',
     saveDataErrorExecution: 'all',
     availableInMCP: false,
   },
@@ -642,7 +642,7 @@ manifesto.copias_nos_nodes = manifesto.copias_nos_nodes.filter((c) => c.workflow
 for (const n of Object.keys(MODULOS).filter((n) => MODULOS[n][0] === 'veredito.js')) {
   manifesto.copias_nos_nodes.push({ workflow: 'Voos_Italia_Coleta', id: '5yXBvFrm6PBBm77w', arquivo_json: 'Voos_Italia_Coleta.json', no: n, situacao: 'no JSON desde o passo 5' });
 }
-manifesto._nota = 'Manifesto do teste 22 (seções 8.5 e 10.1 da especificação v11). arquivos: o sha256 de cada módulo que vai colado em Code node. copias_nos_nodes: os nodes que começam com o veredito.js. w1_code_nodes: os módulos de cada Code node do W1, na ordem. O W2 (05_ranking_veredito) nasce no passo 7; até lá aparece como pendente.';
+manifesto._nota = 'Manifesto do teste 22 (seções 8.5 e 10.1 da especificação v13). arquivos: o sha256 de cada módulo que vai colado em Code node. copias_nos_nodes: os nodes que começam com o veredito.js (W1 e W2). w1_code_nodes e w2_code_nodes: os módulos de cada Code node, na ordem.';
 
 if (require.main === module) {
   fs.writeFileSync(SAIDA, JSON.stringify(wf, null, 2) + '\n');

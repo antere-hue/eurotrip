@@ -893,9 +893,9 @@ teste('W1 — 22 completo: cada Code node começa com os módulos do manifesto, 
 });
 
 teste('W1 — configuração de 8.6, credencial de cada nó pela tabela 8.2 e nós de 8.4', () => {
-  // Passo 6: saveDataSuccessExecution 'all' é temporário (conferir respostas reais); o passo 7 volta para 'none'.
+  // Passo 7 (C.1): saveDataSuccessExecution volta a 'none' (o 'all' do passo 6 era temporário).
   assert.deepStrictEqual(W1.settings, { executionOrder: 'v1', timezone: 'America/Sao_Paulo', errorWorkflow: 'FMJxBOdhzPi7e74h',
-    saveDataSuccessExecution: 'all', saveDataErrorExecution: 'all', availableInMCP: false });
+    saveDataSuccessExecution: 'none', saveDataErrorExecution: 'all', availableInMCP: false });
   assert.strictEqual(W1.active, false);
   assert.deepStrictEqual(W1.tags, ['VIAGEM']);
   const t = noW1('01_agendamento_slot').parameters.rule.interval[0];

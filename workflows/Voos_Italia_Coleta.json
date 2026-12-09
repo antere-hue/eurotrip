@@ -10,7 +10,7 @@
     "executionOrder": "v1",
     "timezone": "America/Sao_Paulo",
     "errorWorkflow": "FMJxBOdhzPi7e74h",
-    "saveDataSuccessExecution": "all",
+    "saveDataSuccessExecution": "none",
     "saveDataErrorExecution": "all",
     "availableInMCP": false
   },
