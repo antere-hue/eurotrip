@@ -1,31 +1,742 @@
 {
-  "_sintetico": true,
-  "_nota": "Resposta inventada no formato presumido do google_flights da SerpApi, type=1 (ida e volta). Trocar por resposta real no passo 6.",
-  "search_metadata": { "status": "Success", "google_flights_url": "https://www.google.com/travel/flights?tfs=SINTETICO-RT" },
-  "search_parameters": { "engine": "google_flights", "type": "1", "departure_id": "GRU", "arrival_id": "FCO", "outbound_date": "2027-10-05", "return_date": "2027-10-15", "adults": "2", "currency": "BRL", "hl": "pt", "gl": "br" },
+  "_real": true,
+  "_buscado_em": "2026-12-08T12:00:00Z",
+  "_execucao_n8n": 173871,
+  "_busca_id": 824,
+  "_nota": "Resposta real do google_flights type=1, GRU⇄FCO 02/10→11/10/2027, adults=2. Os extensions de cada voo não trazem frase de bagagem. Sanitizada: search_metadata reduzido a status e created_at; tokens (departure_token), links com parâmetro de conta e URLs de imagem trocados por \"<removido>\"; links do Aviasales sem a query string.",
+  "airports": [
+    {
+      "arrival": [
+        {
+          "city": "Roma",
+          "image": "<removido>",
+          "airport": {
+            "id": "FCO",
+            "name": "Aeroporto Internacional de Roma"
+          },
+          "country": "Itália",
+          "thumbnail": "<removido>",
+          "country_code": "IT"
+        }
+      ],
+      "departure": [
+        {
+          "city": "São Paulo",
+          "image": "<removido>",
+          "airport": {
+            "id": "GRU",
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos–Governador André Franco Montoro"
+          },
+          "country": "Brasil",
+          "thumbnail": "<removido>",
+          "country_code": "BR"
+        }
+      ]
+    },
+    {
+      "arrival": [
+        {
+          "city": "São Paulo",
+          "image": "<removido>",
+          "airport": {
+            "id": "GRU",
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos–Governador André Franco Montoro"
+          },
+          "country": "Brasil",
+          "thumbnail": "<removido>",
+          "country_code": "BR"
+        }
+      ],
+      "departure": [
+        {
+          "city": "Roma",
+          "image": "<removido>",
+          "airport": {
+            "id": "FCO",
+            "name": "Aeroporto Internacional de Roma"
+          },
+          "country": "Itália",
+          "thumbnail": "<removido>",
+          "country_code": "IT"
+        }
+      ]
+    }
+  ],
   "best_flights": [
     {
+      "type": "Round trip",
+      "price": 10361,
       "flights": [
-        { "departure_airport": { "id": "GRU", "time": "2027-10-05 17:30" }, "arrival_airport": { "id": "LIS", "time": "2027-10-06 07:10" }, "duration": 580, "airline": "Companhia Ficticia A", "flight_number": "XA 101", "extensions": ["Average legroom (31 in)", "Carbon emissions estimate: 650 kg"] },
-        { "departure_airport": { "id": "LIS", "time": "2027-10-06 09:00" }, "arrival_airport": { "id": "FCO", "time": "2027-10-06 12:50" }, "duration": 170, "airline": "Companhia Ficticia A", "flight_number": "XA 202", "extensions": ["1 free checked bag"] }
+        {
+          "airline": "British Airways",
+          "legroom": "79 cm",
+          "airplane": "Airbus A350",
+          "duration": 680,
+          "overnight": true,
+          "extensions": [
+            "Average legroom (79 cm)",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 985 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "BA 246",
+          "arrival_airport": {
+            "id": "LHR",
+            "name": "Aeroporto de Londres-Heathrow",
+            "time": "2027-10-03 06:50"
+          },
+          "departure_airport": {
+            "id": "GRU",
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos–Governador André Franco Montoro",
+            "time": "2027-10-02 15:30"
+          }
+        },
+        {
+          "airline": "British Airways",
+          "legroom": "74 cm",
+          "airplane": "Airbus A320neo",
+          "duration": 160,
+          "extensions": [
+            "Below average legroom (74 cm)",
+            "Wi-Fi for a fee",
+            "In-seat USB outlet",
+            "Carbon emissions estimate: 224 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "BA 552",
+          "arrival_airport": {
+            "id": "FCO",
+            "name": "Aeroporto Internacional de Roma",
+            "time": "2027-10-03 14:20"
+          },
+          "departure_airport": {
+            "id": "LHR",
+            "name": "Aeroporto de Londres-Heathrow",
+            "time": "2027-10-03 10:40"
+          }
+        }
       ],
-      "layovers": [ { "duration": 110, "name": "Lisboa", "id": "LIS", "overnight": false } ],
-      "total_duration": 860,
-      "price": 9400,
-      "type": "Round trip"
+      "layovers": [
+        {
+          "id": "LHR",
+          "name": "Aeroporto de Londres-Heathrow",
+          "duration": 230
+        }
+      ],
+      "airline_logo": "<removido>",
+      "total_duration": 1070,
+      "departure_token": "<removido>",
+      "carbon_emissions": {
+        "this_flight": 1210000,
+        "difference_percent": -1,
+        "typical_for_this_route": 1224000
+      }
+    },
+    {
+      "type": "Round trip",
+      "price": 11327,
+      "flights": [
+        {
+          "airline": "Iberia",
+          "legroom": "79 cm",
+          "airplane": "Airbus A330",
+          "duration": 625,
+          "overnight": true,
+          "extensions": [
+            "Average legroom (79 cm)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 959 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "IB 272",
+          "arrival_airport": {
+            "id": "MAD",
+            "name": "Aeroporto de Madrid Adolfo Suarez-Barajas",
+            "time": "2027-10-03 10:55"
+          },
+          "departure_airport": {
+            "id": "GRU",
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos–Governador André Franco Montoro",
+            "time": "2027-10-02 19:30"
+          }
+        },
+        {
+          "airline": "Iberia",
+          "legroom": "71 cm",
+          "airplane": "Airbus A321",
+          "duration": 145,
+          "extensions": [
+            "Below average legroom (71 cm)",
+            "Wi-Fi for a fee",
+            "In-seat USB outlet",
+            "Carbon emissions estimate: 273 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "IB 651",
+          "arrival_airport": {
+            "id": "FCO",
+            "name": "Aeroporto Internacional de Roma",
+            "time": "2027-10-03 15:25"
+          },
+          "departure_airport": {
+            "id": "MAD",
+            "name": "Aeroporto de Madrid Adolfo Suarez-Barajas",
+            "time": "2027-10-03 13:00"
+          },
+          "often_delayed_by_over_30_min": true
+        }
+      ],
+      "layovers": [
+        {
+          "id": "MAD",
+          "name": "Aeroporto de Madrid Adolfo Suarez-Barajas",
+          "duration": 125
+        }
+      ],
+      "airline_logo": "<removido>",
+      "total_duration": 895,
+      "departure_token": "<removido>",
+      "carbon_emissions": {
+        "this_flight": 1233000,
+        "difference_percent": 1,
+        "typical_for_this_route": 1224000
+      }
+    },
+    {
+      "type": "Round trip",
+      "price": 12477,
+      "flights": [
+        {
+          "airline": "ITA",
+          "legroom": "79 cm",
+          "airplane": "Airbus A330-900neo",
+          "duration": 695,
+          "overnight": true,
+          "extensions": [
+            "Average legroom (79 cm)",
+            "Wi-Fi for a fee",
+            "In-seat USB outlet",
+            "On-demand video",
+            "Carbon emissions estimate: 1077 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "AZ 679",
+          "arrival_airport": {
+            "id": "FCO",
+            "name": "Aeroporto Internacional de Roma",
+            "time": "2027-10-03 11:30"
+          },
+          "departure_airport": {
+            "id": "GRU",
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos–Governador André Franco Montoro",
+            "time": "2027-10-02 18:55"
+          }
+        }
+      ],
+      "airline_logo": "<removido>",
+      "total_duration": 695,
+      "departure_token": "<removido>",
+      "carbon_emissions": {
+        "this_flight": 1078000,
+        "difference_percent": -12,
+        "typical_for_this_route": 1224000
+      }
     }
   ],
   "other_flights": [
     {
+      "type": "Round trip",
+      "price": 11357,
       "flights": [
-        { "departure_airport": { "id": "GRU", "time": "2027-10-05 22:00" }, "arrival_airport": { "id": "MAD", "time": "2027-10-06 13:00" }, "duration": 600, "airline": "Companhia Ficticia B", "flight_number": "XB 300", "extensions": ["Checked baggage for a fee"] },
-        { "departure_airport": { "id": "MAD", "time": "2027-10-06 15:00" }, "arrival_airport": { "id": "FCO", "time": "2027-10-06 17:30" }, "duration": 150, "airline": "Companhia Ficticia B", "flight_number": "XB 301", "extensions": [] }
+        {
+          "airline": "Iberia",
+          "legroom": "79 cm",
+          "airplane": "Airbus A330",
+          "duration": 625,
+          "overnight": true,
+          "extensions": [
+            "Average legroom (79 cm)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 959 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "IB 268",
+          "arrival_airport": {
+            "id": "MAD",
+            "name": "Aeroporto de Madrid Adolfo Suarez-Barajas",
+            "time": "2027-10-03 05:35"
+          },
+          "departure_airport": {
+            "id": "GRU",
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos–Governador André Franco Montoro",
+            "time": "2027-10-02 14:10"
+          }
+        },
+        {
+          "airline": "Iberia",
+          "legroom": "71 cm",
+          "airplane": "Airbus A320",
+          "duration": 145,
+          "extensions": [
+            "Below average legroom (71 cm)",
+            "Wi-Fi for a fee",
+            "In-seat USB outlet",
+            "Carbon emissions estimate: 252 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "IB 649",
+          "arrival_airport": {
+            "id": "FCO",
+            "name": "Aeroporto Internacional de Roma",
+            "time": "2027-10-03 13:55"
+          },
+          "departure_airport": {
+            "id": "MAD",
+            "name": "Aeroporto de Madrid Adolfo Suarez-Barajas",
+            "time": "2027-10-03 11:30"
+          }
+        }
       ],
-      "layovers": [ { "duration": 120, "name": "Madri", "id": "MAD", "overnight": false } ],
-      "total_duration": 870,
-      "price": 8900,
-      "type": "Round trip"
+      "layovers": [
+        {
+          "id": "MAD",
+          "name": "Aeroporto de Madrid Adolfo Suarez-Barajas",
+          "duration": 355
+        }
+      ],
+      "airline_logo": "<removido>",
+      "total_duration": 1125,
+      "departure_token": "<removido>",
+      "carbon_emissions": {
+        "this_flight": 1211000,
+        "difference_percent": -1,
+        "typical_for_this_route": 1224000
+      }
+    },
+    {
+      "type": "Round trip",
+      "price": 11593,
+      "flights": [
+        {
+          "airline": "United",
+          "legroom": "79 cm",
+          "airplane": "Boeing 787",
+          "duration": 575,
+          "overnight": true,
+          "extensions": [
+            "Average legroom (79 cm)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 767 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "UA 148",
+          "arrival_airport": {
+            "id": "EWR",
+            "name": "Aeroporto Internacional de Newark",
+            "time": "2027-10-03 05:35"
+          },
+          "departure_airport": {
+            "id": "GRU",
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos–Governador André Franco Montoro",
+            "time": "2027-10-02 21:00"
+          }
+        },
+        {
+          "airline": "United",
+          "legroom": "79 cm",
+          "airplane": "Boeing 777",
+          "duration": 505,
+          "overnight": true,
+          "extensions": [
+            "Average legroom (79 cm)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 972 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "UA 40",
+          "arrival_airport": {
+            "id": "FCO",
+            "name": "Aeroporto Internacional de Roma",
+            "time": "2027-10-04 07:35"
+          },
+          "departure_airport": {
+            "id": "EWR",
+            "name": "Aeroporto Internacional de Newark",
+            "time": "2027-10-03 17:10"
+          }
+        }
+      ],
+      "layovers": [
+        {
+          "id": "EWR",
+          "name": "Aeroporto Internacional de Newark",
+          "duration": 695
+        }
+      ],
+      "airline_logo": "<removido>",
+      "total_duration": 1775,
+      "departure_token": "<removido>",
+      "carbon_emissions": {
+        "this_flight": 1740000,
+        "difference_percent": 42,
+        "typical_for_this_route": 1224000
+      }
+    },
+    {
+      "type": "Round trip",
+      "price": 12040,
+      "flights": [
+        {
+          "airline": "LATAM",
+          "legroom": "79 cm",
+          "airplane": "Boeing 787",
+          "duration": 605,
+          "overnight": true,
+          "extensions": [
+            "Average legroom (79 cm)",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 869 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "LA 8066",
+          "arrival_airport": {
+            "id": "MAD",
+            "name": "Aeroporto de Madrid Adolfo Suarez-Barajas",
+            "time": "2027-10-03 14:20"
+          },
+          "departure_airport": {
+            "id": "GRU",
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos–Governador André Franco Montoro",
+            "time": "2027-10-02 23:15"
+          },
+          "plane_and_crew_by": "Latam Airlines Brasil",
+          "ticket_also_sold_by": [
+            "Iberia"
+          ]
+        },
+        {
+          "airline": "Iberia",
+          "legroom": "71 cm",
+          "airplane": "Airbus A320",
+          "duration": 150,
+          "extensions": [
+            "Below average legroom (71 cm)",
+            "Wi-Fi for a fee",
+            "In-seat USB outlet",
+            "Carbon emissions estimate: 252 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "IB 655",
+          "arrival_airport": {
+            "id": "FCO",
+            "name": "Aeroporto Internacional de Roma",
+            "time": "2027-10-03 19:35"
+          },
+          "departure_airport": {
+            "id": "MAD",
+            "name": "Aeroporto de Madrid Adolfo Suarez-Barajas",
+            "time": "2027-10-03 17:05"
+          },
+          "ticket_also_sold_by": [
+            "LATAM"
+          ]
+        }
+      ],
+      "layovers": [
+        {
+          "id": "MAD",
+          "name": "Aeroporto de Madrid Adolfo Suarez-Barajas",
+          "duration": 165
+        }
+      ],
+      "airline_logo": "<removido>",
+      "total_duration": 920,
+      "departure_token": "<removido>",
+      "carbon_emissions": {
+        "this_flight": 1122000,
+        "difference_percent": -8,
+        "typical_for_this_route": 1224000
+      }
+    },
+    {
+      "type": "Round trip",
+      "price": 12495,
+      "flights": [
+        {
+          "airline": "Iberia",
+          "legroom": "79 cm",
+          "airplane": "Airbus A330",
+          "duration": 625,
+          "overnight": true,
+          "extensions": [
+            "Average legroom (79 cm)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 959 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "IB 268",
+          "arrival_airport": {
+            "id": "MAD",
+            "name": "Aeroporto de Madrid Adolfo Suarez-Barajas",
+            "time": "2027-10-03 05:35"
+          },
+          "departure_airport": {
+            "id": "GRU",
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos–Governador André Franco Montoro",
+            "time": "2027-10-02 14:10"
+          },
+          "ticket_also_sold_by": [
+            "LATAM"
+          ]
+        },
+        {
+          "airline": "Iberia",
+          "legroom": "71 cm",
+          "airplane": "Airbus A321",
+          "duration": 150,
+          "extensions": [
+            "Below average legroom (71 cm)",
+            "Wi-Fi for a fee",
+            "In-seat USB outlet",
+            "Carbon emissions estimate: 273 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "IB 647",
+          "arrival_airport": {
+            "id": "FCO",
+            "name": "Aeroporto Internacional de Roma",
+            "time": "2027-10-03 11:15"
+          },
+          "departure_airport": {
+            "id": "MAD",
+            "name": "Aeroporto de Madrid Adolfo Suarez-Barajas",
+            "time": "2027-10-03 08:45"
+          },
+          "ticket_also_sold_by": [
+            "LATAM"
+          ]
+        }
+      ],
+      "layovers": [
+        {
+          "id": "MAD",
+          "name": "Aeroporto de Madrid Adolfo Suarez-Barajas",
+          "duration": 190
+        }
+      ],
+      "airline_logo": "<removido>",
+      "total_duration": 965,
+      "departure_token": "<removido>",
+      "carbon_emissions": {
+        "this_flight": 1233000,
+        "difference_percent": 1,
+        "typical_for_this_route": 1224000
+      }
+    },
+    {
+      "type": "Round trip",
+      "price": 13158,
+      "flights": [
+        {
+          "airline": "ITA",
+          "legroom": "79 cm",
+          "airplane": "Airbus A330-900neo",
+          "duration": 695,
+          "overnight": true,
+          "extensions": [
+            "Average legroom (79 cm)",
+            "Wi-Fi for a fee",
+            "In-seat USB outlet",
+            "On-demand video",
+            "Carbon emissions estimate: 1077 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "AZ 675",
+          "arrival_airport": {
+            "id": "FCO",
+            "name": "Aeroporto Internacional de Roma",
+            "time": "2027-10-03 06:50"
+          },
+          "departure_airport": {
+            "id": "GRU",
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos–Governador André Franco Montoro",
+            "time": "2027-10-02 14:15"
+          }
+        }
+      ],
+      "airline_logo": "<removido>",
+      "total_duration": 695,
+      "departure_token": "<removido>",
+      "carbon_emissions": {
+        "this_flight": 1078000,
+        "difference_percent": -12,
+        "typical_for_this_route": 1224000
+      }
+    },
+    {
+      "type": "Round trip",
+      "price": 13634,
+      "flights": [
+        {
+          "airline": "LATAM",
+          "legroom": "79 cm",
+          "airplane": "Boeing 777",
+          "duration": 685,
+          "overnight": true,
+          "extensions": [
+            "Average legroom (79 cm)",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 1081 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "LA 8120",
+          "arrival_airport": {
+            "id": "FCO",
+            "name": "Aeroporto Internacional de Roma",
+            "time": "2027-10-03 10:15"
+          },
+          "departure_airport": {
+            "id": "GRU",
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos–Governador André Franco Montoro",
+            "time": "2027-10-02 17:50"
+          },
+          "plane_and_crew_by": "Latam Airlines Brasil"
+        }
+      ],
+      "airline_logo": "<removido>",
+      "total_duration": 685,
+      "departure_token": "<removido>",
+      "carbon_emissions": {
+        "this_flight": 1082000,
+        "difference_percent": -12,
+        "typical_for_this_route": 1224000
+      }
+    },
+    {
+      "type": "Round trip",
+      "price": 14197,
+      "flights": [
+        {
+          "airline": "LATAM",
+          "legroom": "79 cm",
+          "airplane": "Boeing 777",
+          "duration": 630,
+          "overnight": true,
+          "extensions": [
+            "Average legroom (79 cm)",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 982 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "LA 8114",
+          "arrival_airport": {
+            "id": "BCN",
+            "name": "Aeroporto de Barcelona El Prat",
+            "time": "2027-10-03 09:40"
+          },
+          "departure_airport": {
+            "id": "GRU",
+            "name": "Aeroporto Internacional de São Paulo/Guarulhos–Governador André Franco Montoro",
+            "time": "2027-10-02 18:10"
+          },
+          "plane_and_crew_by": "Latam Airlines Brasil"
+        },
+        {
+          "airline": "ITA",
+          "legroom": "76 cm",
+          "airplane": "Airbus A220-300 Passenger",
+          "duration": 105,
+          "extensions": [
+            "Average legroom (76 cm)",
+            "Wi-Fi for a fee",
+            "In-seat USB outlet",
+            "Carbon emissions estimate: 191 kg"
+          ],
+          "airline_logo": "<removido>",
+          "travel_class": "Economy",
+          "flight_number": "AZ 77",
+          "arrival_airport": {
+            "id": "FCO",
+            "name": "Aeroporto Internacional de Roma",
+            "time": "2027-10-03 13:25"
+          },
+          "departure_airport": {
+            "id": "BCN",
+            "name": "Aeroporto de Barcelona El Prat",
+            "time": "2027-10-03 11:40"
+          }
+        }
+      ],
+      "layovers": [
+        {
+          "id": "BCN",
+          "name": "Aeroporto de Barcelona El Prat",
+          "duration": 120
+        }
+      ],
+      "airline_logo": "<removido>",
+      "total_duration": 855,
+      "departure_token": "<removido>",
+      "carbon_emissions": {
+        "this_flight": 1175000,
+        "difference_percent": -4,
+        "typical_for_this_route": 1224000
+      }
     }
   ],
-  "price_insights": { "lowest_price": 8900, "price_level": "low", "typical_price_range": [9800, 12500] }
+  "price_insights": {
+    "price_level": "typical",
+    "lowest_price": 10361,
+    "typical_price_range": [
+      9600,
+      14000
+    ]
+  },
+  "search_metadata": {
+    "status": "Success",
+    "created_at": "2026-12-08 12:00:00 UTC"
+  },
+  "search_parameters": {
+    "gl": "br",
+    "hl": "pt",
+    "type": "1",
+    "stops": 2,
+    "adults": 2,
+    "engine": "google_flights",
+    "currency": "BRL",
+    "arrival_id": "FCO",
+    "return_date": "2027-10-11",
+    "departure_id": "GRU",
+    "outbound_date": "2027-10-02"
+  }
 }

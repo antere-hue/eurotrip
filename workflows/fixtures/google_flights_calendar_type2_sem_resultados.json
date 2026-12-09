@@ -1,0 +1,28 @@
+{
+  "_real": true,
+  "_buscado_em": "2026-12-06T06:00:01Z",
+  "_execucao_n8n": 167971,
+  "_busca_id": 484,
+  "_nota": "Resposta real do google_flights_calendar type=2 sem resultados, FCO→GRU 10/10–01/11. Vira sem_tarifa (decisão 44). Sanitizada: search_metadata reduzido a status e created_at; tokens (departure_token), links com parâmetro de conta e URLs de imagem trocados por \"<removido>\"; links do Aviasales sem a query string.",
+  "search_metadata": {
+    "status": "Success",
+    "created_at": "2026-12-06 06:00:01 UTC"
+  },
+  "search_parameters": {
+    "gl": "br",
+    "hl": "pt",
+    "type": "2",
+    "stops": 2,
+    "adults": 2,
+    "engine": "google_flights_calendar",
+    "currency": "BRL",
+    "arrival_id": "GRU",
+    "departure_id": "FCO",
+    "date_range_end": "2027-11-01",
+    "date_range_start": "2027-10-10"
+  },
+  "error": "Google Flights Calendar hasn't returned any results for this query.",
+  "search_information": {
+    "flights_results_state": "Fully empty"
+  }
+}

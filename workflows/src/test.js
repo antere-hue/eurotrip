@@ -214,8 +214,13 @@ const PainelToken = require(path.join(SRC, 'painel_token.js'));
 const CONTA_LIVRE = { total_searches_left: 200, this_month_usage: 50, plan_renewal_date: '2027-01-05' };
 const LIVRE = Cota.estado(CONTA_LIVRE, null, CFG);
 
-const FIX = path.join(SRC, '..', 'fixtures');
+// Passo 6b: as fixtures de workflows/fixtures/ são respostas reais (_real: true), colhidas do banco do n8n e sanitizadas.
+// As sintéticas ficam em fixtures/sinteticas/ e servem só aos cenários que a coleta real ainda não produziu
+// (truncamento, resultado de VCP, tarifa abaixo do teto, type=3, valores exatos dos testes de veredito).
+const FIX = path.join(SRC, '..', 'fixtures', 'sinteticas');
+const FIX_REAL = path.join(SRC, '..', 'fixtures');
 const fixture = (n) => JSON.parse(fs.readFileSync(path.join(FIX, n), 'utf8'));
+const real = (n) => JSON.parse(fs.readFileSync(path.join(FIX_REAL, n), 'utf8'));
 
 // Passa a resposta de cada fixture pelo seu normalizador, como o W1 fará.
 function todasAsOfertasDasFixtures() {
@@ -232,8 +237,21 @@ function todasAsOfertasDasFixtures() {
   return out;
 }
 
-teste('invariantes — fixtures marcadas como sintéticas', () => {
+teste('invariantes — fixtures: sintéticas marcadas como tal; as de fixtures/ são reais, com data da busca', () => {
   for (const n of fs.readdirSync(FIX).filter((x) => x.endsWith('.json'))) assert.strictEqual(fixture(n)._sintetico, true, n);
+  const reais = fs.readdirSync(FIX_REAL).filter((x) => x.endsWith('.json'));
+  assert.deepStrictEqual(reais.sort(), ['aviasales_prices_for_dates.json', 'google_flights_calendar_type1.json', 'google_flights_calendar_type2.json',
+    'google_flights_calendar_type2_sem_resultados.json', 'google_flights_type1.json']);
+  for (const n of reais) {
+    const f = real(n);
+    assert.strictEqual(f._real, true, n);
+    assert.ok(/^2026-12-\d\dT/.test(f._buscado_em), n + ': sem data da busca');
+    const txt = JSON.stringify(f);
+    assert.ok(!/api_?key|serpapi\.com\/searches|[?&]t=|marker=/i.test(txt), n + ': chave ou link de conta');
+    assert.ok(!/"[a-z_]*token":"(?!<removido>)/i.test(txt), n + ': token');
+    const semPreco = txt.replace(/"(price|lowest_price|this_flight|typical_for_this_route)":\d+/g, '');
+    assert.ok(!/\d{10,}/.test(semPreco), n + ': sequência de 10+ dígitos fora de preço');
+  }
 });
 
 teste('invariantes — toda oferta: total para 2, regra_normalizacao preenchida, calendário nunca confirmado, perna certa', () => {
@@ -1235,6 +1253,73 @@ teste('W4 — aviso_erro.js confere com o manifesto, e o 02_montar_aviso do JSON
 });
 
 // ================================================================== execução
+
+// ================================================================== passo 6b: respostas reais, decisão 44 e W5
+
+// Roda o jsCode de um Code node do JSON gerado, como o n8n roda: $('nó') devolve a saída daquele nó, $input a entrada.
+function rodaCode(wf, nome, ctx, input) {
+  const code = wf.nodes.find((x) => x.name === nome).parameters.jsCode;
+  const $ = (n) => { if (!(n in ctx)) throw new Error('nó não executado ' + n); const v = ctx[n]; return { isExecuted: true, first: () => ({ json: v }), all: () => [{ json: v }] }; };
+  const $input = { first: () => (input === undefined ? undefined : { json: input }), all: () => (input === undefined ? [] : [{ json: input }]) };
+  return new Function('$', '$input', 'module', code)($, $input, undefined)[0].json;
+}
+const ctxSanidade = { adultos_busca: 2, min_valido_rota_perna: null };
+
+teste('6b real — calendário type=1 (08/12): 21 datas, prices, low_price só quando verdadeiro, total para 2', () => {
+  const f = real('google_flights_calendar_type1.json');
+  assert.ok(Array.isArray(f.prices) && !('calendar' in f));
+  assert.ok(f.prices.every((p) => p.return_date && Number.isInteger(p.price) && (!('low_price' in p) || p.low_price === true)));
+  const r = NormSerp.normalizar(f, { engine: 'google_flights_calendar', type: 1, rota: 'GRU⇄FCO', perna: 'rt', round_trip_days: 10,
+    intervalo: { de: '2027-10-01', ate: '2027-10-21' } }, CFG, Bagagem);
+  assert.deepStrictEqual([r.status, r.ofertas.length, r.datas_recebidas, r.truncado], ['ok', 21, 21, false]);
+  assert.deepStrictEqual([r.ofertas[0].data_ida, r.ofertas[0].data_volta, r.ofertas[0].noites, r.ofertas[0].preco_total, r.ofertas[0].low_price],
+    ['2027-10-01', '2027-10-11', 10, 10376, true]);
+  assert.strictEqual(r.ofertas[20].data_volta, '2027-10-31');
+  for (const o of r.ofertas) {
+    assert.deepStrictEqual([o.regra_normalizacao, o.confirmada, o.preco_pp * 2], ['nenhuma', false, o.preco_total]);
+    assert.strictEqual(Veredito.sanidade(o, ctxSanidade, CFG).valido, true);
+  }
+});
+
+teste('6b real — calendário type=2 com preços (08/12, GRU→FCO): sem return_date, 21 datas, perna de só ida', () => {
+  const f = real('google_flights_calendar_type2.json');
+  assert.ok(f.prices.every((p) => !('return_date' in p)));
+  const r = NormSerp.normalizar(f, { engine: 'google_flights_calendar', type: 2, rota: 'GRU→FCO', perna: 'ida',
+    intervalo: { de: '2027-10-01', ate: '2027-10-21' } }, CFG, Bagagem);
+  assert.deepStrictEqual([r.status, r.ofertas.length, r.truncado], ['ok', 21, false]);
+  assert.ok(r.ofertas.every((o) => o.data_volta === null && o.noites === null && o.perna === 'ida'));
+  assert.strictEqual(Math.min(...r.ofertas.map((o) => o.preco_total)), 5421);
+});
+
+teste('6b real — detalhe type=1 (08/12, 02/10→11/10): 10 ofertas confirmadas, price_insights, nenhuma frase de bagagem', () => {
+  const f = real('google_flights_type1.json');
+  assert.deepStrictEqual([f.best_flights.length, f.other_flights.length, f.price_insights.price_level], [3, 7, 'typical']);
+  const r = NormSerp.normalizar(f, { engine: 'google_flights', type: 1, rota: 'GRU⇄FCO', perna: 'rt', data_ida: '2027-10-02', data_volta: '2027-10-11', noites: 9 }, CFG, Bagagem);
+  assert.deepStrictEqual([r.status, r.ofertas.length], ['ok', 10]);
+  assert.deepStrictEqual([r.ofertas[0].preco_total, r.ofertas[0].nivel_google, r.ofertas[0].tipico_min, r.ofertas[0].tipico_max], [10361, 'typical', 9600, 14000]);
+  assert.ok(r.ofertas.every((o) => o.confirmada === true && o.regra_normalizacao === 'nenhuma' && o.bagagem_despachada === 'nao_informada'));
+  // os extensions reais são de conforto e emissão, não de bagagem; "Wi-Fi for a fee" não pode virar bagagem paga
+  const ext = [...new Set([].concat(...f.best_flights.concat(f.other_flights).map((o) => [].concat(...o.flights.map((v) => v.extensions || [])))))];
+  assert.ok(ext.includes('Wi-Fi for a fee') && ext.every((e) => !/bag|bagag|mala/i.test(e)), ext.join(' | '));
+  assert.strictEqual(Bagagem.ler(['Wi-Fi for a fee', 'In-seat USB outlet']), 'nao_informada');
+});
+
+teste('6b real — Aviasales (08/12): preço de 1 adulto ×2; 2 das 4 linhas voltam em 01/11 e caem em noites_fora_janela', () => {
+  const r = NormAvia.normalizar(real('aviasales_prices_for_dates.json'), { origem: 'GRU', destino: 'FCO', ida_e_volta: true }, CFG);
+  assert.deepStrictEqual(r.ofertas.map((o) => [o.data_ida, o.data_volta, o.noites, o.preco_total]),
+    [['2027-10-08', '2027-11-01', 24, 10028], ['2027-10-08', '2027-10-17', 9, 10608], ['2027-10-07', '2027-10-17', 10, 10788], ['2027-10-09', '2027-11-01', 23, 10902]]);
+  assert.ok(r.ofertas.every((o) => o.regra_normalizacao === 'aviasales_x2_adultos' && o.preco_total === o.preco_pp * 2 && o.confirmada === false));
+  assert.deepStrictEqual(r.ofertas.map((o) => Veredito.sanidade(o, ctxSanidade, CFG).motivo_invalido), ['noites_fora_janela', null, null, 'noites_fora_janela']);
+});
+
+teste('6b — price com adults=2 é total: o mesmo voo no detalhe real e no Aviasales ×2 diferem 6–8%, não 50%', () => {
+  // 08/10→17/10 (9 noites) e 07/10→17/10 (10 noites), mesmo dia de busca: banco do passo 6 (A8 do registro).
+  for (const [serp, avia2] of [[11354, 10518], [11483, 10608], [11595, 10788], [11466, 10788]]) {
+    const razao = serp / avia2;
+    assert.ok(razao > 1.0 && razao < 1.15, 'razão ' + razao);
+    assert.ok(Math.abs(serp / 2 - avia2) / avia2 > 0.4, 'parece por pessoa');
+  }
+});
 
 const falharam = [];
 for (const t of testes) {

@@ -1,19 +1,138 @@
 {
-  "_sintetico": true,
-  "_nota": "Formato do google_flights_calendar conforme a documentação oficial da SerpApi consultada em 02/12/2026 (seção 5.8 da especificação v10): array prices, com outbound_date, return_date (só em type=1), price inteiro e low_price. Valores inventados. type=1, round_trip_days=10, idas de 2 em 2 dias de 01 a 21/10/2027. Trocar por resposta real no passo 6.",
-  "search_metadata": { "status": "Success" },
-  "search_parameters": { "engine": "google_flights_calendar", "type": "1", "departure_id": "GRU", "arrival_id": "FCO", "date_range_start": "2027-10-01", "date_range_end": "2027-10-21", "round_trip_days": "10", "adults": "2", "currency": "BRL", "stops": "2" },
+  "_real": true,
+  "_buscado_em": "2026-12-08T03:00:01Z",
+  "_execucao_n8n": 172953,
+  "_busca_id": 765,
+  "_nota": "Resposta real do google_flights_calendar type=1, GRU⇄FCO, round_trip_days=10. low_price só aparece quando é verdadeiro. Sanitizada: search_metadata reduzido a status e created_at; tokens (departure_token), links com parâmetro de conta e URLs de imagem trocados por \"<removido>\"; links do Aviasales sem a query string.",
+  "search_metadata": {
+    "status": "Success",
+    "created_at": "2026-12-08 03:00:01 UTC"
+  },
+  "search_parameters": {
+    "gl": "br",
+    "hl": "pt",
+    "type": "1",
+    "stops": 2,
+    "adults": 2,
+    "engine": "google_flights_calendar",
+    "currency": "BRL",
+    "arrival_id": "FCO",
+    "departure_id": "GRU",
+    "date_range_end": "2027-10-21",
+    "round_trip_days": 10,
+    "date_range_start": "2027-10-01"
+  },
   "prices": [
-    { "outbound_date": "2027-10-01", "return_date": "2027-10-11", "price": 9900, "low_price": false },
-    { "outbound_date": "2027-10-03", "return_date": "2027-10-13", "price": 9600, "low_price": false },
-    { "outbound_date": "2027-10-05", "return_date": "2027-10-15", "price": 9300, "low_price": true },
-    { "outbound_date": "2027-10-07", "return_date": "2027-10-17", "price": 9700, "low_price": false },
-    { "outbound_date": "2027-10-09", "return_date": "2027-10-19", "price": 10200, "low_price": false },
-    { "outbound_date": "2027-10-11", "return_date": "2027-10-21", "price": 10100, "low_price": false },
-    { "outbound_date": "2027-10-13", "return_date": "2027-10-23", "price": 9800, "low_price": false },
-    { "outbound_date": "2027-10-15", "return_date": "2027-10-25", "price": 9500, "low_price": false },
-    { "outbound_date": "2027-10-17", "return_date": "2027-10-27", "price": 9450, "low_price": true },
-    { "outbound_date": "2027-10-19", "return_date": "2027-10-29", "price": 9750, "low_price": false },
-    { "outbound_date": "2027-10-21", "return_date": "2027-10-31", "price": 9850, "low_price": false }
+    {
+      "price": 10376,
+      "low_price": true,
+      "return_date": "2027-10-11",
+      "outbound_date": "2027-10-01"
+    },
+    {
+      "price": 11357,
+      "return_date": "2027-10-12",
+      "outbound_date": "2027-10-02"
+    },
+    {
+      "price": 11280,
+      "return_date": "2027-10-13",
+      "outbound_date": "2027-10-03"
+    },
+    {
+      "price": 11280,
+      "return_date": "2027-10-14",
+      "outbound_date": "2027-10-04"
+    },
+    {
+      "price": 11357,
+      "return_date": "2027-10-15",
+      "outbound_date": "2027-10-05"
+    },
+    {
+      "price": 11483,
+      "return_date": "2027-10-16",
+      "outbound_date": "2027-10-06"
+    },
+    {
+      "price": 11595,
+      "return_date": "2027-10-17",
+      "outbound_date": "2027-10-07"
+    },
+    {
+      "price": 11280,
+      "return_date": "2027-10-18",
+      "outbound_date": "2027-10-08"
+    },
+    {
+      "price": 11357,
+      "return_date": "2027-10-19",
+      "outbound_date": "2027-10-09"
+    },
+    {
+      "price": 11280,
+      "return_date": "2027-10-20",
+      "outbound_date": "2027-10-10"
+    },
+    {
+      "price": 11280,
+      "return_date": "2027-10-21",
+      "outbound_date": "2027-10-11"
+    },
+    {
+      "price": 11357,
+      "return_date": "2027-10-22",
+      "outbound_date": "2027-10-12"
+    },
+    {
+      "price": 10846,
+      "low_price": true,
+      "return_date": "2027-10-23",
+      "outbound_date": "2027-10-13"
+    },
+    {
+      "price": 10957,
+      "return_date": "2027-10-24",
+      "outbound_date": "2027-10-14"
+    },
+    {
+      "price": 10846,
+      "low_price": true,
+      "return_date": "2027-10-25",
+      "outbound_date": "2027-10-15"
+    },
+    {
+      "price": 11357,
+      "return_date": "2027-10-26",
+      "outbound_date": "2027-10-16"
+    },
+    {
+      "price": 10846,
+      "low_price": true,
+      "return_date": "2027-10-27",
+      "outbound_date": "2027-10-17"
+    },
+    {
+      "price": 11280,
+      "return_date": "2027-10-28",
+      "outbound_date": "2027-10-18"
+    },
+    {
+      "price": 10846,
+      "low_price": true,
+      "return_date": "2027-10-29",
+      "outbound_date": "2027-10-19"
+    },
+    {
+      "price": 10846,
+      "low_price": true,
+      "return_date": "2027-10-30",
+      "outbound_date": "2027-10-20"
+    },
+    {
+      "price": 10957,
+      "return_date": "2027-10-31",
+      "outbound_date": "2027-10-21"
+    }
   ]
 }

@@ -1,95 +1,116 @@
 {
-  "_sintetico": true,
-  "_nota": "Formato do google_flights_calendar conforme a documentação oficial (seção 5.8 da v10): em type=2 não vem return_date. Valores inventados. Volta NAP→GRU pedida de 10/10 a 01/11/2027 (23 datas); TRUNCADA de propósito, só 15 datas voltam, para o teste 12. Trocar por resposta real no passo 6.",
+  "_real": true,
+  "_buscado_em": "2026-12-08T05:00:00Z",
+  "_execucao_n8n": 173103,
+  "_busca_id": 779,
+  "_nota": "Resposta real do google_flights_calendar type=2 (só ida), GRU→FCO. Sem return_date. low_price só aparece quando é verdadeiro. Sanitizada: search_metadata reduzido a status e created_at; tokens (departure_token), links com parâmetro de conta e URLs de imagem trocados por \"<removido>\"; links do Aviasales sem a query string.",
   "search_metadata": {
     "status": "Success"
   },
   "search_parameters": {
-    "engine": "google_flights_calendar",
+    "gl": "br",
+    "hl": "pt",
     "type": "2",
-    "departure_id": "NAP",
-    "arrival_id": "GRU",
-    "date_range_start": "2027-10-10",
-    "date_range_end": "2027-11-01",
-    "adults": "2",
+    "stops": 2,
+    "adults": 2,
+    "engine": "google_flights_calendar",
     "currency": "BRL",
-    "stops": "2"
+    "arrival_id": "FCO",
+    "departure_id": "GRU",
+    "date_range_end": "2027-10-21",
+    "date_range_start": "2027-10-01"
   },
   "prices": [
     {
-      "outbound_date": "2027-10-10",
-      "price": 4300,
-      "low_price": false
+      "price": 7665,
+      "outbound_date": "2027-10-01"
     },
     {
-      "outbound_date": "2027-10-11",
-      "price": 4150,
-      "low_price": false
+      "price": 7143,
+      "outbound_date": "2027-10-02"
     },
     {
-      "outbound_date": "2027-10-12",
-      "price": 4400,
-      "low_price": false
+      "price": 7143,
+      "outbound_date": "2027-10-03"
     },
     {
-      "outbound_date": "2027-10-13",
-      "price": 4050,
-      "low_price": true
+      "price": 7143,
+      "outbound_date": "2027-10-04"
     },
     {
-      "outbound_date": "2027-10-14",
-      "price": 4200,
-      "low_price": false
+      "price": 7143,
+      "outbound_date": "2027-10-05"
     },
     {
-      "outbound_date": "2027-10-15",
-      "price": 3990,
-      "low_price": true
+      "price": 7809,
+      "outbound_date": "2027-10-06"
     },
     {
-      "outbound_date": "2027-10-16",
-      "price": 4100,
-      "low_price": false
+      "price": 7809,
+      "outbound_date": "2027-10-07"
     },
     {
-      "outbound_date": "2027-10-17",
-      "price": 4250,
-      "low_price": false
+      "price": 7837,
+      "outbound_date": "2027-10-08"
     },
     {
-      "outbound_date": "2027-10-18",
-      "price": 4350,
-      "low_price": false
+      "price": 7837,
+      "outbound_date": "2027-10-09"
     },
     {
-      "outbound_date": "2027-10-19",
-      "price": 4000,
-      "low_price": true
+      "price": 7171,
+      "outbound_date": "2027-10-10"
     },
     {
-      "outbound_date": "2027-10-20",
-      "price": 4120,
-      "low_price": false
+      "price": 7171,
+      "outbound_date": "2027-10-11"
     },
     {
-      "outbound_date": "2027-10-21",
-      "price": 4080,
-      "low_price": false
+      "price": 7171,
+      "outbound_date": "2027-10-12"
     },
     {
-      "outbound_date": "2027-10-22",
-      "price": 4300,
-      "low_price": false
+      "price": 7171,
+      "outbound_date": "2027-10-13"
     },
     {
-      "outbound_date": "2027-10-23",
-      "price": 4180,
-      "low_price": false
+      "price": 7171,
+      "outbound_date": "2027-10-14"
     },
     {
-      "outbound_date": "2027-10-24",
-      "price": 4220,
-      "low_price": false
+      "price": 5421,
+      "low_price": true,
+      "outbound_date": "2027-10-15"
+    },
+    {
+      "price": 5421,
+      "low_price": true,
+      "outbound_date": "2027-10-16"
+    },
+    {
+      "price": 5421,
+      "low_price": true,
+      "outbound_date": "2027-10-17"
+    },
+    {
+      "price": 5421,
+      "low_price": true,
+      "outbound_date": "2027-10-18"
+    },
+    {
+      "price": 5571,
+      "low_price": true,
+      "outbound_date": "2027-10-19"
+    },
+    {
+      "price": 5421,
+      "low_price": true,
+      "outbound_date": "2027-10-20"
+    },
+    {
+      "price": 5421,
+      "low_price": true,
+      "outbound_date": "2027-10-21"
     }
   ]
 }
