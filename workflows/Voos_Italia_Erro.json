@@ -2,7 +2,7 @@
   "id": "FMJxBOdhzPi7e74h",
   "name": "Voos_Italia_Erro",
   "description": "Workflow de erro da Etapa 1 (viagem Itália Out/2027): avisa por WhatsApp, só a quem opera, quando o W1, o W2 ou o W3 falham. Fica inativo de propósito; o n8n o chama mesmo assim.",
-  "active": false,
+  "active": true,
   "versionId": "000922af-4f1f-414e-bd59-d9f42def9669",
   "tags": [
     "VIAGEM"

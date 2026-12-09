@@ -25,6 +25,7 @@ const CRED = {
   postgres: { postgres: { id: 'ESsOJiJVbTZ5O5Ux', name: 'postgres_cloudfy' } },
 };
 const W4_ID = 'FMJxBOdhzPi7e74h';
+const W5_ID = 'JX6ApsdKEzU9vlim'; // Voos_Italia_Cota
 
 // ------------------------------------------------------------------ código próprio dos Code nodes
 // Trechos repetidos de propósito em cada node (um Code node não enxerga o outro).
@@ -71,9 +72,14 @@ return [{ json: { data: f.data, hora: Number(f.hora), cota_inicio: cota, plano, 
 const p = $('03_planejar_slot').first().json;
 const r = $input.first().json || {};
 // Erro de rede, de HTTP ou da própria SerpApi chega aqui como dado (o 05a não para o workflow).
-const falhou = Boolean(r.error);
+// Decisão 44: "hasn't returned any results for this query" (calendário ou detalhe) é falta de tarifa, não falha.
+const SEM_RESULTADOS = /hasn['’]t returned any results for this query/i;
+const textoErro = (e) => (typeof e === 'string' ? e : (e && (e.message || e.description)) || JSON.stringify(e));
+const semResultados = Boolean(r.error) && SEM_RESULTADOS.test(textoErro(r.error));
+// Sem resultados não repete (a mesma pergunta dá a mesma resposta). Qualquer outro erro segue como antes.
+const falhou = Boolean(r.error) && !semResultados;
 const d = Cota.decidirRetry(1, falhou, Cota.depoisDoConsumo(p.cota_inicio, 1, cfg), cfg);
-return [{ json: { primeira_falhou: falhou, tentar_de_novo: d.tentar_de_novo === true } }];`,
+return [{ json: { primeira_falhou: falhou, sem_resultados: semResultados, tentar_de_novo: d.tentar_de_novo === true } }];`,
 
   '06a_normalizar_serpapi': `const cfg = $('00_config').first().json;
 const executado = (nome) => { try { const r = $(nome); if (r.isExecuted === false) return false; return r.all().length > 0; } catch (e) { return false; } };
@@ -84,6 +90,8 @@ if ($('05c_conferir_serpapi').first().json.tentar_de_novo === true && executado(
   tentativas.push({ resposta: $('05e_buscar_serpapi_retry').first().json, retry: true });
 }
 const textoErro = (e) => (typeof e === 'string' ? e : (e && (e.message || e.description)) || JSON.stringify(e));
+// Decisão 44: "hasn't returned any results for this query" (calendário ou detalhe) é falta de tarifa, não falha.
+const SEM_RESULTADOS = /hasn['’]t returned any results for this query/i;
 const buscas = [];
 const ofertas = [];
 let ultimo = null;
@@ -91,8 +99,11 @@ for (const t of tentativas) {
   const r = t.resposta || {};
   // A mensagem de erro de um nó HTTP pode trazer a URL com a chave: limpa antes de gravar em voos.buscas.
   const erro = r.error ? AvisoErro.limpar(textoErro(r.error), 500) : null;
-  const res = NormalizarSerpApi.normalizar(erro ? { error: erro } : r, pedido, cfg, Bagagem);
-  const detalhe = res.status === 'erro' ? AvisoErro.limpar(res.erro_detalhe || erro || 'erro', 500) : null;
+  // Sem resultados: grava sem_tarifa com o texto em erro_detalhe; não conta como falha (o 11c não para o W1).
+  const semResultados = erro !== null && SEM_RESULTADOS.test(erro);
+  const res = semResultados ? { status: 'sem_tarifa', erro_detalhe: erro, datas_recebidas: null, ofertas: [] }
+    : NormalizarSerpApi.normalizar(erro ? { error: erro } : r, pedido, cfg, Bagagem);
+  const detalhe = res.status === 'erro' || semResultados ? AvisoErro.limpar(res.erro_detalhe || erro || 'erro', 500) : null;
   const linha = Buscas.linhaBusca(pedido, { status: res.status, erro_detalhe: detalhe, datas_recebidas: res.datas_recebidas, cache: false },
     { adultos: cfg.adultos, hora: p.hora, retry: t.retry });
   const k = buscas.length;
@@ -443,11 +454,15 @@ const L1 = 0, L2 = 760, L3 = 1360, L4 = 1960, L5 = 2560;
 no('01_agendamento_slot', 'n8n-nodes-base.scheduleTrigger', 1.2, 0, L1, { rule: { interval: [{ field: 'cronExpression', expression: '0 * * * *' }] } });
 code('00_config', DX, L1);
 pg('02_ler_fila', 2 * DX, L1, SQL_LER_FILA, null, { onError: 'continueErrorOutput' });
-no('02a_ler_conta_serpapi', 'n8n-nodes-base.httpRequest', 4.4, 3 * DX, L1, {
-  url: 'https://serpapi.com/account.json',
-  authentication: 'genericCredentialType', genericAuthType: 'httpQueryAuth',
-  options: { timeout: 20000 },
-}, { credentials: CRED.serpapi, onError: 'continueRegularOutput' });
+// 6a.2 / decisão 43: a Account API devolve a chave em texto. Quem chama é o W5 (Voos_Italia_Cota), que não guarda
+// execução e devolve só os quatro números; o W1 nunca vê a resposta crua.
+no('02a_ler_conta_serpapi', 'n8n-nodes-base.executeWorkflow', 1.2, 3 * DX, L1, {
+  source: 'database',
+  workflowId: { __rl: true, mode: 'id', value: W5_ID },
+  workflowInputs: { mappingMode: 'defineBelow', value: {}, matchingColumns: [], schema: [], attemptToConvertTypes: false, convertFieldsToString: true },
+  mode: 'once',
+  options: { waitForSubWorkflow: true },
+}, { onError: 'continueRegularOutput' });
 code('02b_extrair_conta', 4 * DX, L1);
 code('03_planejar_slot', 5 * DX, L1);
 no('02e_esperar_banco', 'n8n-nodes-base.wait', 1.1, 3 * DX, L1 + 200, { resume: 'timeInterval', amount: 20, unit: 'seconds' }, { webhookId: uuid('02e/webhook') });
@@ -597,7 +612,8 @@ const wf = {
     executionOrder: 'v1',
     timezone: 'America/Sao_Paulo',
     errorWorkflow: W4_ID,
-    saveDataSuccessExecution: 'none',
+    // Passo 6: 'all' temporário, para conferir as respostas reais. Volta a 'none' no passo 7 (a saída do 14 tem telefones).
+    saveDataSuccessExecution: 'all',
     saveDataErrorExecution: 'all',
     availableInMCP: false,
   },

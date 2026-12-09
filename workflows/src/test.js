@@ -892,15 +892,16 @@ teste('W1 — 22 completo: cada Code node começa com os módulos do manifesto, 
 });
 
 teste('W1 — configuração de 8.6, credencial de cada nó pela tabela 8.2 e nós de 8.4', () => {
+  // Passo 6: saveDataSuccessExecution 'all' é temporário (conferir respostas reais); o passo 7 volta para 'none'.
   assert.deepStrictEqual(W1.settings, { executionOrder: 'v1', timezone: 'America/Sao_Paulo', errorWorkflow: 'FMJxBOdhzPi7e74h',
-    saveDataSuccessExecution: 'none', saveDataErrorExecution: 'all', availableInMCP: false });
+    saveDataSuccessExecution: 'all', saveDataErrorExecution: 'all', availableInMCP: false });
   assert.strictEqual(W1.active, false);
   assert.deepStrictEqual(W1.tags, ['VIAGEM']);
   const t = noW1('01_agendamento_slot').parameters.rule.interval[0];
   assert.deepStrictEqual([t.field, t.expression], ['cronExpression', '0 * * * *']);
   const SERP = ['httpQueryAuth', 'aaoIxZBpn4dZnmNw', 'Google Voos (SerpApi)'];
   const esperado = {
-    '02a_ler_conta_serpapi': SERP, '05a_buscar_serpapi': SERP, '05e_buscar_serpapi_retry': SERP,
+    '05a_buscar_serpapi': SERP, '05e_buscar_serpapi_retry': SERP,
     '05b_buscar_aviasales': ['httpHeaderAuth', '6yUxxXTV6eWONdTA', 'Travelpayouts Token'],
     '15_enviar_alerta': ['httpHeaderAuth', 'HUdYU4DsaLiopzhL', 'Header Auth - Evolution Camburí'],
   };
@@ -1248,7 +1249,8 @@ teste('W4 — aviso_erro.js confere com o manifesto, e o 02_montar_aviso do JSON
     assert.ok(no, c.workflow + ': node ' + c.no + ' não existe no JSON');
     assert.ok(copiaConfere(no.parameters && no.parameters.jsCode, texto), c.workflow + ': a cópia no node ' + c.no + ' diverge do aviso_erro.js');
     assert.strictEqual(wf.settings && wf.settings.errorWorkflow, undefined, 'o W4 não pode ter workflow de erro');
-    assert.strictEqual(wf.active, false, 'o W4 fica inativo');
+    // Passo 6a.3: inativo, o n8n 2.20 não chamava o W4 como workflow de erro. Publicado (ativo) é o estado certo; fica assim.
+    assert.strictEqual(wf.active, true, 'o W4 fica publicado (6a.3)');
   }
 });
 
@@ -1291,6 +1293,19 @@ teste('6b real — calendário type=2 com preços (08/12, GRU→FCO): sem return
   assert.strictEqual(Math.min(...r.ofertas.map((o) => o.preco_total)), 5421);
 });
 
+teste('6b real — calendário type=2 sem resultados (06/12, FCO→GRU): o 05c não repete e o 06a grava sem_tarifa, cota 1', () => {
+  const resp = real('google_flights_calendar_type2_sem_resultados.json');
+  assert.strictEqual(resp.search_information.flights_results_state, 'Fully empty');
+  const pedido = { fonte: 'serpapi_calendar', modo: 'calendario', engine: 'google_flights_calendar', type: 2, rota: 'FCO→GRU', perna: 'volta',
+    intervalo: { de: '2027-10-10', ate: '2027-11-01' }, intervalo_pedido: '[2027-10-10,2027-11-01]', requisicao: { engine: 'google_flights_calendar' } };
+  const p = { hora: 3, cota_inicio: LIVRE, plano: { serpapi: pedido } };
+  const c = rodaCode(W1, '05c_conferir_serpapi', { '00_config': CFG, '03_planejar_slot': p }, resp);
+  assert.deepStrictEqual([c.primeira_falhou, c.sem_resultados, c.tentar_de_novo], [false, true, false]);
+  const n = rodaCode(W1, '06a_normalizar_serpapi', { '00_config': CFG, '03_planejar_slot': p, '05a_buscar_serpapi': resp, '05c_conferir_serpapi': c }, resp);
+  assert.deepStrictEqual(n.buscas.map((b) => [b.status, b.retry, b.cota_consumida, b.datas_recebidas]), [['sem_tarifa', false, 1, null]]);
+  assert.strictEqual(n.serpapi_falhou, false);
+});
+
 teste('6b real — detalhe type=1 (08/12, 02/10→11/10): 10 ofertas confirmadas, price_insights, nenhuma frase de bagagem', () => {
   const f = real('google_flights_type1.json');
   assert.deepStrictEqual([f.best_flights.length, f.other_flights.length, f.price_insights.price_level], [3, 7, 'typical']);
@@ -1319,6 +1334,85 @@ teste('6b — price com adults=2 é total: o mesmo voo no detalhe real e no Avia
     assert.ok(razao > 1.0 && razao < 1.15, 'razão ' + razao);
     assert.ok(Math.abs(serp / 2 - avia2) / avia2 > 0.4, 'parece por pessoa');
   }
+});
+
+// Decisão 44, no JSON gerado: "hasn't returned any results" vira sem_tarifa, sem retry e sem erro; qualquer outro erro segue igual.
+teste('decisão 44 — 05c e 06a: sem resultados (calendário, detalhe, erro HTTP) vs outro erro; chave nunca vaza', () => {
+  const pedidos = {
+    cal: { fonte: 'serpapi_calendar', modo: 'calendario', engine: 'google_flights_calendar', type: 2, rota: 'NAP→GRU', perna: 'volta',
+      intervalo: { de: '2027-10-10', ate: '2027-11-01' }, intervalo_pedido: '[2027-10-10,2027-11-01]', requisicao: { engine: 'google_flights_calendar' } },
+    det: { fonte: 'serpapi_flights', modo: 'detalhe', engine: 'google_flights', type: 1, rota: 'GRU⇄FCO', perna: 'rt', data_ida: '2027-10-05',
+      data_volta: '2027-10-15', noites: 10, bilhetes: 1, requisicao: { engine: 'google_flights' } },
+  };
+  const CHAVE = 'CHAVE_FALSA_TESTE_123';
+  const casos = [
+    ['cal', { error: "Google Flights Calendar hasn't returned any results for this query." }, false],
+    ['det', { error: "Google Flights hasn't returned any results for this query." }, false],
+    ['cal', { error: { message: "400 - {\"error\":\"Google Flights Calendar hasn't returned any results for this query.\"}" } }, false],
+    ['det', { error: 'Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key' }, true],
+    ['cal', { error: { message: '500 - https://serpapi.com/search.json?engine=x&api_key=' + CHAVE } }, true],
+  ];
+  for (const [tipo, resp, outroErro] of casos) {
+    const p = { hora: 3, cota_inicio: LIVRE, plano: { serpapi: pedidos[tipo] } };
+    const c = rodaCode(W1, '05c_conferir_serpapi', { '00_config': CFG, '03_planejar_slot': p }, resp);
+    const ctx = { '00_config': CFG, '03_planejar_slot': p, '05a_buscar_serpapi': resp, '05c_conferir_serpapi': c };
+    if (c.tentar_de_novo) ctx['05e_buscar_serpapi_retry'] = resp;
+    const n = rodaCode(W1, '06a_normalizar_serpapi', ctx, resp);
+    assert.ok(!JSON.stringify(n).includes(CHAVE), 'chave vazou');
+    if (!outroErro) {
+      assert.deepStrictEqual([c.tentar_de_novo, c.sem_resultados, c.primeira_falhou, n.tentativas, n.serpapi_falhou], [false, true, false, 1, false]);
+      assert.deepStrictEqual(n.buscas.map((b) => [b.status, b.retry, b.cota_consumida, b.datas_recebidas]), [['sem_tarifa', false, 1, null]]);
+      assert.ok(/hasn't returned any results for this query/.test(n.buscas[0].erro_detalhe));
+    } else {
+      assert.deepStrictEqual([c.tentar_de_novo, c.sem_resultados, n.tentativas, n.serpapi_falhou], [true, false, 2, true]);
+      assert.deepStrictEqual(n.buscas.map((b) => [b.status, b.retry]), [['erro', false], ['erro', true]]);
+      assert.ok(n.serpapi_erro);
+    }
+  }
+  const p = { hora: 2, cota_inicio: LIVRE, plano: { serpapi: pedidos.cal } };
+  const bom = { prices: [{ outbound_date: '2027-10-12', price: 5000 }] };
+  const c = rodaCode(W1, '05c_conferir_serpapi', { '00_config': CFG, '03_planejar_slot': p }, bom);
+  const n = rodaCode(W1, '06a_normalizar_serpapi', { '00_config': CFG, '03_planejar_slot': p, '05a_buscar_serpapi': bom, '05c_conferir_serpapi': c }, bom);
+  assert.deepStrictEqual([c.tentar_de_novo, n.buscas[0].status, n.ofertas.length, n.serpapi_falhou], [false, 'ok', 1, false]);
+});
+
+// W5 (decisão 43): só 4 campos saem; nada mais, nem em erro.
+const W5_ARQ = path.join(SRC, '..', 'Voos_Italia_Cota.json');
+const W5 = JSON.parse(fs.readFileSync(W5_ARQ, 'utf8'));
+const rodaW5 = (item) => rodaCode(W5, '03_so_quatro_campos', {}, item);
+
+teste('W5 — o JSON é o gerado pelo montar_w5.js, e o Code é w5_so_quatro_campos.js inteiro', () => {
+  assert.deepStrictEqual(W5, JSON.parse(JSON.stringify(require(path.join(SRC, 'montar_w5.js')))), 'rode montar_w5.js');
+  assert.strictEqual(W5.nodes.find((n) => n.name === '03_so_quatro_campos').parameters.jsCode, fs.readFileSync(path.join(SRC, 'w5_so_quatro_campos.js'), 'utf8'));
+  assert.deepStrictEqual([W5.settings.saveDataSuccessExecution, W5.settings.saveDataErrorExecution, W5.settings.saveManualExecutions], ['none', 'none', false]);
+  assert.strictEqual(W5.nodes.find((n) => n.name === '02_ler_conta_serpapi').parameters.url, 'https://serpapi.com/account.json');
+});
+
+teste('W5 — resposta completa: saem só os 4 campos, sem chave nem e-mail; a cota lê pela Account API', () => {
+  const FALSA = 'x'.repeat(64);
+  const out = rodaW5({ account_id: 'a1', api_key: FALSA, account_email: 'e@x', plan_id: 'free', searches_per_month: 250, plan_searches_left: 200,
+    total_searches_left: 200, this_month_usage: 50, this_hour_searches: 1, plan_renewal_date: '2026-12-20' });
+  assert.deepStrictEqual(out, { total_searches_left: 200, this_month_usage: 50, searches_per_month: 250, plan_renewal_date: '2026-12-20' });
+  assert.ok(!JSON.stringify(out).includes(FALSA));
+  assert.strictEqual(Cota.estado(Cota.extrairConta(out), 120, CFG).fonte, 'account_api');
+});
+
+teste('W5 — vazio, sem item, erro HTTP com a chave na URL e campos fora do formato: sai objeto vazio e vale a contagem própria', () => {
+  const FALSA = 'y'.repeat(64);
+  for (const item of [{}, undefined, { error: { message: 'Request failed https://serpapi.com/account.json?api_key=' + FALSA } },
+    { total_searches_left: '200', this_month_usage: -1, searches_per_month: 2.5, plan_renewal_date: 'amanhã', api_key: FALSA },
+    { error: 'falhou no meio', total_searches_left: 200, this_month_usage: 50, searches_per_month: 250, plan_renewal_date: '2026-12-20' }]) {
+    const out = rodaW5(item);
+    assert.deepStrictEqual(out, {}, JSON.stringify(item));
+    assert.strictEqual(Cota.estado(Cota.extrairConta(out), 120, CFG).fonte, 'contagem_propria');
+  }
+});
+
+teste('W1 — 02a chama o W5 (6a.2) e nenhum nó do W1 chama a Account API', () => {
+  const n = noW1('02a_ler_conta_serpapi');
+  assert.deepStrictEqual([n.type, n.parameters.workflowId.value, n.parameters.options.waitForSubWorkflow, n.credentials], ['n8n-nodes-base.executeWorkflow', W5.id, true, undefined]);
+  // (o comentário de cota.js cita a URL; o que importa é nenhum nó HTTP do W1 chamá-la)
+  assert.ok(W1.nodes.filter((x) => x.type === 'n8n-nodes-base.httpRequest').every((x) => !String(x.parameters.url).includes('account.json')));
 });
 
 const falharam = [];
