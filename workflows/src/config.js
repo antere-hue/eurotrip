@@ -1,4 +1,4 @@
-// config.js — os números da especificação v11 num lugar só, espelho do que vai no node 00_config do n8n.
+// config.js — os números da especificação v13 num lugar só, espelho do que vai no node 00_config do n8n.
 // Por que existe: a lógica (veredito.js e irmãos) não embute nenhum limite (seção 4.3 e 8.5). Ela recebe este
 // objeto. Mudar um limite é mudar aqui e no 00_config, nunca a lógica, e não invalida o histórico.
 // Nada aqui é segredo nem dado pessoal: telefones vêm de voos.destinatarios e o token de voos.painel_tokens.
@@ -58,8 +58,13 @@ const CONFIG_PADRAO = {
     { origem: 'BDS', destino: 'GRU', ida_e_volta: false },
   ],
   aviasales_mes: '2027-10',
+  aviasales_mes_volta: '2027-10',   // decisão 48: return_at da chamada de ida e volta (some a volta de 01/11)
   // 5.2: stops 2 = no máximo 1 escala (0 qualquer, 1 só direto, 3 até 2), em toda busca SerpApi.
   serpapi_fixos: { adults: 2, currency: 'BRL', hl: 'pt', gl: 'br', stops: 2 },
+
+  // Decisões 47 e 49 (passo 7): alvo da busca detalhada (alvo_detalhe.js).
+  pular_sem_tarifa_dias: [2, 4, 7],   // 47: último detalhe sem_tarifa tira a combinação por 2, depois 4, depois 7 dias
+  repetir_ok_dias: 2,                 // 49: detalhada com ok há menos de 2 dias não volta às 09:00 nem às 15:00
 
   // 7.2 e 7.4: mensagens
   top_n: 5,

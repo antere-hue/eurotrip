@@ -65,6 +65,8 @@ const plano = Planejamento.planejar({
   dias_historico_rt: Number(f.dias_historico_rt || 0), min_hist_anterior_rt: f.min_hist_anterior_rt,
   calendario_00h: f.calendario_00h || [], campea_2b, alvo_manha: f.alvo_manha || null,
   fila_detalhe: f.fila_detalhe || [], pernas_truncadas: f.pernas_truncadas || {},
+  // Decisões 47 e 49: os detalhes dos últimos dias e a hora do banco decidem quem pode ser alvo.
+  agora: f.agora, detalhes_recentes: f.detalhes_recentes || [],
 }, cfg);
 return [{ json: { data: f.data, hora: Number(f.hora), cota_inicio: cota, plano, tem_serpapi: !!plano.serpapi } }];`,
 
@@ -113,11 +115,11 @@ for (const t of tentativas) {
 }
 return [{ json: { buscas, ofertas, tentativas: tentativas.length, serpapi_falhou: ultimo.status === 'erro', serpapi_erro: ultimo.erro } }];`,
 
-  '05f_pedidos_aviasales': `const p = $('03_planejar_slot').first().json;
+  '05f_pedidos_aviasales': `const cfg = $('00_config').first().json;
+const p = $('03_planejar_slot').first().json;
 // 5.5: as chamadas da hora, por código de aeroporto. Sem chamada nesta hora, sai um marcador (o fluxo segue para gravar).
-const pedidos = (p.plano.aviasales || []).map((a) => ({ json: { pedido: a, query: {
-  origin: a.origem, destination: a.destino, departure_at: a.departure_at, one_way: a.ida_e_volta ? 'false' : 'true',
-  currency: 'brl', sorting: 'price', direct: 'false', unique: 'false', limit: 1000, page: 1 } } }));
+// Decisão 48: a de ida e volta leva return_at (AviasalesQuery, colado acima).
+const pedidos = (p.plano.aviasales || []).map((a) => ({ json: { pedido: a, query: AviasalesQuery.query(a, cfg) } }));
 return pedidos.length ? pedidos : [{ json: { sem_aviasales: true } }];`,
 
   '06b_normalizar_aviasales': `const cfg = $('00_config').first().json;
@@ -267,10 +269,10 @@ return [{ json: { enviar: false, motivo: 'ENVIAR_ALERTAS: false no 00_config; na
 const MODULOS = {
   '00_config': ['config.js'],
   '02b_extrair_conta': ['cota.js'],
-  '03_planejar_slot': ['veredito.js', 'dois_bilhetes.js', 'cota.js', 'planejamento.js'],
+  '03_planejar_slot': ['veredito.js', 'dois_bilhetes.js', 'cota.js', 'alvo_detalhe.js', 'planejamento.js'],
   '05c_conferir_serpapi': ['cota.js'],
   '06a_normalizar_serpapi': ['bagagem.js', 'normalizar_serpapi.js', 'buscas.js', 'aviso_erro.js'],
-  '05f_pedidos_aviasales': [],
+  '05f_pedidos_aviasales': ['aviasales_query.js'],
   '06b_normalizar_aviasales': ['normalizar_aviasales.js', 'buscas.js', 'aviso_erro.js'],
   '07_juntar': ['veredito.js'],
   '08b_ligar_ofertas': [],
@@ -336,6 +338,11 @@ fila as (
 )
 select
   to_char(a.sp, 'YYYY-MM-DD') as data,
+  to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as agora,
+  -- Decisões 47 e 49: detalhes de bilhete único dos últimos 15 dias (status e hora), para o AlvoDetalhe.
+  coalesce((select jsonb_agg(jsonb_build_object('rota', b.rota, 'data_ida', b.data_ida, 'data_volta', b.data_volta,
+              'status', b.status, 'buscado_em', to_char(b.buscado_em at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')) order by b.buscado_em)
+            from voos.buscas b where b.modo = 'detalhe' and b.perna = 'rt' and b.buscado_em >= now() - interval '15 days'), '[]'::jsonb) as detalhes_recentes,
   extract(hour from a.sp)::int as hora,
   coalesce((select serpapi_usadas from voos.v_cota_mes where mes = date_trunc('month', a.sp)), 0)::int as cota_propria,
   coalesce((select dias_de_historico from voos.v_historico_rota where rota = 'GRU⇄FCO'), 0)::int as dias_historico_rt,

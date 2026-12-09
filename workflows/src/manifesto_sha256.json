@@ -3,16 +3,18 @@
   "arquivos": {
     "veredito.js": "ad47019bcb3849b518071424b841ce4142ee3ea5447efc8bea800096dbd975c7",
     "aviso_erro.js": "b46b30832c3ed61037080b91bafac8f3277d5d67b1213922975f0c044062ff8a",
-    "config.js": "6dc5ce1ff983babf8718072fc1bf6722abe585e10fa30c382adaa699c5fd7b7a",
+    "config.js": "007909d2332f38875ecf0580e8f85a0083834d16873d3ac183027861a5c3f795",
     "cota.js": "4a61c8c7991930b181952e6c70d4c2998a036b2af28401316371aa10f157863e",
     "dois_bilhetes.js": "bb3da83fd03c2d2e08c6e71d34a349a2d4636c15a00b22d70d6b821ed43426ac",
-    "planejamento.js": "e08c3ce87f5791353beb1c51aa6f8a48f40b4dc0572378200ca7632e631a3468",
+    "planejamento.js": "f7ea10a2164ae745724f959038d6164de9a4920d25b0becfde3086f5ddc5738d",
     "bagagem.js": "b5ec9e0558f3dd879f09d5e7ddc4be514f0b8cea3259167d8fa00268786d3e84",
     "normalizar_serpapi.js": "c9a4eababa871a8ba480fd69360b828f21cde28a6c9462be3c4fb0d63f0ffc02",
     "buscas.js": "85d74522e8b83e7ffb021995f8a40f474af278dc3db2f32d42dd2ea97a2c008a",
     "normalizar_aviasales.js": "fe59664a6a770db3a6d9c747e23d1277b4cc70cfe0165f3a11006e866e5a37cf",
     "alertas.js": "b4892c8da457f9ac98544ae484016dfb83ee341e83075ac406499a67b7fe05a0",
-    "mensagem.js": "a85017efa35b8adee6cab1984131457b8925f48f9eb3028a35f3779e641517d3"
+    "mensagem.js": "a85017efa35b8adee6cab1984131457b8925f48f9eb3028a35f3779e641517d3",
+    "alvo_detalhe.js": "933f5207fa41556e3c5f444c762320bbf65adf1ced253cd06e692276e838da68",
+    "aviasales_query.js": "fdcb39ba065a410fa331db5f61f188b8a197e870ee9b1e838f2b289927bb01d0"
   },
   "copias_nos_nodes": [
     {
@@ -70,7 +72,7 @@
         "modulos": [
           {
             "arquivo": "config.js",
-            "sha256": "6dc5ce1ff983babf8718072fc1bf6722abe585e10fa30c382adaa699c5fd7b7a"
+            "sha256": "007909d2332f38875ecf0580e8f85a0083834d16873d3ac183027861a5c3f795"
           }
         ]
       },
@@ -99,8 +101,12 @@
             "sha256": "4a61c8c7991930b181952e6c70d4c2998a036b2af28401316371aa10f157863e"
           },
           {
+            "arquivo": "alvo_detalhe.js",
+            "sha256": "933f5207fa41556e3c5f444c762320bbf65adf1ced253cd06e692276e838da68"
+          },
+          {
             "arquivo": "planejamento.js",
-            "sha256": "e08c3ce87f5791353beb1c51aa6f8a48f40b4dc0572378200ca7632e631a3468"
+            "sha256": "f7ea10a2164ae745724f959038d6164de9a4920d25b0becfde3086f5ddc5738d"
           }
         ]
       },
@@ -136,7 +142,12 @@
       },
       {
         "no": "05f_pedidos_aviasales",
-        "modulos": []
+        "modulos": [
+          {
+            "arquivo": "aviasales_query.js",
+            "sha256": "fdcb39ba065a410fa331db5f61f188b8a197e870ee9b1e838f2b289927bb01d0"
+          }
+        ]
       },
       {
         "no": "06b_normalizar_aviasales",

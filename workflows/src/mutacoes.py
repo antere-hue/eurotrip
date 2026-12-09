@@ -27,7 +27,7 @@ MUT = [
  ('A2 config nasce ligado', 'config.js', "ENVIAR_ALERTAS: false,", "ENVIAR_ALERTAS: true,", ['A2 — o W1 nasce']),
  ('A3 Aviasales de 2 em 2 horas', 'config.js', "intervalo_aviasales_horas: 1,", "intervalo_aviasales_horas: 2,", ['A3 — dia simulado: 24 horas']),
  ('A3 slot adaptativo nunca vira detalhe', 'planejamento.js',
-  "if (qualifica.length) return sai(", "if (false) return sai(", ['A3 — dia simulado: 24 horas']),
+  "if (esc.alvo) return sai(detalheUnico(esc.alvo, cfg), 'adaptativo_detalhe_unico'", "if (false) return sai(detalheUnico(esc.alvo, cfg), 'adaptativo_detalhe_unico'", ['A3 — dia simulado: 24 horas']),
  ('5.6 duas pernas: confirma com uma só', 'dois_bilhetes.js',
   "ida.confirmada === true && volta.confirmada === true", "ida.confirmada === true || volta.confirmada === true", ['5.6 — 2 bilhetes: confirmada']),
  # W1 (passo 5): '+' no fim do arquivo = edita montar_w1.js e regenera o JSON antes do teste; '=' = edita sem regenerar.
@@ -54,6 +54,15 @@ MUT = [
  ('W5 passa a salvar execução de sucesso', 'montar_w5.js+', "saveDataSuccessExecution: 'none',", "saveDataSuccessExecution: 'all',", ['W5 — o JSON']),
  ('W5 JSON editado sem regenerar', 'w5_so_quatro_campos.js=', "const out = {};", "const out = {}; // mudança", ['W5 — o JSON']),
  ('02a volta a chamar a Account API direto', 'montar_w1.js+', "no('02a_ler_conta_serpapi', 'n8n-nodes-base.executeWorkflow', 1.2,", "no('02a_ler_conta_serpapi', 'n8n-nodes-base.executeWorkflow', 1.2, 3 * DX, L1, { url: 'https://serpapi.com/account.json' }); if (0) no('x', 'y', 1.2,", ['W1 — 02a chama o W5']),
+ # Passo 7: decisões 47, 48 e 49.
+ ('47 desfeita: sem_tarifa não bloqueia', 'alvo_detalhe.js+', "      if (d.status !== 'sem_tarifa') continue;", "      continue;", ['47 —', '47 e 49 — replay']),
+ ('47 desfeita: prazo não cresce (sempre 2 dias)', 'alvo_detalhe.js+', "dias[Math.min(e.seguidos, dias.length) - 1]", "dias[0]", ['47 — último detalhe']),
+ ('47 desfeita: ok não zera a contagem', 'alvo_detalhe.js+', "e.seguidos = 0; e.sem_tarifa_ate = null; e.ultimo_ok = t;", "e.ultimo_ok = t;", ['47 — um ok zera']),
+ ('49 desfeita: ok recente volta a ser alvo', 'planejamento.js+', "const esc = escolher(cands, true);", "const esc = escolher(cands, false);", ['49 —', '47 e 49 — replay', '47 e 49 — W1']),
+ ('49 vale às 01:00 também', 'planejamento.js+', "const esc = escolher(qualifica, false);", "const esc = escolher(qualifica, true);", ['49 —']),
+ ('47 e 49: o 03 não passa os detalhes', 'montar_w1.js+', "agora: f.agora, detalhes_recentes: f.detalhes_recentes || [],", "agora: f.agora,", ['47 e 49 — W1']),
+ ('48 desfeita: sem return_at', 'aviasales_query.js+', "    if (pedido.ida_e_volta) q.return_at = cfg.aviasales_mes_volta;", "", ['48 —']),
+ ('48 no lugar errado: return_at em todas', 'aviasales_query.js+', "    if (pedido.ida_e_volta) q.return_at", "    if (true) q.return_at", ['48 — 05f']),
  ('6b: fixture real com token', 'aviasales_prices_for_dates.json@', '"link": "/search/GRU0810FCO17101"', '"link": "/search/GRU0810FCO17101?t=CA1822"', ['invariantes — fixtures']),
 ]
 ok = True

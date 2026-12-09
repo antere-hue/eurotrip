@@ -55,7 +55,7 @@ const Planejamento = (function () {
       requisicao: Object.assign({ engine: 'google_flights', type: '2', departure_id: origem, arrival_id: destino, outbound_date: data }, cfg.serpapi_fixos) };
   }
 
-  // entrada: { data, hora, cota: Cota.estado(...), dias_historico_rt, min_hist_anterior_rt, calendario_00h: [ofertas rt de 1 bilhete],
+  // entrada: { data, hora, agora (ISO), detalhes_recentes (decisões 47 e 49), cota: Cota.estado(...), dias_historico_rt, min_hist_anterior_rt, calendario_00h: [ofertas rt de 1 bilhete],
   //            campea_2b: { oferta, perseguir } | null, alvo_manha, fila_detalhe: [alvos], pernas_truncadas: { rota: bool } }
   function planejar(e, cfg) {
     const h = cfg.horas_slots;
@@ -63,7 +63,13 @@ const Planejamento = (function () {
       ? cfg.aviasales_chamadas.map((c) => ({ fonte: 'aviasales_dates', modo: 'varredura', origem: c.origem, destino: c.destino,
         ida_e_volta: c.ida_e_volta, departure_at: cfg.aviasales_mes }))
       : [];
-    const sai = (serpapi, motivo) => ({ serpapi, motivo, aviasales });
+    const sai = (serpapi, motivo, pulados) => ({ serpapi, motivo, aviasales, pulados: pulados || [] });
+    // Decisões 47 e 49: o alvo do detalhe passa pelo AlvoDetalhe (colado antes deste módulo no 03_planejar_slot).
+    // No Node (runner), o test.js publica AlvoDetalhe como global. Sem ele, o planejamento não escolhe alvo às cegas.
+    if (typeof AlvoDetalhe === 'undefined') throw new Error('planejamento.js: AlvoDetalhe (alvo_detalhe.js) não foi colado antes');
+    const AD = AlvoDetalhe;
+    const agora = e.agora || new Date().toISOString();
+    const escolher = (cands, semRepetirOk) => AD.escolher(cands, e.detalhes_recentes || [], agora, cfg, { sem_repetir_ok: semRepetirOk });
 
     // 5.1 (v11): a cota é lida antes de planejar o slot (Account API, ou a contagem própria como plano B) e chega
     // pronta em e.cota (Cota.estado). Sem estado de cota, nenhuma busca SerpApi: na dúvida, não gasta.
@@ -85,9 +91,11 @@ const Planejamento = (function () {
         const cedo = (Number(e.dias_historico_rt) || 0) < cfg.dias_minimos_historico;
         const qualifica = cal.filter((o) => (min !== null && Number(o.preco_total) < min) || (cedo && Number(o.preco_total) <= cfg.teto_total))
           .sort((a, b) => Number(a.preco_total) - Number(b.preco_total));
-        if (qualifica.length) return sai(detalheUnico(qualifica[0], cfg), 'adaptativo_detalhe_unico');
+        // Decisão 47 vale aqui também: combinação que acabou de voltar sem_tarifa não gasta o slot.
+        const esc = escolher(qualifica, false);
+        if (esc.alvo) return sai(detalheUnico(esc.alvo, cfg), 'adaptativo_detalhe_unico', esc.pulados);
         const rtd = par(e.data) ? cfg.round_trip_days.par : cfg.round_trip_days.impar;
-        return sai(calendario(1, 'GRU⇄FCO', 'rt', 'GRU', 'FCO', { de: jr.ida_de, ate: jr.ida_ate }, { round_trip_days: rtd }, cfg), 'calendario_rt_' + rtd);
+        return sai(calendario(1, 'GRU⇄FCO', 'rt', 'GRU', 'FCO', { de: jr.ida_de, ate: jr.ida_ate }, { round_trip_days: rtd }, cfg), 'calendario_rt_' + rtd, esc.pulados);
       }
       case h.cal_ida:
         return sai(calendario(2, 'GRU→FCO', 'ida', 'GRU', 'FCO', intervaloDoDia(jr.ida_de, jr.ida_ate, truncada('GRU→FCO'), e.data), null, cfg), 'calendario_ida');
@@ -104,8 +112,11 @@ const Planejamento = (function () {
         if (e.campea_2b && e.campea_2b.perseguir) {
           return sai(detalhePerna(e.campea_2b.oferta, e.hora === h.detalhe_manha ? 'ida' : 'volta', cfg), 'confirma_2_bilhetes');
         }
-        const alvo = e.hora === h.detalhe_manha ? (e.alvo_manha || (e.fila_detalhe || [])[0]) : (e.fila_detalhe || [])[0];
-        return alvo ? sai(detalheUnico(alvo, cfg), 'detalhe_unico') : sai(null, 'sem_alvo');
+        // 09:00: o alvo da manhã primeiro, depois a fila; 15:00: a fila. Decisões 47 e 49 tiram quem não pode.
+        const cands = (e.hora === h.detalhe_manha ? [e.alvo_manha] : []).concat(e.fila_detalhe || []).filter(Boolean);
+        const esc = escolher(cands, true);
+        if (esc.alvo) return sai(detalheUnico(esc.alvo, cfg), 'detalhe_unico', esc.pulados);
+        return sai(null, cands.length ? 'alvos_bloqueados' : 'sem_alvo', esc.pulados);
       }
       default:
         return sai(null, 'sem_slot_serpapi');

@@ -204,6 +204,7 @@ const Cota = require(path.join(SRC, 'cota.js'));
 const NormSerp = require(path.join(SRC, 'normalizar_serpapi.js'));
 const NormAvia = require(path.join(SRC, 'normalizar_aviasales.js'));
 const DoisBilhetes = require(path.join(SRC, 'dois_bilhetes.js'));
+global.AlvoDetalhe = require(path.join(SRC, 'alvo_detalhe.js')); // no n8n ele vem colado antes, no mesmo Code node
 const Planejamento = require(path.join(SRC, 'planejamento.js'));
 const Alertas = require(path.join(SRC, 'alertas.js'));
 const Resumo = require(path.join(SRC, 'resumo.js'));
@@ -949,6 +950,7 @@ teste('W1 — cuidado 1: toda hora chega ao 08_gravar_buscas, com ou sem SerpApi
   assert.deepStrictEqual(W1.connections['04_tem_busca_serpapi'].main.map((s) => s.map((c) => c.node)), [['05a_buscar_serpapi'], ['05f_pedidos_aviasales']]);
   assert.deepStrictEqual(W1.connections['05g_tem_aviasales'].main.map((s) => s.map((c) => c.node)), [['05b_buscar_aviasales'], ['07_juntar']]);
   const s = {};
+  s['00_config'] = [{ json: CFG }];
   s['03_planejar_slot'] = [{ json: { plano: { aviasales: [] } } }];
   assert.deepStrictEqual(rodarCode('05f_pedidos_aviasales', s, []).map((x) => x.json), [{ sem_aviasales: true }]);
 });
@@ -1416,6 +1418,127 @@ teste('W1 — 02a chama o W5 (6a.2) e nenhum nó do W1 chama a Account API', () 
 });
 
 const falharam = [];
+// ================================================================== passo 7: decisões 47, 48 e 49 no W1
+const AlvoDetalhe = require(path.join(SRC, 'alvo_detalhe.js'));
+const AviasalesQuery = require(path.join(SRC, 'aviasales_query.js'));
+const comb = (s, rota) => ({ rota: rota || 'GRU⇄FCO', data_ida: '2027-' + s.slice(0, 2) + '-' + s.slice(2, 4), data_volta: '2027-' + s.slice(5, 7) + '-' + s.slice(7, 9), noites: 10 });
+const det = (s, status, em) => Object.assign(comb(s), { status, buscado_em: em });
+const LIVRE7 = { travado: false, aviso: false, fonte: 'account_api', restantes: 200 };
+
+teste('47 — último detalhe sem_tarifa: fora por 2 dias, depois 4, depois 7 (teto); passado o prazo, volta uma vez', () => {
+  const c = comb('1021-1031');
+  const s = (em) => det('1021-1031', 'sem_tarifa', em);
+  const e1 = AlvoDetalhe.escolher([c], [s('2026-12-03T04:00:00Z')], '2026-12-05T03:59:59Z', CFG);
+  assert.deepStrictEqual([e1.alvo, e1.pulados[0].regra, e1.pulados[0].ate], [null, 47, '2026-12-05T04:00:00.000Z']);
+  assert.strictEqual(AlvoDetalhe.escolher([c], [s('2026-12-03T04:00:00Z')], '2026-12-05T04:00:00Z', CFG).alvo, c, 'não voltou depois de 2 dias');
+  const hist = ['2026-12-03T04:00:00Z', '2026-12-05T04:00:00Z', '2026-12-09T04:00:00Z', '2026-12-16T04:00:00Z'].map(s);
+  const prazos = [1, 2, 3, 4].map((n) => AlvoDetalhe.estado(hist.slice(0, n), CFG)[AlvoDetalhe.chave(c)].sem_tarifa_ate);
+  assert.deepStrictEqual(prazos.map((t) => new Date(t).toISOString()),
+    ['2026-12-05T04:00:00.000Z', '2026-12-09T04:00:00.000Z', '2026-12-16T04:00:00.000Z', '2026-12-23T04:00:00.000Z']);
+});
+
+teste('47 — um ok zera a contagem; erro de rede não bloqueia; tudo bloqueado às 09:00 não gasta busca', () => {
+  const c = comb('1008-1017');
+  const st = det('1008-1017', 'sem_tarifa', '2026-12-06T12:00:00Z');
+  const est = AlvoDetalhe.estado([st, det('1008-1017', 'ok', '2026-12-06T18:00:00Z')], CFG)[AlvoDetalhe.chave(c)];
+  assert.deepStrictEqual([est.seguidos, est.sem_tarifa_ate], [0, null]);
+  assert.strictEqual(AlvoDetalhe.escolher([c], [det('1008-1017', 'erro', '2026-12-06T12:00:00Z')], '2026-12-06T13:00:00Z', CFG, { sem_repetir_ok: true }).alvo, c);
+  const p = Planejamento.planejar({ data: '2026-12-06', hora: 9, agora: '2026-12-06T13:00:00Z', cota: LIVRE7, alvo_manha: c, fila_detalhe: [c], detalhes_recentes: [st] }, CFG);
+  assert.deepStrictEqual([p.serpapi, p.motivo, p.pulados.length, p.aviasales.length], [null, 'alvos_bloqueados', 1, 6]);
+});
+
+teste('49 — detalhada com ok há menos de 2 dias não volta às 09:00 nem às 15:00; às 01:00 pode; depois de 2 dias volta', () => {
+  const a = comb('1008-1017');
+  const b = comb('1013-1023');
+  const ok = [det('1008-1017', 'ok', '2026-12-03T18:00:13Z')];
+  for (const hora of [9, 15]) {
+    const p = Planejamento.planejar({ data: '2026-12-04', hora, agora: '2026-12-04T12:00:10Z', cota: LIVRE7, alvo_manha: hora === 9 ? a : null, fila_detalhe: [a, b], detalhes_recentes: ok }, CFG);
+    assert.deepStrictEqual([p.serpapi.data_ida, p.pulados[0].regra], ['2027-10-13', 49], 'hora ' + hora);
+  }
+  const cedo = Planejamento.planejar({ data: '2026-12-04', hora: 1, agora: '2026-12-04T04:00:00Z', cota: LIVRE7, dias_historico_rt: 2,
+    calendario_00h: [Object.assign({ preco_total: 9000, bilhetes: 1, valido: true }, a)], detalhes_recentes: ok }, CFG);
+  assert.strictEqual(cedo.serpapi.data_ida, '2027-10-08', 'às 01:00 a regra 49 não vale');
+  const depois = Planejamento.planejar({ data: '2026-12-05', hora: 9, agora: '2026-12-05T18:00:13Z', cota: LIVRE7, alvo_manha: a, detalhes_recentes: ok }, CFG);
+  assert.strictEqual(depois.serpapi.data_ida, '2027-10-08');
+});
+
+// As 13 buscas de detalhe da coleta de 03 a 08/12 (voos.buscas, modo detalhe, ids 14 a 861; o 15 foi o retry do 14), com as
+// candidatas que o 02_ler_fila daria em cada hora, recompostas do banco em 09/12/2026. O histórico é o que aconteceu de fato.
+// O 14 foi gravado como erro antes da decisão 44, com o texto de "sem resultados": aqui entra como sem_tarifa.
+const REPLAY_DETALHES = [
+  [14, '2026-12-03T04:00:14Z', 1, '1021-1031', 'sem_tarifa', ['1021-1031']],
+  [69, '2026-12-03T12:00:18Z', 9, '1021-1031', 'sem_tarifa', ['1021-1031', '1008-1017', '1013-1023', '1015-1025', '1017-1027', '1019-1029', '1020-1030', '1014-1024', '1008-1018', '1010-1020', '1021-1031']],
+  [106, '2026-12-03T18:00:13Z', 15, '1008-1017', 'ok', ['1008-1017', '1013-1023', '1015-1025', '1017-1027', '1019-1029', '1020-1030', '1014-1024', '1008-1018', '1010-1020', '1021-1031']],
+  [220, '2026-12-04T12:00:10Z', 9, '1008-1017', 'ok', ['1008-1017', '1013-1023', '1019-1029', '1020-1030', '1017-1027', '1015-1025', '1014-1024', '1011-1021', '1003-1013', '1021-1031', '1008-1017']],
+  [257, '2026-12-04T18:00:18Z', 15, '1013-1023', 'ok', ['1013-1023', '1019-1029', '1020-1030', '1017-1027', '1015-1025', '1014-1024', '1011-1021', '1003-1013', '1021-1031', '1008-1017']],
+  [371, '2026-12-05T12:00:19Z', 9, '1008-1017', 'ok', ['1008-1017', '1020-1031', '1019-1029', '1020-1030', '1015-1025', '1019-1030', '1015-1026', '1017-1027', '1013-1024', '1008-1017', '1013-1023']],
+  [408, '2026-12-05T18:00:10Z', 15, '1020-1031', 'ok', ['1020-1031', '1019-1029', '1020-1030', '1015-1025', '1019-1030', '1015-1026', '1017-1027', '1013-1024', '1013-1023', '1008-1017']],
+  [522, '2026-12-06T12:00:15Z', 9, '1008-1017', 'sem_tarifa', ['1008-1017', '1007-1017', '1002-1011', '1017-1026', '1015-1024', '1019-1029', '1015-1025', '1017-1027', '1013-1022', '1013-1023', '1008-1017']],
+  [559, '2026-12-06T18:00:17Z', 15, '1007-1017', 'ok', ['1007-1017', '1002-1011', '1017-1026', '1015-1024', '1019-1029', '1015-1025', '1017-1027', '1013-1022', '1013-1023', '1008-1017']],
+  [673, '2026-12-07T12:00:20Z', 9, '1001-1011', 'ok', ['1001-1011', '1001-1011', '1019-1030', '1015-1025', '1013-1024', '1017-1027', '1019-1029', '1015-1026', '1013-1023', '1008-1017', '1007-1017']],
+  [710, '2026-12-07T18:00:15Z', 15, '1019-1030', 'ok', ['1019-1030', '1015-1026', '1015-1025', '1013-1024', '1017-1027', '1019-1029', '1013-1023', '1008-1017', '1007-1017', '1001-1011']],
+  [824, '2026-12-08T12:00:14Z', 9, '1002-1011', 'ok', ['1002-1011', '1002-1011', '1001-1010', '1017-1026', '1015-1024', '1015-1025', '1013-1022', '1013-1023', '1008-1017', '1007-1017', '1001-1011']],
+  [861, '2026-12-08T18:00:37Z', 15, '1001-1010', 'ok', ['1001-1010', '1017-1026', '1015-1024', '1015-1025', '1013-1022', '1013-1023', '1008-1017', '1007-1017', '1001-1011', '1002-1011']],
+];
+function replayDetalhes(cfg) {
+  return REPLAY_DETALHES.map(([id, em, hora, real, status, cands], i) => {
+    const historico = REPLAY_DETALHES.slice(0, i).map((r) => det(r[3], r[4], r[1]));
+    const lista = cands.map((x) => comb(x));
+    const entrada = { data: em.slice(0, 10), hora, agora: em, cota: LIVRE7, detalhes_recentes: historico, dias_historico_rt: 1 };
+    if (hora === 1) entrada.calendario_00h = lista.map((x) => Object.assign({ preco_total: 9000, bilhetes: 1, valido: true }, x));
+    else if (hora === 9) { entrada.alvo_manha = lista[0]; entrada.fila_detalhe = lista.slice(1); } else entrada.fila_detalhe = lista;
+    const p = Planejamento.planejar(entrada, cfg);
+    const depois = p.serpapi ? p.serpapi.data_ida.slice(5).replace('-', '') + '-' + p.serpapi.data_volta.slice(5).replace('-', '') : null;
+    return { id, hora, antes: real, depois, status_real: status, pulados: p.pulados.map((x) => x.data_ida.slice(5).replace('-', '') + '-' + x.data_volta.slice(5).replace('-', '') + ' (' + x.regra + ')') };
+  });
+}
+
+teste('47 e 49 — replay das 13 buscas reais de detalhe: 4 mudam de alvo (69, 220, 371, 522) e nenhuma combinação repete em 2 dias', () => {
+  const r = replayDetalhes(CFG);
+  const mudaram = r.filter((x) => x.antes !== x.depois);
+  assert.deepStrictEqual(mudaram.map((x) => [x.id, x.antes, x.depois]),
+    [[69, '1021-1031', '1008-1017'], [220, '1008-1017', '1013-1023'], [371, '1008-1017', '1020-1031'], [522, '1008-1017', '1007-1017']]);
+  assert.deepStrictEqual(r.find((x) => x.id === 69).pulados, ['1021-1031 (47)']);
+  assert.deepStrictEqual(r.find((x) => x.id === 220).pulados, ['1008-1017 (49)']);
+  // Sem as regras (detalhes vazios), o planejamento escolhe exatamente o que a coleta escolheu.
+  const semRegras = REPLAY_DETALHES.map(([id, em, hora, real, st, cands]) => {
+    const l = cands.map((x) => comb(x));
+    const e = hora === 9 ? { alvo_manha: l[0], fila_detalhe: l.slice(1) } : hora === 15 ? { fila_detalhe: l } : { calendario_00h: l.map((x) => Object.assign({ preco_total: 9000, bilhetes: 1, valido: true }, x)), dias_historico_rt: 1 };
+    const p = Planejamento.planejar(Object.assign({ data: em.slice(0, 10), hora, agora: em, cota: LIVRE7 }, e), CFG);
+    return p.serpapi.data_ida.slice(5).replace('-', '') + '-' + p.serpapi.data_volta.slice(5).replace('-', '') === real;
+  });
+  assert.ok(semRegras.every(Boolean), 'o replay sem regras não reproduz a coleta');
+});
+
+teste('48 — 05f do W1: return_at=2027-10 só na chamada de ida e volta; as 5 de só ida ficam como antes', () => {
+  const s = { '00_config': [{ json: CFG }], '03_planejar_slot': [{ json: { plano: Planejamento.planejar({ data: '2026-12-10', hora: 5, cota: LIVRE7 }, CFG) } }] };
+  const qs = rodarCode('05f_pedidos_aviasales', s, []).map((x) => x.json.query);
+  assert.deepStrictEqual(qs.map((q) => q.return_at), ['2027-10', undefined, undefined, undefined, undefined, undefined]);
+  assert.ok(qs.every((q) => q.departure_at === '2027-10' && q.limit === 1000 && q.currency === 'brl'));
+  assert.deepStrictEqual(qs.map((q) => q.one_way), ['false', 'true', 'true', 'true', 'true', 'true']);
+});
+
+teste('48 — resposta real do Aviasales de 08/12: as linhas que o return_at tira são exatamente as noites_fora_janela', () => {
+  const r = NormAvia.normalizar(real('aviasales_prices_for_dates.json'), { origem: 'GRU', destino: 'FCO', ida_e_volta: true }, CFG);
+  const q = AviasalesQuery.query({ origem: 'GRU', destino: 'FCO', ida_e_volta: true, departure_at: CFG.aviasales_mes }, CFG);
+  const fica = r.ofertas.filter((o) => o.data_volta.slice(0, 7) === q.return_at);
+  const sai = r.ofertas.filter((o) => o.data_volta.slice(0, 7) !== q.return_at);
+  const motivo = (o) => Veredito.sanidade(o, { adultos_busca: 2 }, CFG).motivo_invalido;
+  assert.deepStrictEqual(sai.map((o) => [o.noites, motivo(o)]), [[24, 'noites_fora_janela'], [23, 'noites_fora_janela']]);
+  assert.ok(fica.length === 2 && fica.every((o) => motivo(o) === null));
+});
+
+teste('47 e 49 — W1: o 02_ler_fila lê detalhes_recentes e agora; o 03 os passa ao planejamento', () => {
+  const sql = noW1('02_ler_fila').parameters.query;
+  assert.ok(/as detalhes_recentes/.test(sql) && /b\.modo = 'detalhe' and b\.perna = 'rt'/.test(sql) && /as agora/.test(sql));
+  const c = comb('1008-1017');
+  const s = { '00_config': [{ json: CFG }], '02b_extrair_conta': [{ json: { conta: { total_searches_left: 200, this_month_usage: 50, plan_renewal_date: '2027-01-01' } } }],
+    '02_ler_fila': [{ json: { data: '2026-12-04', hora: 9, agora: '2026-12-04T12:00:10Z', cota_propria: 10, alvo_manha: c, fila_detalhe: [c, comb('1013-1023')],
+      detalhes_recentes: [det('1008-1017', 'ok', '2026-12-03T18:00:13Z')] } }] };
+  const p = j0(rodarCode('03_planejar_slot', s, []));
+  assert.deepStrictEqual([p.plano.serpapi.data_ida, p.plano.pulados[0].regra], ['2027-10-13', 49]);
+});
+
 for (const t of testes) {
   try {
     t.fn();
