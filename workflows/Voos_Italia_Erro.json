@@ -3,7 +3,7 @@
   "name": "Voos_Italia_Erro",
   "description": "Workflow de erro da Etapa 1 (viagem Itália Out/2027): avisa por WhatsApp, só a quem opera, quando o W1, o W2 ou o W3 falham. Fica inativo de propósito; o n8n o chama mesmo assim.",
   "active": true,
-  "versionId": "000922af-4f1f-414e-bd59-d9f42def9669",
+  "versionId": "6fb05a09-2a90-4093-ad7f-d9b6871f9484",
   "tags": [
     "VIAGEM"
   ],
@@ -112,7 +112,7 @@
       ],
       "parameters": {
         "color": 7,
-        "content": "### Para que serve\nQuando o W1, o W2 ou o W3 falham, o n8n chama este workflow, mesmo com ele inativo (inativo é o estado certo).\n\n**01** recebe a falha. **02** monta um aviso curto (workflow, nó, hora de São Paulo, erro) e **limpa** o erro: chave de API em URL, cabeçalho de autorização e query string saem antes do envio. **03** lê quem opera em voos.destinatarios (nenhum telefone neste texto). **04** manda o aviso por WhatsApp, pela Evolution.\n\n### Se este workflow falhar\nEle não tem workflow de erro (apontar para si mesmo faria um laço). A falha fica só na lista de execuções do n8n, que guarda as execuções com erro. Se a Evolution estiver fora do ar, o aviso se perde: quem cobre é a verificação externa (seção 7.7).",
+        "content": "### Para que serve\nQuando o W1, o W2 ou o W3 falham, o n8n chama este workflow. Ele fica publicado: o n8n 2.20.11 só chama o workflow de erro publicado (decisão 45, passo 6a.3).\n\n**01** recebe a falha. **02** monta um aviso curto (workflow, nó, hora de São Paulo, erro) e **limpa** o erro: chave de API em URL, cabeçalho de autorização e query string saem antes do envio. **03** lê quem opera em voos.destinatarios (nenhum telefone neste texto). **04** manda o aviso por WhatsApp, pela Evolution.\n\n### Se este workflow falhar\nEle não tem workflow de erro (apontar para si mesmo faria um laço). A falha fica só na lista de execuções do n8n, que guarda as execuções com erro. Se a Evolution estiver fora do ar, o aviso se perde: quem cobre é a verificação externa (seção 7.7).",
         "width": 860,
         "height": 240
       }
