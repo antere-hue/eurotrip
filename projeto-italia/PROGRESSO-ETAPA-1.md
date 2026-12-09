@@ -8,7 +8,7 @@ sobre uma decisão, a especificação vale.
 As duas cópias — a do branch e a do Projeto do claude.ai — têm de ser iguais. As
 sessões de Code leem a do branch.
 
-Atualizado em 03/12/2026.
+Atualizado em 09/12/2026.
 
 ## Os 11 passos da seção 11
 
@@ -19,7 +19,7 @@ Atualizado em 03/12/2026.
 | 3 | `workflows/src/` com `veredito.js`, fixtures e runner | **Concluído em 02/12/2026**, com as correções da v10 |
 | 4 | Construir o W4 | **Concluído em 02/12/2026** |
 | 5 | Construir o W1 inativo, com os envios desligados | **Concluído em 03/12/2026** |
-| 6 | Ativar o W1, coletar 48h | **6a, 6a.2, decisão 44 e 6a.3 concluídos em 03/12/2026** (W1 ativo, chave fora das execuções, "sem resultados" vira `sem_tarifa`, W4 publicado e provado); janela de 48h desde 03:09:32 UTC de 03/12; 6b pendente |
+| 6 | Ativar o W1, coletar 48h | **6a, 6a.2, decisão 44 e 6a.3 concluídos em 03/12/2026** (W1 ativo, chave fora das execuções, "sem resultados" vira `sem_tarifa`, W4 publicado e provado); **6b concluído em 09/12/2026** (A1 a A9 respondidos, respostas reais no repositório, repositório igual ao que está no ar). **Passo 6 concluído.** Ressalva: a documentação do Aviasales (A5) foi lida pelo resumo da busca, não pela página |
 | 7 | Construir o W2 inativo | Não começado |
 | 8 | Ativar o W2, desativar o monitor antigo | Não começado |
 | 9 | Inserir o token e construir o W3 | Não começado |
@@ -113,7 +113,7 @@ atualizar o manifesto — e o teste certo falhou em cada uma.
 | `workflows/src/painel_token.js` | Valida e mascara o token |
 | `workflows/src/manifesto_sha256.json` | sha256 do `veredito.js` para o teste 22 |
 | `workflows/src/test.js` | O runner, Node puro |
-| `workflows/fixtures/*.json` (5) | Respostas inventadas, todas `"_sintetico": true` |
+| `workflows/fixtures/*.json` (5) | Desde a 6b, respostas reais sanitizadas (`"_real": true`); as inventadas (`"_sintetico": true`) foram para `workflows/fixtures/sinteticas/` |
 
 `veredito.js`: `ad47019b…bd975c7`. Manifesto: `8c704928…cba91f69b`. (Antes das correções: `e2ecffa8…a98e917` e `37f9468e…d70a0bd3`.)
 
@@ -427,7 +427,9 @@ especificação ("o W4 fica inativo") partiu de um comportamento de versões ant
   linha já não existia. Como o W4 apaga execução bem-sucedida e guarda a com erro, ele
   terminou **sem erro**. A Evolution `rodrigo-camburi` estava `open`.
 - **O Rodrigo confirmou que o aviso chegou no WhatsApp.** A Fabi não tem
-  `recebe_operacional`; ela não confirmou se deixou de receber.
+  `recebe_operacional`. Em 09/12/2026 o Rodrigo registrou: "a Fabi confirmou em
+  08/12/2026 que não recebeu nenhum aviso no teste de 03/12 às 8h05. Isso confirma o
+  filtro recebe_operacional no W4."
 - ZZ desativado (snapshot `mws_ycEcmpvVgVjZ`). Para arquivar foi preciso ligar
   `availableInMCP` nas settings dele (snapshot `mws_Mmt5Kv5YKaKL`). Depois, arquivado. A
   execução 159953 continua guardada.
@@ -481,10 +483,15 @@ iguais, inclusive o `02a` (`7fce0f7c…`).
 não pode terminar com erro por "sem resultados", e não pode haver linha `retry = true` com
 esse texto em `voos.buscas`. **Por pedido do Rodrigo, não acompanhei as 9h nem as 15h**:
 a conferência fica para a 6b.
+**Feita na 6b (09/12/2026): provada.** 8 buscas "sem resultados" depois da gravação (ids 168,
+182, 189, 333, 340, 484, 491, 522), todas `sem_tarifa`, `retry = false`, `cota_consumida` 1;
+136 execuções do W1 desde 10:32:50 UTC de 03/12, todas `success`.
 
 **Fontes do repositório ainda atrás do W1 vivo:** `workflows/src/montar_w1.js` e
 `workflows/Voos_Italia_Coleta.json` estão na versão do passo 5. Falta incorporar o `02a`
 chamando o W5 (6a.2) e a decisão 44 (05c e 06a), e rodar de novo o teste do repositório.
+**Resolvido na 6b (commit 6c798f7):** o JSON gerado bate com a versão `ad92977f` em 39 de 39
+nós e nas conexões.
 
 **Duas frases da v12 que não batem com `voos.buscas`** (lido em 03/12/2026, só SerpApi,
 ids 7 a 38). Não mudei a especificação: ela tem de ser igual à do Projeto.
@@ -496,6 +503,149 @@ ids 7 a 38). Não mudei a especificação: ela tem de ser igual à do Projeto.
   é de fim de outubro. Os que vieram (RT e ida GRU→FCO, 21 datas cada) são de 01 a 21/10.
   A hipótese da venda não aberta pode valer, mas falta separar data de rota: a 6b vê se o
   calendário FCO→GRU e o BRI→GRU (dias pares) voltam com datas.
+  **Visto na 6b (A3):** FCO e BRI também voltaram vazios até 06/12 e as 4 rotas vieram a
+  partir de 07/12. Era a data, não a rota.
+
+## Passo 6b — análise da coleta, respostas reais e repositório em dia
+
+Feito em 09/12/2026, só com leitura (banco `voos` e metadados `raregoat`) e repositório.
+**Nada foi gravado no n8n nem executado à mão.** Janela de 48h: 03/12 03:09:32 UTC a 05/12
+03:09 UTC; os números abaixo usam a janela e os dias seguintes, até 08/12 (fim do dia SP).
+Datas e horas em São Paulo, salvo indicação.
+
+### A. Conferências
+
+| # | Pergunta | Resposta (números do banco) |
+|---|---|---|
+| A1 | SerpApi por dia e por slot; Aviasales por dia; cota | **SerpApi: 7 por dia de 04/12 a 08/12**, sempre nas horas 00, 01, 02, 03, 04, 09 e 15. Em 03/12 foram **10** (3 retries antes da decisão 44: ids 15, 30, 38). **Aviasales: 144 por dia** de 03/12 a 08/12 (6 chamadas × 24 h; 6 em 02/12, a primeira hora). Cota nossa por dia (`cota_consumida`): 10, 7, 7, 7, 7, 7 = **45**. Não há retry depois da decisão 44. Desde a gravação dela (10:32:50 UTC de 03/12), **136 execuções do W1, todas `success`, nenhuma com erro**. O gasto do monitor antigo não aparece no banco: a conta da SerpApi não foi lida nesta etapa. |
+| A2 | `ida`/`volta` fora das views | **Confirmado.** `v_min_diario`, `v_referencias` e `v_historico_rota` só têm as 4 rotas de ida e volta (`GRU⇄FCO` e as 3 open-jaw). Nenhuma linha de `GRU→FCO`, `FCO→GRU`, `NAP→GRU`, `BRI→GRU` ou `BDS→GRU` (395 + 216 ofertas de perna). |
+| A3 | Calendários de volta por rota e dia; 2 bilhetes | Tabela abaixo. **A hipótese vale para o calendário type=2:** todas as voltas pedem 10/10 a 01/11 e voltaram vazias enquanto 01/11 estava a **330 dias ou mais** (03 a 06/12), nas 4 rotas. A partir de 07/12 (329 dias) as 4 voltaram com as 23 datas. Logo, era a data, não a rota. **Ressalvas:** o calendário type=1 trouxe volta até 31/10 e 01/11 mesmo a 331–333 dias (03 e 05/12); e o detalhe 08/10→17/10 voltou vazio em 06/12, bem dentro da janela, depois de 3 dias com tarifa, então "sem resultados" também acontece por acaso. **2 bilhetes: nenhuma confirmada.** 378 ofertas (GRU⇄FCO 63, NAP 126, BRI 63, BDS 126), **nenhuma mais barata que o bilhete único** GRU⇄FCO da mesma ida e noites. A menor diferença foi **+R$ 1.021** (NAP), +1.050 (FCO), +1.759 (BRI) e +4.503 (BDS). A regra de 5.6 só persegue a campeã do dia que economiza ao menos R$ 300; nenhuma chegou perto, então nenhuma cota foi gasta nisso. |
+| A4 | `regra_normalizacao` | **Preenchida nas 1.756 ofertas:** `nenhuma` 511 (calendário 428 + detalhe 83), `soma_2_bilhetes` 378, `aviasales_x2_adultos` 867. |
+| A5 | Aviasales `noites_fora_janela` | **250 de 474** linhas de ida e volta (**52,7%**). São só duas combinações, as duas voltando em **01/11**: 09/10→01/11 (**23 noites**, 125 linhas) e 08/10→01/11 (**24 noites**, 125). As válidas também são só duas: 08/10→17/10 (9 noites, 145) e 07/10→17/10 (10 noites, 79). Média de 3,3 linhas por chamada, 1,7 fora da janela. **A chamada não aceita noites.** A documentação do `prices_for_dates` não tem parâmetro de duração; tem `return_at` ("YYYY-MM or YYYY-MM-DD"). Pedir 9 a 11 noites exatas custaria uma chamada por data de volta. Consulta em **09/12/2026** pela busca na web (support.travelpayouts.com); a página em si não abriu nesta sessão, porque a rede bloqueia o host. Proposta D2. |
+| A6 | `datas_recebidas` × `intervalo_pedido` | **Nenhum truncamento.** Todo calendário `ok` trouxe o intervalo inteiro: type=1 **21 de 21** (11 buscas), ida **21 de 21** (6), volta **23 de 23** (4). `pernas_truncadas` não liga. |
+| A7 | `price_insights` em type=3 | **Nenhuma busca type=3 rodou** (0 de 45). Motivo: o alvo do detalhe (`alvo_manha` e `fila_detalhe`) só pega oferta de **bilhete único**, e a única fonte de bilhete único nas rotas open-jaw é o próprio detalhe type=3. Os calendários só dão bilhete único em GRU⇄FCO. Sem a semente, o type=3 nunca é escolhido. A confirmação de 2 bilhetes (type=2) também não rodou (A3). A incerteza de 5.4 continua aberta para type=3. No type=1 o `price_insights` veio nas **11 de 11** respostas com tarifa (em 08/12: `typical`, faixa 9.600–14.000, `lowest_price` 10.361). |
+| A8 | `price` com adults=2 é total? | **É total. Certeza alta.** Mesmas datas e noites, mesmo dia de busca: 08/10→17/10 (9 noites) SerpApi **11.354** × Aviasales ×2 **10.518** (05 e 06/12) e 11.483 × 10.608 (08/12); 07/10→17/10 (10 noites) **11.595** e 11.466 × 10.788 (06 e 07/12). A SerpApi fica **6% a 8% acima**. Se fosse por pessoa, ficaria em ~50%. Calendário e detalhe dão o mesmo número no mesmo dia (11.354; 11.595). O `lowest_price` do `price_insights` é o preço da primeira oferta. Não é 100% porque a documentação não diz; são 4 comparações independentes e coerentes. |
+| A9 | Frases de bagagem nos `extensions` | **Nenhuma.** Nas 11 respostas de detalhe com tarifa (83 ofertas confirmadas), os `extensions` de cada voo só trazem conforto e emissão: "Average legroom (79 cm)", "Below average legroom (71 cm)", "Wi-Fi for a fee", "In-seat power & USB outlets", "In-seat USB outlet", "On-demand video", "Carbon emissions estimate: N kg". O `bagagem.js` classificou as **83 como `nao_informada`**. "Wi-Fi for a fee" não dispara a bagagem paga, porque a regra exige "checked bag"; agora há teste disso. Os textos vêm em inglês mesmo com `hl=pt`. |
+
+**Calendários de volta (type=2, 10/10 a 01/11), por dia:**
+
+| Dia (SP) | 03:00 (A) | 04:00 (B) | Dias até 01/11 |
+|---|---|---|---|
+| 03/12 | NAP `erro` + retry (antes da decisão 44) | BDS `erro` + retry | 333 |
+| 04/12 | FCO `sem_tarifa` | BRI `sem_tarifa` | 332 |
+| 05/12 | NAP `sem_tarifa` | BDS `sem_tarifa` | 331 |
+| 06/12 | FCO `sem_tarifa` | BRI `sem_tarifa` | 330 |
+| 07/12 | NAP `ok`, 23 datas | BDS `ok`, 23 datas | 329 |
+| 08/12 | FCO `ok`, 23 datas | BRI `ok`, 23 datas | 328 |
+
+Os demais calendários vieram todos os dias: ida GRU→FCO `ok` 21 datas (6 de 6) e ida e volta das 00h `ok` 21 datas (6 de 6). O das 01h só falhou em 04/12 (9 noites, `sem_tarifa`, id 168).
+
+**Prova da decisão 44** (pendente do 03/12): depois da gravação, 8 buscas voltaram "sem
+resultados" (ids 168, 182, 189, 333, 340, 484, 491, 522). Todas foram gravadas `sem_tarifa`,
+`retry = false`, `cota_consumida` 1, e nenhuma execução terminou com erro.
+
+**Outros achados, sem correção nesta etapa:**
+- **O alvo das 09:00 repetiu uma combinação que já tinha tarifa.** 08/10→17/10 foi detalhado
+  em 03/12 às 15h e às 09h de 04, 05 e 06/12. O `alvo_manha` é a oferta de bilhete único mais
+  barata da madrugada que não está confirmada. A linha do Aviasales (10.518) nunca fica
+  confirmada, então volta todo dia. A D1 trata só o caso `sem_tarifa`; este fica para decisão.
+- **Open-jaw nunca tem bilhete único** (A7). Pede decisão: semear o type=3 a partir dos
+  calendários de volta, ou aceitar que as open-jaw só têm 2 bilhetes.
+- **O Aviasales achou GRU⇄FCO mais barato que a SerpApi** (Air China CA 898 via Madri, cache):
+  10.518 contra 11.327 no mesmo voo de ida e volta.
+- **`low_price` só vem quando é verdadeiro.** A especificação (5.8) diz booleano em todo item;
+  o normalizador grava nulo quando o campo falta. Não muda o veredito.
+- **Cota:** a nossa parte é 7 por dia (~217 por mês, como planejado). O monitor antigo gasta da
+  mesma chave e não foi medido aqui: com ele ligado, a trava de 25 pode chegar antes da
+  renovação. Desligá-lo é o passo 8.
+- **Execuções do W1 guardam dados de sucesso** (`saveDataSuccessExecution: all`, temporário),
+  inclusive a saída do `14_ler_destinatarios`. Volta para `none` no passo 7.
+
+### B. Respostas reais no lugar das fixtures
+
+O `n8n_get_execution` não filtra por nó, então não foi usado. A leitura foi por SQL em
+`raregoat.execution_data`: uma consulta recursiva parte da saída de **um** nó (05a ou 05b)
+no formato flatted do n8n e só devolve o que é alcançável dali. Antes de trazer conteúdo,
+uma consulta só de contagem conferiu cada caso: quantidade de elementos, nenhuma sequência de
+10 ou mais dígitos e nenhuma chave. O 14, o 02a e o 15 nunca foram lidos.
+
+| Fixture (`workflows/fixtures/`) | Origem | Busca |
+|---|---|---|
+| `google_flights_calendar_type1.json` | 172953, 05a | 765, 08/12 00:00, GRU⇄FCO 10 noites |
+| `google_flights_calendar_type2.json` | 173103, 05a | 779, 08/12 02:00, GRU→FCO |
+| `google_flights_calendar_type2_sem_resultados.json` | 167971, 05a | 484, 06/12 03:00, FCO→GRU, "Fully empty" |
+| `google_flights_type1.json` | 173871, 05a | 824, 08/12 09:00, 02/10→11/10, 10 ofertas |
+| `aviasales_prices_for_dates.json` | 173343, 05b (1º item, ida e volta) | 08/12 05:00, 4 linhas |
+
+Cada uma tem `"_real": true`, `_buscado_em`, a execução e o id da busca. **Sanitização:**
+`search_metadata` reduzido a `status` e `created_at` (as URLs da SerpApi têm caminho da
+conta); `departure_token`, logos e imagens viram `"<removido>"`; os links do Aviasales perdem
+a query string (`t=`, uuid de preço, chave de itinerário). O runner falha se aparecer chave,
+token, link de conta ou sequência de 10 ou mais dígitos fora de preço.
+
+As sintéticas foram para `workflows/fixtures/sinteticas/`. Continuam necessárias aos cenários
+que a coleta real não produziu: truncamento, resultado de VCP descartado, tarifa abaixo do
+teto, type=3 e os valores exatos dos testes de veredito. O caso que falha com `calendar` no
+lugar de `prices` continua no runner.
+
+### C. Repositório igual ao que está no ar
+
+- **W1:** `montar_w1.js` agora gera o `02a` chamando o W5 (6a.2), o 05c e o 06a da decisão 44
+  e `saveDataSuccessExecution: 'all'`. O `Voos_Italia_Coleta.json` gerado bate com a versão
+  **`ad92977f`** nos **39 de 39 nós** e nas conexões (`b316b820…`), por md5 da forma canônica
+  do jsonb, como no passo 5. Lido de novo em 09/12: `activeVersionId` continua `ad92977f…`.
+- **W5:** `workflows/Voos_Italia_Cota.json`, gerado por `workflows/src/montar_w5.js` a partir
+  de `workflows/src/w5_so_quatro_campos.js` (o Code inteiro). Bate com a versão publicada
+  **`e03b71d3`** nos 4 de 4 nós e nas conexões (`c09ad0f2…`).
+- **W4 fica publicado:** `active: true` no `Voos_Italia_Erro.json`, e o teste que exigia
+  inativo agora exige publicado. Os 6 nós e as conexões batem com a versão `000922af`,
+  tirando o `id` que o n8n gerou em cada nó. A `Nota` do W4 no ar ainda diz "inativo é o
+  estado certo"; corrigir pede gravação no n8n e fica para outro prompt.
+- **Runner** (`node workflows/src/test.js`): **92 testes, 92 passaram, saída 0** (eram 81).
+  Entraram as 5 fixtures reais, o "sem resultados" real passando pelo 05c e pelo 06a, a
+  decisão 44 (5 casos e a resposta boa), o W5 (os 4 campos; vazio, sem item, erro HTTP com
+  chave, fora do formato, erro com números) e o 02a chamando o W5.
+- **Mutações** (`python3 workflows/src/mutacoes.py`, agora no repositório): **33 de 33
+  pegas**, as 24 antigas e 9 novas. As novas cobrem a decisão 44 desfeita no 05c, no 06a e na
+  regex; o W5 deixando passar a chave, aceitando erro, salvando execução e com o JSON sem
+  regenerar; o 02a de volta à Account API; e uma fixture real com token.
+
+### D. Propostas, não aplicadas
+
+Código e teste em `workflows/src/propostas/` (`node workflows/src/propostas/test_propostas.js`:
+**7 de 7**). Nada disso está no W1 nem no manifesto.
+
+- **D1 — pular combinação com `sem_tarifa` recente** (`d1_pular_sem_tarifa.js`). Regra para o
+  `03_planejar_slot`: se o último detalhe de (rota, ida, volta) foi `sem_tarifa`, a combinação
+  fica de fora por **2 dias**. Passado o prazo, volta **uma vez**. Se vier vazia de novo, o
+  prazo vai para **4** e depois **7** dias, e fica em 7. Um `ok` zera a contagem, e erro de rede
+  não bloqueia. Se todas as candidatas estiverem bloqueadas, o slot fica sem alvo e não gasta
+  busca. Precisa de um campo novo no `02_ler_fila` (detalhes dos últimos 15 dias), sem custo de
+  cota. Por que 2 dias: a ponta da janela abre ~1 dia por dia (A3). **Economia medida no
+  replay das 14 buscas reais:** só a das 09:00 de 03/12 (id 69) teria ido para outro alvo. É
+  **1 de 12 detalhes** (~8%), e a busca é redirecionada, não economizada. A economia real
+  aparece quando todas as candidatas estão bloqueadas.
+- **D2 — `return_at=2027-10` na chamada de ida e volta do Aviasales**
+  (`d2_aviasales_return_at.js`). Não há parâmetro de noites (A5). Com o mês da volta, somem
+  as voltas de 01/11, que são exatamente as 23 e 24 noites. Na resposta real de 08/12, as
+  linhas que sairiam são as duas `noites_fora_janela`. Custo: zero chamada. Perda: 21/10→01/11
+  (11 noites) sai do Aviasales, e o calendário de 11 noites da SerpApi continua cobrindo.
+  Conferir em 24h depois de aplicar.
+- **D3 — bagagem mista:** **não proponho mudança.** Os textos reais não falam de bagagem (A9).
+  A regra provisória de 4.3 nunca foi exercida, e o rótulo "bagagem não confirmada" vai sair
+  em toda oferta confirmada. A bagagem só aparece nas opções de reserva da SerpApi, que custam
+  uma busca a mais por oferta. Fica um teste de regressão: "Wi-Fi for a fee" não é bagagem paga.
+
+### Para a especificação v13 (não mudei: tem de ser igual à do Projeto)
+
+- 8.7: o W4 fica **publicado** (6a.3).
+- 5.8: `low_price` aparece só quando é verdadeiro.
+- 4.3: os `extensions` reais não trazem bagagem; `nao_informada` é o caso normal.
+- 5.4: type=3 não roda com o desenho atual (A7).
+- 5.5: a documentação do Travelpayouts lista 600 requisições por minuto para o
+  `prices_for_dates` (a v12 fala em 60 como menor limite relevante).
+
+Commits desta etapa: **585a875** (B), **6c798f7** (C) e o deste registro.
 
 ## Repositório
 
@@ -515,6 +665,9 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
 | `.gitignore` | — | 0dbdac0 |
 | `workflows/Voos_Italia_Erro.json`, `workflows/src/aviso_erro.js` | `aviso_erro.js` `b46b3083…062ff8a` | 41afa6d |
 | `workflows/Voos_Italia_Coleta.json`, `workflows/src/montar_w1.js`, testes do W1 | ver `manifesto_sha256.json` | 70ab14b |
+| fixtures reais, `workflows/fixtures/sinteticas/` | — | 585a875 |
+| W1 = `ad92977f`; `Voos_Italia_Cota.json`, `montar_w5.js`, `w5_so_quatro_campos.js`; W4 `active: true`; `mutacoes.py` | — | 6c798f7 |
+| `workflows/src/propostas/` (D1, D2, testes) | — | registro da 6b |
 
 ## Pendente com o Rodrigo
 
@@ -528,8 +681,10 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
    Depois do 6a.2, nenhuma outra execução guardou a chave.
 4. ~~Decidir se o W5 pode ser publicado~~ — decidido: publicado (decisão 43 alterada).
 5. ~~"Sem resultados" da SerpApi derruba o W1 e gasta retry~~ — decidido (decisão 44) e
-   gravado no W1 em 03/12/2026 às 10:32:50 UTC; a prova na hora seguinte com SerpApi fica
-   para a 6b.
+   gravado no W1 em 03/12/2026 às 10:32:50 UTC; provado em operação na 6b.
+6. **Decidir as propostas da 6b** (D1 e D2, o alvo das 09:00 que se repete, o type=3 que
+   nunca roda) e as frases para a v13 da especificação. Ver "Passo 6b".
+7. **Corrigir a `Nota` do W4 no ar** ("inativo é o estado certo"): pede gravação no n8n.
 
 ## Para os próximos passos
 
