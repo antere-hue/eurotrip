@@ -313,10 +313,6 @@
           {
             "arquivo": "config.js",
             "sha256": "958356e0bed2359f123f0c6bf29cf1b81dd83b044ab60e317d47999f91cd49a2"
-          },
-          {
-            "arquivo": "painel.js",
-            "sha256": "936db48f61b3bef6d05b2c446f6b983c55b8713cf7c3eb6ed31f84f99202ec5e"
           }
         ]
       },
@@ -330,10 +326,6 @@
           {
             "arquivo": "resumo.js",
             "sha256": "3c2b24123c46b8488890447b894a15c62bc6173a76f6e6cf4a5c63e246b67b6b"
-          },
-          {
-            "arquivo": "painel.js",
-            "sha256": "936db48f61b3bef6d05b2c446f6b983c55b8713cf7c3eb6ed31f84f99202ec5e"
           }
         ]
       },

@@ -1962,6 +1962,10 @@ teste('W3 — quando-comprar e fontes só abrem com 14 dias de histórico (passo
   assert.deepStrictEqual(['', 'xyz', 'SAUDE', undefined].map(Painel.aba), ['resumo', 'resumo', 'saude', 'resumo']);
   const s = tokenW3({ token: TOKEN_TESTE, aba: '<script>' }, VIGENTE);
   assert.strictEqual(s['02b_compara_token'][0].json.aba, 'resumo');
+  // O 02b tem a lista de abas escrita no próprio código: tem de ser a mesma do painel.js, e decidir igual.
+  for (const a of Painel.ABAS.concat(['', 'xyz', 'SAUDE', ' fontes '])) {
+    assert.strictEqual(tokenW3({ token: TOKEN_TESTE, aba: a }, VIGENTE)['02b_compara_token'][0].json.aba, Painel.aba(a), a);
+  }
 });
 
 teste('W3 — leitura que falha: 1 nova tentativa depois de 1 s; na segunda, página 503 sem detalhe do erro', () => {

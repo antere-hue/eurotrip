@@ -24,8 +24,8 @@ const CAMINHO = 'voos-italia';
 
 // ------------------------------------------------------------------ código próprio dos Code nodes
 const PROPRIO = {
-  '00_config': `// 7.5: paleta e abas vêm do painel.js; os números de regra, do config.js (o mesmo do W1 e do W2).
-return [{ json: Object.assign({}, CONFIG_PADRAO, { abas: Painel.ABAS, paleta: Painel.PALETA }) }];`,
+  '00_config': `// Os números de regra, do config.js (o mesmo do W1 e do W2). Paleta e abas ficam no painel.js (05).
+return [{ json: CONFIG_PADRAO }];`,
 
   '02b_compara_token': `// 7.5: compara o ?token= com o vigente e confere a validade. Nenhuma saída leva o token (só a máscara).
 const q = ($('01_webhook_get').first().json.query) || {};
@@ -33,7 +33,10 @@ const linhas = $input.all().map((i) => i.json).filter((l) => l && l.segredo);
 const r = PainelToken.validar(q.token, linhas[0] || null, new Date());
 // A janela do último resumo (a mesma conta do W2), para a aba resumo.
 const agora = $now.setZone('America/Sao_Paulo');
-return [{ json: { token_valido: r.token_valido, motivo: r.motivo, token: r.token, aba: Painel.aba(q.aba),
+// As abas de Painel.ABAS (o teste confere que são as mesmas); qualquer outra coisa vira a padrão.
+const ABAS = ['resumo', 'grafico', 'quando-comprar', 'fontes', 'saude'];
+const pedida = String(q.aba || '').trim().toLowerCase();
+return [{ json: { token_valido: r.token_valido, motivo: r.motivo, token: r.token, aba: ABAS.indexOf(pedida) >= 0 ? pedida : 'resumo',
   janela: Resumo.janela(agora.toFormat('yyyy-MM-dd'), agora.hour) } }];`,
 
   '04g_nova_tentativa': `// Retentativa da leitura da aba: 1 nova tentativa depois de 1 s; na segunda falha, desiste.
@@ -60,8 +63,8 @@ return [{ json: Painel.pagina(t.aba, d, cfg, agora, extra) }];`,
 };
 
 const MODULOS = {
-  '00_config': ['config.js', 'painel.js'],
-  '02b_compara_token': ['painel_token.js', 'resumo.js', 'painel.js'],
+  '00_config': ['config.js'],
+  '02b_compara_token': ['painel_token.js', 'resumo.js'],
   '04g_nova_tentativa': [],
   '05_montar_html': ['veredito.js', 'dois_bilhetes.js', 'mensagem.js', 'resumo.js', 'ranking_resumo.js', 'painel.js'],
 };
