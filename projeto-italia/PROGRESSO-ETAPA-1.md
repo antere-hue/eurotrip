@@ -22,7 +22,7 @@ Atualizado em 09/12/2026.
 | 6 | Ativar o W1, coletar 48h | **6a, 6a.2, decisão 44 e 6a.3 concluídos em 03/12/2026** (W1 ativo, chave fora das execuções, "sem resultados" vira `sem_tarifa`, W4 publicado e provado); **6b concluído em 09/12/2026** (A1 a A9 respondidos, respostas reais no repositório, repositório igual ao que está no ar). **Passo 6 concluído.** Ressalva: a documentação do Aviasales (A5) foi lida pelo resumo da busca, não pela página |
 | 7 | Construir o W2 inativo | **Concluído em 09/12/2026** (W1 ajustado pelas decisões 47 a 49, W2 inativo, `saveDataSuccessExecution` do W1 em `none`, nota do W4) |
 | 8 | Ativar o W2, desativar o monitor antigo | **Concluído 12/12/2026** |
-| 9 | Inserir o token e construir o W3 | Em andamento: W3 e W2 gravados em 12/12/2026; falta o token |
+| 9 | Inserir o token e construir o W3 | **Concluído 12/12/2026** (linha 📊 a conferir no resumo das 7h de 13/12) |
 | 10 | Verificação externa (UptimeRobot) | Não começado |
 | 11 | Esperar 14 dias de histórico | Não começado |
 
@@ -788,10 +788,22 @@ Pedido do Rodrigo: o link do painel passa a valer em 12/12/2026, depois da confi
   publicada.
 - Nenhuma execução manual.
 
-### C. Falta
+### C. Token gravado pelo `ZZ_Voos_Token` (12/12/2026, 20h47)
 
-- O Rodrigo roda o `insert` do token no psql dele (o conector não tem escrita no Postgres, 9.2). Depois, conferência
-  só por contagem (nunca lendo o segredo) e a linha 📊 no resumo seguinte.
+O Rodrigo não tinha psql à mão e pediu o mesmo caminho do passo 2. **`ZZ_Voos_Token`** (`YMXrZI6651lqyp96`, versão
+`4f315b0c`), tag VIAGEM, sem workflow de erro, `saveDataSuccessExecution: none`, `saveManualExecutions: false`.
+Gatilho manual, **01** faz o `insert` com o segredo gerado no banco (`gen_random_uuid`, 64 caracteres) e uma trava
+(não grava se já houver token vigente), devolvendo só `inseridos`; **02** devolve só contagens. Conferido igual ao
+repositório (md5 dos parâmetros e das conexões) antes de rodar. Executado **uma vez**, com o clique do Rodrigo
+(execução 186626), e **arquivado** logo depois.
+
+- Conferência só por contagem: **1 token vigente**, 1 no total, 64 caracteres, válido até 12/03/2027 20h47.
+- A consulta do 04 do W2, com o fim da janela das 7h de 13/12, acha o token (conferido só como verdadeiro/falso).
+- A execução 186626 ficou no banco com status `running` (a chamada pelo MCP do n8n não a fechou); os dados dela não
+  contêm o segredo (conferido dentro do banco, só verdadeiro/falso). Não apaguei.
+- O segredo não apareceu em nenhuma saída, mensagem ou arquivo.
+
+**Falta:** ver a linha 📊 no resumo das 7h de 13/12/2026.
 
 ## Repositório
 
@@ -803,10 +815,11 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
 | `projeto-italia/voos_schema_sem_transacao.sql` (não usado) | `bc03dd62…cb3bb5ea` | c145afa |
 | `projeto-italia/voos_schema_01_simular.sql` | `62f33fdc…bbad745` | 32f0f81 |
 | `projeto-italia/voos_schema_03_conferir.sql` | `f8f7e617…c9c20fa` | 32f0f81 |
-| `projeto-italia/ESPECIFICACAO-ETAPA-1.md` | v13 com o passo 8 concluído na seção 11: `6d56cc18…65793311` (v13 original `586a817b…7e13ca15`) | passo 8 D |
+| `projeto-italia/ESPECIFICACAO-ETAPA-1.md` | v13 com o passo 9 concluído na seção 11: `ab0afabc…150b9492` (v13 original `586a817b…7e13ca15`) | passo 9 C |
 | `projeto-italia/PROGRESSO-ETAPA-1.md` | **esta versão a gravar** | — |
 | `workflows/ZZ_Voos_Schema_Aplica.json` | — | 32f0f81 |
 | `workflows/ZZ_Voos_Destinatarios.json` | — | fa9d866 |
+| `workflows/ZZ_Voos_Token.json` | — | passo 9 C |
 | lógica do passo 3 | ver acima | f7c36f1 |
 | `.gitignore` | — | 0dbdac0 |
 | `workflows/Voos_Italia_Erro.json`, `workflows/src/aviso_erro.js` | `aviso_erro.js` `b46b3083…062ff8a` | 41afa6d |
@@ -822,7 +835,7 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
    branch (`04_Regua_Followup`, `Captura_Inicial`, `Geração_de_Proposta`,
    `Sub_Criar_Lead_RDStation`), num link `wa.me/` da assinatura de e-mail. Fora do
    escopo deste projeto: o teste 23 só informa esses arquivos, sem falhar.
-2. **O `insert` do `voos.painel_tokens`** — agora: W3 publicado e W2 lendo o token (passo 9 C).
+2. ~~O `insert` do `voos.painel_tokens`~~ — feito pelo `ZZ_Voos_Token` no passo 9 (C).
 3. ~~Apagar a execução 159058 do W1~~ — apagada pelo Rodrigo em 03/12/2026; o orquestrador
    conferiu no banco.
 4. ~~Decidir se o W5 pode ser publicado~~ — decidido: publicado (decisão 43 alterada).

@@ -727,7 +727,7 @@ Deploy e commit ao fim de cada etapa; a configuração de 8.6 entra em cada work
 | 6 | Ativar o W1, coletar **48h** sem mensagem (`ENVIAR_ALERTAS` desligado). Conferir se o `json_restrictor` limita a resposta da Account API. Colher respostas reais, trocar as fixtures. Conferir: 7 buscas/dia, 144 Aviasales/dia, pernas gravadas e fora das views, 2 bilhetes, `regra_normalizacao`, inválidas por motivo, `datas_recebidas`, **se `price_insights` vem em `type=3`**, **se o `price` com `adults=2` é total**, e **quais textos de bagagem aparecem nos `extensions`** | 5 | **Concluído 09/12/2026** (6a, 6a.2 e 6a.3 em 03/12; 6b em 09/12) |
 | 7 | Construir o **W2** inativo; testar veredito e forte candidato com as ofertas do banco. Desligar o `saveDataSuccessExecution` do W1. Deploy e commit | 6 | **Concluído 09/12/2026** |
 | 8 | Ativar o W2, ligar o `ENVIAR_ALERTAS` do W1 e desativar o monitor antigo, no mesmo dia | 7 | **Concluído 12/12/2026** |
-| 9 | Inserir o token e construir o **W3**; deploy e commit | 1, 8 | |
+| 9 | Inserir o token e construir o **W3**; deploy e commit | 1, 8 | **Concluído 12/12/2026** |
 | 10 | Apresentar a verificação externa (UptimeRobot) e, com OK, configurar | 9 | |
 | 11 | Esperar **14 dias** de histórico: liberar `quando-comprar`, `fontes` e a possibilidade de 🟢 | 9 | |
 
