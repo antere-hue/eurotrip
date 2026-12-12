@@ -778,7 +778,7 @@ Pedido do Rodrigo: o link do painel passa a valer em 12/12/2026, depois da confi
 ### B. Gravações no ar (12/12/2026, com a janela de aprovação do Rodrigo)
 
 - **W3** (`0jlXX3Mn1nJzJyGu`): gravado às 20h08 (snapshot `mws_fsW1PSnxe1Ro`; antes: 1 nó, inativo, versão `90648439`)
-  e publicado às 20h11 (snapshot `mws_jJzaYDPZSHAg`). Conferido no banco: os 21 nós com md5 igual ao repositório,
+  e publicado logo depois (snapshot `mws_jJzaYDPZSHAg`). Conferido no banco: os 21 nós com md5 igual ao repositório,
   conexões `bd4a7e0e…`, configurações acima, só a credencial `postgres_cloudfy` em 6 nós (02 e 04a a 04e),
   `active: true`, `versionId = activeVersionId = fbf9f85a`.
 - **W2** (`tXocpPjqOa9GKJlP`): gravado às 20h14 (snapshot `mws_cCK8Md6jfDG7`), só o array de nós. Mudaram
