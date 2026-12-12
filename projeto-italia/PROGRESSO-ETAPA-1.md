@@ -733,13 +733,17 @@ virou as decisões 47 e 48 e o `alvo_detalhe.js`.
   só na linha `ENVIAR_ALERTAS` do `00_config`. O W2 não lê essa chave. Fica para a próxima gravação do W2.
 - Runner **109 de 109**, saída 0; todas as mutações pegas.
 
-### C. Descrição do W4: não gravada
+### C. Descrição do W4: gravada
 
 - `availableInMCP` ligado (snapshot `mws_kqZRGB8hUKkT`) e desligado de novo (snapshot `mws_bkkMcF9Bn1wK`).
-- A descrição **não mudou**. A ferramenta do n8n só grava a descrição reconstruindo o workflow a partir de código,
-  o que troca nós e pode trocar credenciais num workflow publicado. A gravação pela API do n8n foi bloqueada pela
-  sessão. Espera decisão do Rodrigo.
-- Conferido depois: W4 publicado, versão `6fb05a09`, os 6 nós e as conexões iguais por md5, `availableInMCP: false`.
+- A ferramenta do n8n só grava a descrição reconstruindo o workflow a partir de código (troca nós e pode trocar
+  credenciais), então não foi usada. Por escolha do Rodrigo, a descrição foi gravada por `PUT /api/v1/workflows/{id}`
+  com o W4 igual ao que estava no ar e só a descrição nova, às **12h45 de 12/12/2026** (`updatedAt` 15:45:29Z).
+- Descrição nova: "Avisa no WhatsApp, só para quem tem recebe_operacional, quando o W1, o W2 ou o W3 falham. Fica
+  publicado: o n8n só chama workflow de erro publicado (decisão 45)."
+- Conferido por SQL depois do PUT: W4 publicado, `versionId` = `activeVersionId` = `6fb05a09`, `availableInMCP: false`,
+  conexões `5c58a84a…` e os 6 nós iguais por md5 (01 `28bc1a48…`, 02 `d5aac456…`, 03 `a4c4e926…`, 04 `412cbb2e…`,
+  Titulo `fd5ccec7…`, Nota `2f7e8b44…`). O PUT não gerou snapshot do Cloudfy; o último antes dele é `mws_bkkMcF9Bn1wK`.
 
 ### D. Provas (a preencher às 19h05)
 
