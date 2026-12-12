@@ -701,6 +701,52 @@ e 2 bilhetes ficam cobertos pelos testes sintéticos. Commit **fdb967e**.
 Especificação v13 e este registro. `workflows/src/propostas/` (D1, D2 e o teste delas) saiu do repositório:
 virou as decisões 47 e 48 e o `alvo_detalhe.js`.
 
+## Passo 8 — resumos e alertas ligados, monitor antigo desligado
+
+**Em andamento.** Só vira concluído depois das provas 1 e 2 das 19h05 de 12/12/2026 (parte D).
+
+### A. W2: duas correções antes de ligar (commit **4242005**)
+
+- **Melhor por rota com as últimas 48h.** Cada rota mostra a melhor oferta válida das 48h antes do fim
+  da janela, com a idade. O aviso virou "⚠️ sem oferta válida nas últimas 48h", e só aparece quando a rota
+  não tem nada nesse período. Empate de preço: fica a mais nova. Para o dado chegar ao `05`, o `03_ler_ofertas_janela`
+  ganhou a coluna `ofertas_48h` (as 20 mais baratas por rota). **Mudou o `03` também**, não só o `05`.
+- **Oferta não confirmada sem traços.** No lugar de "cia — · escalas — · duração —" sai
+  "só preço (calendário), a confirmar", inclusive nas 🔴. Oferta não confirmada com detalhe (Aviasales) mostra
+  o detalhe e termina com "· a confirmar".
+- As 3 mensagens de 11/12 refeitas com os dados reais: `/mnt/project-files/passo8/mensagens_exemplo_11-12.md`.
+  Fixture `w2_janelas_2026-12-11.json`.
+- W2 gravado com o clique: snapshot `mws_bh9A1BamD2F5`, versão `60aefbec` → `67428097`. Conferido no banco:
+  inativo, só `03` e `05` diferentes da versão anterior, conexões e configuração iguais.
+
+### B. Ligar tudo (commit **67eaf14**), terminado às 12h42 de 12/12/2026
+
+- **Decisão do Rodrigo:** o `mensagem.js` também está no `12_ha_alerta_imediato` do W1, então o W1 gravou
+  **`00_config` e `12`** (e não só o `00`). O texto do alerta não muda na prática: alerta só sai de oferta confirmada.
+- **W1:** `ENVIAR_ALERTAS: true`. Snapshot `mws_97uoZnSNz1pD`. Versão `9d1933ae` → **`4f644d93`**, publicada
+  (`versionId = activeVersionId`). Conferido no banco: os 39 nós iguais ao repositório por md5, só `00` e `12`
+  diferentes da versão anterior, conexões iguais (`b316b820…`), credenciais as mesmas, ativo.
+- **W2:** publicado às 12h42. Snapshot `mws_rKAdxRhmV9CA`. `active: true`, `activeVersionId = 67428097`.
+- **Monitor antigo** (`GdDCLiTBlvLwJRQw`): só desativado, às **12h42** (15:42 UTC). Snapshot `mws_uKBzy5gfokaP`.
+  Conferido só pela coluna `active` (false). Definição não lida, nada editado nem arquivado.
+- **Diferença conhecida:** depois do `config.js` com `true`, o JSON do W2 no repositório difere do que está no ar
+  só na linha `ENVIAR_ALERTAS` do `00_config`. O W2 não lê essa chave. Fica para a próxima gravação do W2.
+- Runner **109 de 109**, saída 0; todas as mutações pegas.
+
+### C. Descrição do W4: não gravada
+
+- `availableInMCP` ligado (snapshot `mws_kqZRGB8hUKkT`) e desligado de novo (snapshot `mws_bkkMcF9Bn1wK`).
+- A descrição **não mudou**. A ferramenta do n8n só grava a descrição reconstruindo o workflow a partir de código,
+  o que troca nós e pode trocar credenciais num workflow publicado. A gravação pela API do n8n foi bloqueada pela
+  sessão. Espera decisão do Rodrigo.
+- Conferido depois: W4 publicado, versão `6fb05a09`, os 6 nós e as conexões iguais por md5, `availableInMCP: false`.
+
+### D. Provas (a preencher às 19h05)
+
+1. Execução do W2 das 19h: —
+2. Monitor antigo sem execução às 13h e às 19h: —
+3. Alertas imediatos enviados: —
+
 ## Repositório
 
 Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
