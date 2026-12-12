@@ -21,7 +21,7 @@ Atualizado em 09/12/2026.
 | 5 | Construir o W1 inativo, com os envios desligados | **Concluído em 03/12/2026** |
 | 6 | Ativar o W1, coletar 48h | **6a, 6a.2, decisão 44 e 6a.3 concluídos em 03/12/2026** (W1 ativo, chave fora das execuções, "sem resultados" vira `sem_tarifa`, W4 publicado e provado); **6b concluído em 09/12/2026** (A1 a A9 respondidos, respostas reais no repositório, repositório igual ao que está no ar). **Passo 6 concluído.** Ressalva: a documentação do Aviasales (A5) foi lida pelo resumo da busca, não pela página |
 | 7 | Construir o W2 inativo | **Concluído em 09/12/2026** (W1 ajustado pelas decisões 47 a 49, W2 inativo, `saveDataSuccessExecution` do W1 em `none`, nota do W4) |
-| 8 | Ativar o W2, desativar o monitor antigo | Não começado |
+| 8 | Ativar o W2, desativar o monitor antigo | **Concluído 12/12/2026** |
 | 9 | Inserir o token e construir o W3 | Não começado |
 | 10 | Verificação externa (UptimeRobot) | Não começado |
 | 11 | Esperar 14 dias de histórico | Não começado |
@@ -745,11 +745,18 @@ virou as decisões 47 e 48 e o `alvo_detalhe.js`.
   conexões `5c58a84a…` e os 6 nós iguais por md5 (01 `28bc1a48…`, 02 `d5aac456…`, 03 `a4c4e926…`, 04 `412cbb2e…`,
   Titulo `fd5ccec7…`, Nota `2f7e8b44…`). O PUT não gerou snapshot do Cloudfy; o último antes dele é `mws_bkkMcF9Bn1wK`.
 
-### D. Provas (a preencher às 19h05)
+### D. Provas (conferidas às 19h05 de 12/12/2026)
 
-1. Execução do W2 das 19h: —
-2. Monitor antigo sem execução às 13h e às 19h: —
-3. Alertas imediatos enviados: —
+1. **Resumo das 19h recebido pelo Rodrigo e pela Fabi**, confirmado pelo Rodrigo às 20h00 (ele colou o texto recebido:
+   "12/12 19:00 · tarde (12h→19h)", 🔴, Top 3, melhor por rota com as 4 rotas). O W2 não guarda execução com sucesso
+   (`saveDataSuccessExecution: none`), então a lista de execuções fica vazia; nenhuma execução de erro do W2, e o W4 não
+   foi chamado. W2 seguia publicado na versão `67428097`.
+2. **Monitor antigo parado:** a última execução é a 185315, de 12/12 às 08h00 (11:00 UTC). Nenhuma às 13h nem às 19h.
+   `active: false`, `activeVersionId` nulo. Lido só pela lista de execuções (metadados) e pelo banco, sem abrir a definição.
+3. **Alertas imediatos:** nenhum enviado. O `staticData` do W1 não tem nenhum limite de rota gasto (o limite só conta
+   alerta enviado) e não há execução de erro do W1 desde a gravação. Esperado: todas as ofertas estão acima do teto.
+
+**Passo 8 concluído em 12/12/2026.**
 
 ## Repositório
 
@@ -761,7 +768,7 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
 | `projeto-italia/voos_schema_sem_transacao.sql` (não usado) | `bc03dd62…cb3bb5ea` | c145afa |
 | `projeto-italia/voos_schema_01_simular.sql` | `62f33fdc…bbad745` | 32f0f81 |
 | `projeto-italia/voos_schema_03_conferir.sql` | `f8f7e617…c9c20fa` | 32f0f81 |
-| `projeto-italia/ESPECIFICACAO-ETAPA-1.md` | v13 `586a817b…7e13ca15` (v12 `7730721a…fe19491c`) | passo 7 D |
+| `projeto-italia/ESPECIFICACAO-ETAPA-1.md` | v13 com o passo 8 concluído na seção 11: `6d56cc18…65793311` (v13 original `586a817b…7e13ca15`) | passo 8 D |
 | `projeto-italia/PROGRESSO-ETAPA-1.md` | **esta versão a gravar** | — |
 | `workflows/ZZ_Voos_Schema_Aplica.json` | — | 32f0f81 |
 | `workflows/ZZ_Voos_Destinatarios.json` | — | fa9d866 |
@@ -788,8 +795,7 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
    gravado no W1 em 03/12/2026 às 10:32:50 UTC; provado em operação na 6b.
 6. ~~Decidir as propostas da 6b~~ — decisões 45 a 49 tomadas em 09/12/2026 e gravadas no passo 7.
    O `type=3` com volta pelo Sul fica para depois do passo 8.
-7. ~~Corrigir a `Nota` do W4 no ar~~ — feito no passo 7. Falta a **descrição** do W4, que ainda diz
-   "Fica inativo de propósito": pede a gravação pela ferramenta do n8n (ver passo 7, C.2).
+7. ~~Corrigir a `Nota` do W4 no ar~~ — feito no passo 7. ~~Descrição do W4~~ — gravada no passo 8 (C).
 
 ## Para os próximos passos
 
