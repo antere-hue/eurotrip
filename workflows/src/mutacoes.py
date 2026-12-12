@@ -1,6 +1,6 @@
 # mutacoes.py — desfaz cada correção numa cópia descartável de workflows/ e confere que o teste dela falha.
 # Uso: python3 workflows/src/mutacoes.py   (sai 0 só se todas as mutações forem pegas)
-# '+' no fim do arquivo = edita e regenera os JSON (montar_w1.js, montar_w5.js e montar_w2.js) antes do teste; '=' = edita sem regenerar.
+# '+' no fim do arquivo = edita e regenera os JSON (montar_w1.js, montar_w5.js, montar_w2.js e montar_w3.js) antes do teste; '=' = edita sem regenerar.
 import shutil, subprocess, os, sys, tempfile
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TMP = os.path.join(tempfile.mkdtemp(prefix='mut_'), 'workflows')
@@ -78,6 +78,16 @@ MUT = [
  ('passo 8: o 05 não passa as 48h', 'montar_w2.js+', "ofertas_48h: o.ofertas_48h || [], ", "", ['W2 — passo 8: Melhor']),
  ('passo 8: calendário volta a "cia — · escalas — · duração —"', 'mensagem.js+', "if (o.confirmada !== true && semDetalhe(o)) return", "if (false) return", ['W2 — passo 8: oferta', 'W2 real 11/12']),
  ('passo 8: Aviasales sem "a confirmar"', 'mensagem.js+', "(o.confirmada === true ? '' : ' · a confirmar')", "''", ['W2 — passo 8: oferta']),
+ # Passo 9: o painel (W3) e a linha 📊 do W2.
+ ('passo 9: a página escreve o token nos links das abas', 'painel.js+', "'<a href=\"?aba=' + a + '\"", "'<a href=\"?aba=' + a + '&token=' + (typeof TOKEN_PAGINA === 'undefined' ? 'x' : '') + '\"", ['W3 — as 5 abas']),
+ ('passo 9: sem no-referrer', 'painel.js+', '<meta name="referrer" content="no-referrer">', '', ['W3 — as 5 abas']),
+ ('passo 9: o 02b devolve o token', 'montar_w3.js+', "token: r.token, aba:", "token: q.token, aba:", ['10.1 #9 (W3)']),
+ ('passo 9: a negação diz o motivo', 'montar_w3.js+', "respondWith: 'text', responseBody: 'Acesso negado',", "respondWith: 'text', responseBody: '={{ $json.motivo }}',", ['10.1 #9 (W3)']),
+ ('passo 9: o W3 guarda a execução de erro', 'montar_w3.js+', "saveDataErrorExecution: 'none',", "saveDataErrorExecution: 'all',", ['W3 — nós da 7.5']),
+ ('passo 9: sem retentativa', 'montar_w3.js+', "const tentativa = $runIndex + 1;", "const tentativa = 2;", ['W3 — leitura que falha']),
+ ('passo 9: quando-comprar abre antes de 14 dias', 'painel.js+', "if (Number(d.dias_historico || 0) < cfg.dias_minimos_historico) return bloqueada('Quando comprar'", "if (false) return bloqueada('Quando comprar'", ['W3 — quando-comprar']),
+ ('passo 9: o W2 usa token vencido', 'montar_w2.js+', "and (v.valido_ate is null or v.valido_ate > t.f)", "", ['W2 (passo 9)']),
+ ('passo 9: o W2 nunca põe o link', 'montar_w2.js+', "const link_painel = r.painel_segredo ?", "const link_painel = false ?", ['W2 (passo 9)']),
  ('6b: fixture real com token', 'aviasales_prices_for_dates.json@', '"link": "/search/GRU0810FCO17101"', '"link": "/search/GRU0810FCO17101?t=CA1822"', ['invariantes — fixtures']),
 ]
 ok = True
@@ -90,7 +100,7 @@ for nome, arq, de, para, esperados in MUT:
     assert de in t, (nome, de)
     open(f, 'w').write(t.replace(de, para, 1))
     if regen:
-        for m in ('montar_w1.js', 'montar_w5.js', 'montar_w2.js'):
+        for m in ('montar_w1.js', 'montar_w5.js', 'montar_w2.js', 'montar_w3.js'):
             g = subprocess.run(['node', os.path.join(TMP, 'src', m)], capture_output=True, text=True)
             assert g.returncode == 0, (nome, g.stderr[-500:])
     r = subprocess.run(['node', os.path.join(TMP, 'src', 'test.js')], capture_output=True, text=True)

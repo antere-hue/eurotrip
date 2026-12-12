@@ -16,7 +16,9 @@
     "alvo_detalhe.js": "933f5207fa41556e3c5f444c762320bbf65adf1ced253cd06e692276e838da68",
     "aviasales_query.js": "fdcb39ba065a410fa331db5f61f188b8a197e870ee9b1e838f2b289927bb01d0",
     "resumo.js": "3c2b24123c46b8488890447b894a15c62bc6173a76f6e6cf4a5c63e246b67b6b",
-    "ranking_resumo.js": "ea68916495a082c268012eade1a274534fd8ab8fb6f9e8b109de37ce0dcb5115"
+    "ranking_resumo.js": "ea68916495a082c268012eade1a274534fd8ab8fb6f9e8b109de37ce0dcb5115",
+    "painel.js": "936db48f61b3bef6d05b2c446f6b983c55b8713cf7c3eb6ed31f84f99202ec5e",
+    "painel_token.js": "99c73bba4744366ce6daa5cb7ee7defd6bdc390208a1e4b7e4b7dfa31e1eac66"
   },
   "copias_nos_nodes": [
     {
@@ -294,6 +296,73 @@
           {
             "arquivo": "resumo.js",
             "sha256": "3c2b24123c46b8488890447b894a15c62bc6173a76f6e6cf4a5c63e246b67b6b"
+          }
+        ]
+      }
+    ]
+  },
+  "w3_code_nodes": {
+    "workflow": "Voos_Italia_Painel_GET",
+    "id": "0jlXX3Mn1nJzJyGu",
+    "arquivo_json": "Voos_Italia_Painel_GET.json",
+    "_nota": "Como no W1 e no W2: cada Code node do W3 começa com o texto inteiro destes módulos, nesta ordem; depois vem o código do node.",
+    "nos": [
+      {
+        "no": "00_config",
+        "modulos": [
+          {
+            "arquivo": "config.js",
+            "sha256": "958356e0bed2359f123f0c6bf29cf1b81dd83b044ab60e317d47999f91cd49a2"
+          },
+          {
+            "arquivo": "painel.js",
+            "sha256": "936db48f61b3bef6d05b2c446f6b983c55b8713cf7c3eb6ed31f84f99202ec5e"
+          }
+        ]
+      },
+      {
+        "no": "02b_compara_token",
+        "modulos": [
+          {
+            "arquivo": "painel_token.js",
+            "sha256": "99c73bba4744366ce6daa5cb7ee7defd6bdc390208a1e4b7e4b7dfa31e1eac66"
+          },
+          {
+            "arquivo": "resumo.js",
+            "sha256": "3c2b24123c46b8488890447b894a15c62bc6173a76f6e6cf4a5c63e246b67b6b"
+          },
+          {
+            "arquivo": "painel.js",
+            "sha256": "936db48f61b3bef6d05b2c446f6b983c55b8713cf7c3eb6ed31f84f99202ec5e"
+          }
+        ]
+      },
+      {
+        "no": "05_montar_html",
+        "modulos": [
+          {
+            "arquivo": "veredito.js",
+            "sha256": "ad47019bcb3849b518071424b841ce4142ee3ea5447efc8bea800096dbd975c7"
+          },
+          {
+            "arquivo": "dois_bilhetes.js",
+            "sha256": "bb3da83fd03c2d2e08c6e71d34a349a2d4636c15a00b22d70d6b821ed43426ac"
+          },
+          {
+            "arquivo": "mensagem.js",
+            "sha256": "9aa00643cf6fde6d7ad45dca4f90de0e8311b44935e83ad75c2f7cde69ae76dc"
+          },
+          {
+            "arquivo": "resumo.js",
+            "sha256": "3c2b24123c46b8488890447b894a15c62bc6173a76f6e6cf4a5c63e246b67b6b"
+          },
+          {
+            "arquivo": "ranking_resumo.js",
+            "sha256": "ea68916495a082c268012eade1a274534fd8ab8fb6f9e8b109de37ce0dcb5115"
+          },
+          {
+            "arquivo": "painel.js",
+            "sha256": "936db48f61b3bef6d05b2c446f6b983c55b8713cf7c3eb6ed31f84f99202ec5e"
           }
         ]
       }

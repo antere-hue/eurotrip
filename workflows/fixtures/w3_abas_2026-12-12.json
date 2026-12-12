@@ -1,0 +1,648 @@
+{
+ "_real": true,
+ "_buscado_em": "2026-12-12T16:20:00Z",
+ "_origem": "Lido do banco em 12/12/2026, só leitura, com o SQL do 04b, 04c, 04d e 04e do W3 (montar_w3.js). O 04b vem reduzido: as primeiras linhas da série e do mapa de calor; os outros vêm inteiros, menos as execuções, que ficam com os 2 primeiros dias.",
+ "agora": "2026-12-12T16:20:00Z",
+ "grafico": {
+  "ok": true,
+  "serie": [
+   {
+    "dia": "2026-12-02",
+    "rota": "GRU⇄FCO",
+    "preco": 10518,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-03",
+    "rota": "GRU⇄FCO",
+    "preco": 11327,
+    "camada": "confirmada"
+   },
+   {
+    "dia": "2026-12-03",
+    "rota": "GRU⇄FCO",
+    "preco": 10273,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-04",
+    "rota": "GRU⇄FCO",
+    "preco": 10726,
+    "camada": "confirmada"
+   },
+   {
+    "dia": "2026-12-04",
+    "rota": "GRU⇄FCO",
+    "preco": 10518,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-05",
+    "rota": "GRU⇄FCO",
+    "preco": 10726,
+    "camada": "confirmada"
+   },
+   {
+    "dia": "2026-12-05",
+    "rota": "GRU⇄FCO",
+    "preco": 10518,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-06",
+    "rota": "GRU⇄FCO",
+    "preco": 11595,
+    "camada": "confirmada"
+   },
+   {
+    "dia": "2026-12-06",
+    "rota": "GRU⇄FCO",
+    "preco": 10518,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-07",
+    "rota": "GRU⇄FCO",
+    "preco": 10376,
+    "camada": "confirmada"
+   },
+   {
+    "dia": "2026-12-07",
+    "rota": "GRU⇄FCO",
+    "preco": 10376,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-07",
+    "rota": "GRU→FCO / NAP→GRU",
+    "preco": 12076,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-07",
+    "rota": "GRU→FCO / BDS→GRU",
+    "preco": 15783,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-08",
+    "rota": "GRU→FCO / NAP→GRU",
+    "preco": 12076,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-08",
+    "rota": "GRU→FCO / BDS→GRU",
+    "preco": 15783,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-08",
+    "rota": "GRU→FCO / BRI→GRU",
+    "preco": 12956,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-08",
+    "rota": "GRU⇄FCO",
+    "preco": 10361,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-08",
+    "rota": "GRU⇄FCO",
+    "preco": 10361,
+    "camada": "confirmada"
+   },
+   {
+    "dia": "2026-12-09",
+    "rota": "GRU⇄FCO",
+    "preco": 10361,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-09",
+    "rota": "GRU⇄FCO",
+    "preco": 10848,
+    "camada": "confirmada"
+   },
+   {
+    "dia": "2026-12-09",
+    "rota": "GRU→FCO / BRI→GRU",
+    "preco": 12935,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-09",
+    "rota": "GRU→FCO / BDS→GRU",
+    "preco": 15762,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-09",
+    "rota": "GRU→FCO / NAP→GRU",
+    "preco": 12055,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-10",
+    "rota": "GRU→FCO / BRI→GRU",
+    "preco": 13029,
+    "camada": "calendario"
+   },
+   {
+    "dia": "2026-12-10",
+    "rota": "GRU⇄FCO",
+    "preco": 11640,
+    "camada": "confirmada"
+   }
+  ],
+  "calor": [
+   {
+    "rota": "GRU⇄FCO",
+    "preco": 10866,
+    "camada": "calendario",
+    "data_ida": "2027-10-08"
+   },
+   {
+    "rota": "GRU→FCO / NAP→GRU",
+    "preco": 14228,
+    "camada": "calendario",
+    "data_ida": "2027-10-12"
+   },
+   {
+    "rota": "GRU→FCO / BDS→GRU",
+    "preco": 17604,
+    "camada": "calendario",
+    "data_ida": "2027-10-04"
+   },
+   {
+    "rota": "GRU→FCO / BRI→GRU",
+    "preco": 14847,
+    "camada": "calendario",
+    "data_ida": "2027-10-06"
+   },
+   {
+    "rota": "GRU→FCO / BRI→GRU",
+    "preco": 12449,
+    "camada": "calendario",
+    "data_ida": "2027-10-19"
+   },
+   {
+    "rota": "GRU→FCO / BDS→GRU",
+    "preco": 17604,
+    "camada": "calendario",
+    "data_ida": "2027-10-03"
+   },
+   {
+    "rota": "GRU⇄FCO",
+    "preco": 10921,
+    "camada": "calendario",
+    "data_ida": "2027-10-15"
+   },
+   {
+    "rota": "GRU→FCO / BDS→GRU",
+    "preco": 15821,
+    "camada": "calendario",
+    "data_ida": "2027-10-17"
+   },
+   {
+    "rota": "GRU⇄FCO",
+    "preco": 11367,
+    "camada": "calendario",
+    "data_ida": "2027-10-02"
+   },
+   {
+    "rota": "GRU⇄FCO",
+    "preco": 10921,
+    "camada": "confirmada",
+    "data_ida": "2027-10-15"
+   },
+   {
+    "rota": "GRU→FCO / BRI→GRU",
+    "preco": 14059,
+    "camada": "calendario",
+    "data_ida": "2027-10-13"
+   },
+   {
+    "rota": "GRU→FCO / BRI→GRU",
+    "preco": 14059,
+    "camada": "calendario",
+    "data_ida": "2027-10-14"
+   },
+   {
+    "rota": "GRU→FCO / BRI→GRU",
+    "preco": 12296,
+    "camada": "calendario",
+    "data_ida": "2027-10-17"
+   },
+   {
+    "rota": "GRU→FCO / BRI→GRU",
+    "preco": 12296,
+    "camada": "calendario",
+    "data_ida": "2027-10-20"
+   },
+   {
+    "rota": "GRU→FCO / BRI→GRU",
+    "preco": 14847,
+    "camada": "calendario",
+    "data_ida": "2027-10-07"
+   },
+   {
+    "rota": "GRU→FCO / BRI→GRU",
+    "preco": 13838,
+    "camada": "calendario",
+    "data_ida": "2027-10-21"
+   },
+   {
+    "rota": "GRU⇄FCO",
+    "preco": 11066,
+    "camada": "calendario",
+    "data_ida": "2027-10-21"
+   },
+   {
+    "rota": "GRU→FCO / BDS→GRU",
+    "preco": 18301,
+    "camada": "calendario",
+    "data_ida": "2027-10-09"
+   },
+   {
+    "rota": "GRU→FCO / BDS→GRU",
+    "preco": 18301,
+    "camada": "calendario",
+    "data_ida": "2027-10-08"
+   },
+   {
+    "rota": "GRU→FCO / BRI→GRU",
+    "preco": 12296,
+    "camada": "calendario",
+    "data_ida": "2027-10-15"
+   },
+   {
+    "rota": "GRU→FCO / BRI→GRU",
+    "preco": 12296,
+    "camada": "calendario",
+    "data_ida": "2027-10-16"
+   },
+   {
+    "rota": "GRU⇄FCO",
+    "preco": 10921,
+    "camada": "calendario",
+    "data_ida": "2027-10-13"
+   },
+   {
+    "rota": "GRU⇄FCO",
+    "preco": 10921,
+    "camada": "calendario",
+    "data_ida": "2027-10-17"
+   }
+  ],
+  "ultima_por_rota": {
+   "GRU⇄FCO": "2026-12-12T15:00:07Z",
+   "GRU→FCO / BDS→GRU": "2026-12-12T06:00:07Z",
+   "GRU→FCO / BRI→GRU": "2026-12-12T08:00:06Z",
+   "GRU→FCO / NAP→GRU": "2026-12-12T06:00:07Z"
+  }
+ },
+ "quando-comprar": {
+  "ok": true,
+  "dias_historico": 11,
+  "matriz": [
+   {
+    "dow": 1,
+    "periodo": "madrugada",
+    "indice": 0.9814,
+    "n": 9
+   },
+   {
+    "dow": 1,
+    "periodo": "manhã",
+    "indice": 0.987,
+    "n": 5
+   },
+   {
+    "dow": 1,
+    "periodo": "noite",
+    "indice": 0.9973,
+    "n": 5
+   },
+   {
+    "dow": 1,
+    "periodo": "tarde",
+    "indice": 0.9897,
+    "n": 7
+   },
+   {
+    "dow": 2,
+    "periodo": "madrugada",
+    "indice": 0.9987,
+    "n": 12
+   },
+   {
+    "dow": 2,
+    "periodo": "manhã",
+    "indice": 0.9939,
+    "n": 5
+   },
+   {
+    "dow": 2,
+    "periodo": "noite",
+    "indice": 1.0151,
+    "n": 5
+   },
+   {
+    "dow": 2,
+    "periodo": "tarde",
+    "indice": 1.0107,
+    "n": 7
+   },
+   {
+    "dow": 3,
+    "periodo": "madrugada",
+    "indice": 1.0143,
+    "n": 15
+   },
+   {
+    "dow": 3,
+    "periodo": "manhã",
+    "indice": 1.0151,
+    "n": 5
+   },
+   {
+    "dow": 3,
+    "periodo": "noite",
+    "indice": 1.0109,
+    "n": 6
+   },
+   {
+    "dow": 3,
+    "periodo": "tarde",
+    "indice": 1.0151,
+    "n": 7
+   },
+   {
+    "dow": 4,
+    "periodo": "madrugada",
+    "indice": 0.997,
+    "n": 18
+   },
+   {
+    "dow": 4,
+    "periodo": "manhã",
+    "indice": 1.0024,
+    "n": 10
+   },
+   {
+    "dow": 4,
+    "periodo": "noite",
+    "indice": 1.0024,
+    "n": 10
+   },
+   {
+    "dow": 4,
+    "periodo": "tarde",
+    "indice": 1.0024,
+    "n": 14
+   },
+   {
+    "dow": 5,
+    "periodo": "madrugada",
+    "indice": 1.0056,
+    "n": 21
+   },
+   {
+    "dow": 5,
+    "periodo": "manhã",
+    "indice": 1.0003,
+    "n": 10
+   },
+   {
+    "dow": 5,
+    "periodo": "noite",
+    "indice": 1.0024,
+    "n": 10
+   },
+   {
+    "dow": 5,
+    "periodo": "tarde",
+    "indice": 1.0024,
+    "n": 14
+   },
+   {
+    "dow": 6,
+    "periodo": "madrugada",
+    "indice": 0.9936,
+    "n": 19
+   },
+   {
+    "dow": 6,
+    "periodo": "manhã",
+    "indice": 1.0024,
+    "n": 10
+   },
+   {
+    "dow": 6,
+    "periodo": "noite",
+    "indice": 0.9897,
+    "n": 5
+   },
+   {
+    "dow": 6,
+    "periodo": "tarde",
+    "indice": 0.9929,
+    "n": 8
+   },
+   {
+    "dow": 7,
+    "periodo": "madrugada",
+    "indice": 0.9897,
+    "n": 7
+   },
+   {
+    "dow": 7,
+    "periodo": "manhã",
+    "indice": 0.9897,
+    "n": 5
+   },
+   {
+    "dow": 7,
+    "periodo": "noite",
+    "indice": 0.9897,
+    "n": 5
+   },
+   {
+    "dow": 7,
+    "periodo": "tarde",
+    "indice": 0.9897,
+    "n": 7
+   }
+  ],
+  "ultima_por_rota": {
+   "GRU⇄FCO": "2026-12-12T15:00:07Z",
+   "GRU→FCO / BDS→GRU": "2026-12-12T06:00:07Z",
+   "GRU→FCO / BRI→GRU": "2026-12-12T08:00:06Z",
+   "GRU→FCO / NAP→GRU": "2026-12-12T06:00:07Z"
+  }
+ },
+ "fontes": {
+  "ok": true,
+  "dias_historico": 11,
+  "fontes": [
+   {
+    "fonte": "serpapi_calendar",
+    "menor": 10273,
+    "ofertas": 1974,
+    "vezes_mais_barata": 21
+   },
+   {
+    "fonte": "serpapi_flights",
+    "menor": 10361,
+    "ofertas": 139,
+    "vezes_mais_barata": 2
+   },
+   {
+    "fonte": "aviasales_dates",
+    "menor": 10518,
+    "ofertas": 394,
+    "vezes_mais_barata": 6
+   }
+  ],
+  "ultima_por_rota": {
+   "GRU⇄FCO": "2026-12-12T15:00:07Z",
+   "GRU→FCO / BDS→GRU": "2026-12-12T06:00:07Z",
+   "GRU→FCO / BRI→GRU": "2026-12-12T08:00:06Z",
+   "GRU→FCO / NAP→GRU": "2026-12-12T06:00:07Z"
+  }
+ },
+ "saude": {
+  "ok": true,
+  "cota": {
+   "mes": "2026-12-01T00:00:00",
+   "pct": 28.8,
+   "travado": false,
+   "aviso_80": false,
+   "serpapi_trava": 225,
+   "serpapi_limite": 250,
+   "serpapi_usadas": 72
+  },
+  "execucoes": [
+   {
+    "n": 39,
+    "dia": "2026-12-12",
+    "modo": "varredura",
+    "fonte": "aviasales_dates",
+    "status": "ok",
+    "n_retry": 0
+   },
+   {
+    "n": 39,
+    "dia": "2026-12-12",
+    "modo": "varredura",
+    "fonte": "aviasales_dates",
+    "status": "sem_tarifa",
+    "n_retry": 0
+   },
+   {
+    "n": 4,
+    "dia": "2026-12-12",
+    "modo": "calendario",
+    "fonte": "serpapi_calendar",
+    "status": "ok",
+    "n_retry": 0
+   },
+   {
+    "n": 1,
+    "dia": "2026-12-12",
+    "modo": "calendario",
+    "fonte": "serpapi_calendar",
+    "status": "sem_tarifa",
+    "n_retry": 0
+   },
+   {
+    "n": 1,
+    "dia": "2026-12-12",
+    "modo": "detalhe",
+    "fonte": "serpapi_flights",
+    "status": "ok",
+    "n_retry": 0
+   },
+   {
+    "n": 72,
+    "dia": "2026-12-11",
+    "modo": "varredura",
+    "fonte": "aviasales_dates",
+    "status": "ok",
+    "n_retry": 0
+   },
+   {
+    "n": 72,
+    "dia": "2026-12-11",
+    "modo": "varredura",
+    "fonte": "aviasales_dates",
+    "status": "sem_tarifa",
+    "n_retry": 0
+   },
+   {
+    "n": 5,
+    "dia": "2026-12-11",
+    "modo": "calendario",
+    "fonte": "serpapi_calendar",
+    "status": "ok",
+    "n_retry": 0
+   },
+   {
+    "n": 2,
+    "dia": "2026-12-11",
+    "modo": "detalhe",
+    "fonte": "serpapi_flights",
+    "status": "ok",
+    "n_retry": 0
+   }
+  ],
+  "erros": [],
+  "invalidas": [
+   {
+    "n": 168,
+    "motivo": "noites_fora_janela"
+   }
+  ],
+  "cobertura": [
+   {
+    "rota": "GRU⇄FCO",
+    "ultima_coleta": "2026-12-12T15:00:07Z",
+    "primeira_coleta": "2026-12-02",
+    "dias_de_historico": 11
+   },
+   {
+    "rota": "GRU→FCO / BDS→GRU",
+    "ultima_coleta": "2026-12-12T06:00:07Z",
+    "primeira_coleta": "2026-12-07",
+    "dias_de_historico": 6
+   },
+   {
+    "rota": "GRU→FCO / BRI→GRU",
+    "ultima_coleta": "2026-12-12T08:00:06Z",
+    "primeira_coleta": "2026-12-08",
+    "dias_de_historico": 5
+   },
+   {
+    "rota": "GRU→FCO / NAP→GRU",
+    "ultima_coleta": "2026-12-12T06:00:07Z",
+    "primeira_coleta": "2026-12-07",
+    "dias_de_historico": 5
+   }
+  ],
+  "horas": {
+   "ultima_busca": "2026-12-12T15:00:07Z",
+   "horas_com_busca": 24,
+   "horas_esperadas": 24
+  },
+  "horas_sem_coleta": [],
+  "ultima_por_rota": {
+   "GRU⇄FCO": "2026-12-12T15:00:07Z",
+   "GRU→FCO / BDS→GRU": "2026-12-12T06:00:07Z",
+   "GRU→FCO / BRI→GRU": "2026-12-12T08:00:06Z",
+   "GRU→FCO / NAP→GRU": "2026-12-12T06:00:07Z"
+  }
+ }
+}

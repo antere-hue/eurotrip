@@ -242,7 +242,7 @@ teste('invariantes — fixtures: sintéticas marcadas como tal; as de fixtures/ 
   for (const n of fs.readdirSync(FIX).filter((x) => x.endsWith('.json'))) assert.strictEqual(fixture(n)._sintetico, true, n);
   const reais = fs.readdirSync(FIX_REAL).filter((x) => x.endsWith('.json'));
   assert.deepStrictEqual(reais.sort(), ['aviasales_prices_for_dates.json', 'google_flights_calendar_type1.json', 'google_flights_calendar_type2.json',
-    'google_flights_calendar_type2_sem_resultados.json', 'google_flights_type1.json', 'w2_janelas_2026-12-08.json', 'w2_janelas_2026-12-11.json']);
+    'google_flights_calendar_type2_sem_resultados.json', 'google_flights_type1.json', 'w2_janelas_2026-12-08.json', 'w2_janelas_2026-12-11.json', 'w3_abas_2026-12-12.json']);
   for (const n of reais) {
     const f = real(n);
     assert.strictEqual(f._real, true, n);
@@ -1800,6 +1800,189 @@ teste('W2 real 11/12 — as 3 janelas lidas do banco com as 48h: as voltas pelo 
   assert.ok(ver[7].t.includes('1. 🔴 *R$ 10.506* (R$ 5.253/pp) · GRU⇄FCO · 1 bilhete\n   📅 01/10 → 11/10 · 10 noites · só preço (calendário), a confirmar\n'));
   assert.ok(ver[12].t.includes('British Airways · 1 escala (LHR) · 15h20\n'), 'confirmada com "a confirmar"');
   for (const h of [7, 12, 19]) assert.ok(!/cia —|escalas —|duração —/.test(ver[h].t), h + 'h: traço no lugar do detalhe');
+});
+
+// ================================================================== W3: o painel (passo 9, seções 7.1, 7.5 e 7.6)
+
+const W3_ARQ = path.join(SRC, '..', 'Voos_Italia_Painel_GET.json');
+const W3 = JSON.parse(fs.readFileSync(W3_ARQ, 'utf8'));
+const noW3 = (nome) => W3.nodes.find((n) => n.name === nome);
+const Painel = require(path.join(SRC, 'painel.js'));
+const TOKEN_TESTE = 'tokendeteste' + 'abc'.repeat(8);
+
+// Roda um Code node do W3 como o n8n: $('nome'), $input, $now e $runIndex.
+function rodarW3(nome, saidas, extra) {
+  const e = extra || {};
+  const ref = (n) => ({ isExecuted: n in saidas, first: () => saidas[n][0], all: () => saidas[n] });
+  const inp = e.entrada || [];
+  const fn = new Function('$', '$input', '$now', '$runIndex', noW3(nome).parameters.jsCode);
+  const out = fn(ref, { first: () => inp[0], all: () => inp }, e.now || agoraSP('2026-12-12', 13), e.runIndex || 0);
+  saidas[nome] = out;
+  return out;
+}
+// Do GET ao 02b. linha: a linha de voos.painel_tokens (ou null: o 02 devolve um item vazio, alwaysOutputData).
+function tokenW3(query, linha) {
+  const s = { '01_webhook_get': [{ json: { query, headers: {} } }] };
+  rodarW3('00_config', s);
+  s['02_ler_token'] = [{ json: linha || {} }];
+  rodarW3('02b_compara_token', s, { entrada: s['02_ler_token'] });
+  return s;
+}
+const VIGENTE = { segredo: TOKEN_TESTE, valido_ate: '2027-03-12T00:00:00Z' };
+
+teste('W3 — nós da 7.5, webhook GET em voos-italia com resposta pelo nó, só a credencial do Postgres, nenhuma execução guardada', () => {
+  const nomes = W3.nodes.filter((n) => n.type !== 'n8n-nodes-base.stickyNote').map((n) => n.name).sort();
+  assert.deepStrictEqual(nomes, ['00_config', '01_webhook_get', '02_ler_token', '02b_compara_token', '02c_valida_token', '02d_nega_acesso',
+    '03_qual_aba', '04a_ler_resumo', '04b_ler_grafico', '04c_ler_quando_comprar', '04d_ler_fontes', '04e_ler_saude', '04f_leitura_falhou',
+    '04g_nova_tentativa', '04h_desistir', '04i_esperar_1s', '05_montar_html', '06_responde_webhook']);
+  const w = noW3('01_webhook_get').parameters;
+  assert.deepStrictEqual([w.httpMethod, w.path, w.responseMode], ['GET', 'voos-italia', 'responseNode']);
+  const comCred = W3.nodes.filter((n) => n.credentials);
+  for (const n of comCred) assert.deepStrictEqual(n.credentials, { postgres: { id: 'ESsOJiJVbTZ5O5Ux', name: 'postgres_cloudfy' } }, n.name);
+  assert.strictEqual(comCred.length, 6);
+  assert.strictEqual(W3.active, false);
+  assert.deepStrictEqual([W3.settings.errorWorkflow, W3.settings.saveDataSuccessExecution, W3.settings.saveDataErrorExecution, W3.settings.saveManualExecutions],
+    ['FMJxBOdhzPi7e74h', 'none', 'none', false]);
+  assert.strictEqual(W3.id, '0jlXX3Mn1nJzJyGu');
+});
+
+teste('W3 — SQL: só leitura; o 02 lê o vigente como na 7.5; o 04a usa a janela como parâmetro e não lê o token', () => {
+  const ESCRITA = /\b(insert|update|delete|truncate|alter|drop|create)\b/i;
+  for (const n of W3.nodes.filter((x) => x.type === 'n8n-nodes-base.postgres')) {
+    assert.ok(!ESCRITA.test(n.parameters.query.replace(/--.*$/gm, '')), n.name + ' escreve');
+    assert.strictEqual(n.parameters.operation, 'executeQuery', n.name);
+  }
+  assert.ok(/select segredo, valido_ate from voos\.painel_tokens where servico = 'voos_italia_painel' and revogado_em is null/.test(noW3('02_ler_token').parameters.query));
+  assert.strictEqual(noW3('02_ler_token').alwaysOutputData, true, 'sem linha, o 02b ainda roda e nega');
+  const a = noW3('04a_ler_resumo').parameters;
+  assert.ok(/\$1::jsonb/.test(a.query) && /02b_compara_token/.test(a.options.queryReplacement));
+  assert.ok(!/painel_tokens|segredo from/.test(a.query.replace(/--.*$/gm, '')), 'o 04a lê o token');
+  for (const n of ['04a_ler_resumo', '04b_ler_grafico', '04c_ler_quando_comprar', '04d_ler_fontes', '04e_ler_saude']) {
+    assert.strictEqual(noW3(n).onError, 'continueErrorOutput', n);
+    assert.ok(/ultima_por_rota/.test(noW3(n).parameters.query), n + ': sem a idade por rota (7.6)');
+  }
+});
+
+teste('W3 — conexões: nega pelo 02d; cada aba lê o seu 04; falha volta pelo 04g, 04h e 04i; 05 responde pelo 06', () => {
+  const c = W3.connections;
+  const para = (de, s) => (c[de].main[s || 0] || []).map((x) => x.node);
+  assert.deepStrictEqual(para('02c_valida_token', 0), ['03_qual_aba']);
+  assert.deepStrictEqual(para('02c_valida_token', 1), ['02d_nega_acesso']);
+  assert.deepStrictEqual([0, 1, 2, 3, 4].map((i) => para('03_qual_aba', i)[0]),
+    ['04a_ler_resumo', '04b_ler_grafico', '04c_ler_quando_comprar', '04d_ler_fontes', '04e_ler_saude']);
+  for (const n of ['04a_ler_resumo', '04b_ler_grafico', '04c_ler_quando_comprar', '04d_ler_fontes', '04e_ler_saude']) {
+    assert.deepStrictEqual([para(n, 0), para(n, 1)], [['04f_leitura_falhou'], ['04g_nova_tentativa']], n);
+  }
+  assert.deepStrictEqual([para('04f_leitura_falhou', 0), para('04f_leitura_falhou', 1)], [['04g_nova_tentativa'], ['05_montar_html']]);
+  assert.deepStrictEqual([para('04h_desistir', 0), para('04h_desistir', 1)], [['05_montar_html'], ['04i_esperar_1s']]);
+  assert.deepStrictEqual(para('04i_esperar_1s'), ['03_qual_aba']);
+  assert.deepStrictEqual(para('05_montar_html'), ['06_responde_webhook']);
+  const sw = noW3('03_qual_aba').parameters.rules.values.map((r) => [r.outputKey, r.conditions.conditions[0].rightValue]);
+  assert.deepStrictEqual(sw, [['resumo', 'resumo'], ['grafico', 'grafico'], ['quando-comprar', 'quando-comprar'], ['fontes', 'fontes'], ['saude', 'saude']]);
+});
+
+teste('W3 — 22: cada Code node do W3 começa com os módulos do manifesto, inteiros', () => {
+  const m = JSON.parse(fs.readFileSync(path.join(SRC, 'manifesto_sha256.json'), 'utf8')).w3_code_nodes;
+  assert.deepStrictEqual(m.nos.map((x) => x.no), ['00_config', '02b_compara_token', '05_montar_html']);
+  const sha = (t) => require('crypto').createHash('sha256').update(t).digest('hex');
+  for (const x of m.nos) {
+    const inicio = x.modulos.map((mod) => fs.readFileSync(path.join(SRC, mod.arquivo), 'utf8')).join('');
+    assert.ok(noW3(x.no).parameters.jsCode.startsWith(inicio), x.no);
+    for (const mod of x.modulos) assert.strictEqual(mod.sha256, sha(fs.readFileSync(path.join(SRC, mod.arquivo), 'utf8')), mod.arquivo);
+  }
+});
+
+teste('10.1 #9 (W3) — sem token, errado, vencido e sem token cadastrado: nega nos quatro; a negação é fixa; o token não sai do 02b', () => {
+  const casos = [
+    tokenW3({}, VIGENTE), tokenW3({ token: 'errado' }, VIGENTE),
+    tokenW3({ token: TOKEN_TESTE }, { segredo: TOKEN_TESTE, valido_ate: '2026-12-01T00:00:00Z' }), tokenW3({ token: TOKEN_TESTE }, null),
+  ];
+  assert.deepStrictEqual(casos.map((s) => s['02b_compara_token'][0].json.motivo), ['sem_token', 'token_errado', 'token_vencido', 'sem_token_cadastrado']);
+  for (const s of casos) {
+    assert.strictEqual(s['02b_compara_token'][0].json.token_valido, false);
+    assert.ok(!JSON.stringify(s['02b_compara_token']).includes(TOKEN_TESTE), 'o 02b devolveu o token');
+  }
+  const ok = tokenW3({ token: TOKEN_TESTE, aba: 'saude' }, VIGENTE)['02b_compara_token'][0].json;
+  assert.deepStrictEqual([ok.token_valido, ok.aba, ok.token], [true, 'saude', '[token mascarado]']);
+  // A resposta da negação não lê nada do item: corpo, código e cabeçalhos são constantes.
+  const n = noW3('02d_nega_acesso').parameters;
+  assert.ok(!JSON.stringify(n).includes('{{'), 'a negação depende do item');
+  assert.deepStrictEqual([n.respondWith, n.responseBody, n.options.responseCode], ['text', 'Acesso negado', 401]);
+  assert.ok(/\$json\.token_valido === true/.test(noW3('02c_valida_token').parameters.conditions.conditions[0].leftValue));
+});
+
+// Do 02b ao 05, com a linha da aba no lugar do banco.
+function paginaW3(aba, linha, extra) {
+  const s = tokenW3({ token: TOKEN_TESTE, aba }, VIGENTE);
+  const e = extra || {};
+  return rodarW3('05_montar_html', s, { entrada: [{ json: Object.assign({ ok: true }, linha) }], now: e.now })[0].json;
+}
+const FW3 = real('w3_abas_2026-12-12.json');
+function linhaResumo() {
+  const d = real('w2_janelas_2026-12-11.json').janelas['19'];
+  const d3 = d._03_ler_ofertas_janela;
+  return Object.assign({ fim_utc: d3.meta.fim_utc, ofertas: d3.ofertas, ofertas_anteriores: d3.anteriores, ofertas_48h: d3.ofertas_48h,
+    total_ofertas: d3.meta.total_ofertas, buscas: d3.meta.buscas, ultima_por_rota: FW3.grafico.ultima_por_rota }, d._04_ler_referencias);
+}
+
+teste('W3 — as 5 abas com dados reais: total para 2 e por pessoa, idade por rota em todas, SVG sem biblioteca, o token nunca na página', () => {
+  const linhas = { resumo: linhaResumo(), grafico: FW3.grafico, 'quando-comprar': FW3['quando-comprar'], fontes: FW3.fontes, saude: FW3.saude };
+  for (const aba of Painel.ABAS) {
+    const p = paginaW3(aba, linhas[aba]);
+    assert.strictEqual(p.status, 200, aba);
+    const h = p.html;
+    assert.ok(!h.includes(TOKEN_TESTE) && !/token=/i.test(h), aba + ': token na página');
+    assert.ok(/<meta name="referrer" content="no-referrer">/.test(h), aba);
+    assert.ok(!/<script[^>]+src=|<link[^>]+href=|cdn|<canvas/i.test(h), aba + ': biblioteca externa');
+    assert.ok(h.includes('Idade do dado por rota') && /GRU→FCO \/ BDS→GRU<\/td><td>há \d+h/.test(h), aba + ': idade por rota');
+    assert.ok(h.includes('class="ativa">'), aba);
+    fs.writeFileSync(path.join(require('os').tmpdir(), 'w3_' + aba + '.html'), h);
+  }
+  const r = paginaW3('resumo', linhas.resumo).html;
+  assert.ok(/R\$ [\d.]+ \(R\$ [\d.]+\/pp\)/.test(r), 'total e por pessoa');
+  assert.ok(/acima do teto|abaixo do teto/.test(r), 'distância do teto');
+  assert.ok(r.includes('<span class="selo">1 bilhete</span>'));
+  assert.ok(r.includes('Melhor por rota'), 'o texto do resumo');
+  const g = paginaW3('grafico', FW3.grafico).html;
+  assert.strictEqual((g.match(/<svg /g) || []).length, 4, 'duas linhas do tempo e dois mapas');
+  assert.ok(g.includes('preço de rastreio (calendário)') && g.includes('ofertas confirmadas'), 'as duas camadas separadas');
+});
+
+teste('W3 — quando-comprar e fontes só abrem com 14 dias de histórico (passo 11); aba desconhecida vira resumo', () => {
+  for (const aba of ['quando-comprar', 'fontes']) {
+    const fechada = paginaW3(aba, FW3[aba]).html;
+    assert.ok(fechada.includes('Esta aba abre com 14 dias de histórico. Hoje há 11 de 14.'), aba);
+    const aberta = paginaW3(aba, Object.assign({}, FW3[aba], { dias_historico: 14 })).html;
+    assert.ok(!aberta.includes('Esta aba abre com'), aba);
+  }
+  const q = paginaW3('quando-comprar', Object.assign({}, FW3['quando-comprar'], { dias_historico: 14 })).html;
+  assert.ok(q.includes('-1,9%<br><small>9 coletas'), 'segunda de madrugada');
+  const f = paginaW3('fontes', Object.assign({}, FW3.fontes, { dias_historico: 14 })).html;
+  assert.ok(f.includes('<td>serpapi_calendar</td><td>1974</td><td>R$ 10.273 (R$ 5.137/pp)</td><td>21</td>'));
+  assert.deepStrictEqual(['', 'xyz', 'SAUDE', undefined].map(Painel.aba), ['resumo', 'resumo', 'saude', 'resumo']);
+  const s = tokenW3({ token: TOKEN_TESTE, aba: '<script>' }, VIGENTE);
+  assert.strictEqual(s['02b_compara_token'][0].json.aba, 'resumo');
+});
+
+teste('W3 — leitura que falha: 1 nova tentativa depois de 1 s; na segunda, página 503 sem detalhe do erro', () => {
+  const s = tokenW3({ token: TOKEN_TESTE, aba: 'saude' }, VIGENTE);
+  const t1 = rodarW3('04g_nova_tentativa', s, { runIndex: 0 })[0].json;
+  const t2 = rodarW3('04g_nova_tentativa', s, { runIndex: 1 })[0].json;
+  assert.deepStrictEqual([t1.desistir, t1.aba, t2.desistir], [false, 'saude', true]);
+  assert.deepStrictEqual(noW3('04i_esperar_1s').parameters, { resume: 'timeInterval', amount: 1, unit: 'seconds' });
+  const p = rodarW3('05_montar_html', s, { entrada: [{ json: t2 }] })[0].json;
+  assert.strictEqual(p.status, 503);
+  assert.ok(p.html.includes('Não consegui ler o banco agora') && !p.html.includes(TOKEN_TESTE));
+  assert.ok(/\$json\.ok !== true/.test(noW3('04f_leitura_falhou').parameters.conditions.conditions[0].leftValue));
+});
+
+teste('W2 (passo 9) — 04 lê o token vigente e dentro da validade; 05 põe a linha 📊 com o link só quando ele existe', () => {
+  const q = noW2('04_ler_referencias').parameters.query;
+  assert.ok(/from voos\.painel_tokens v where v\.servico = 'voos_italia_painel' and v\.revogado_em is null\s+and \(v\.valido_ate is null or v\.valido_ate > t\.f\)/.test(q));
+  const sem = resumoW2(19, { ofertas: [OF2(9400)] }).r5.texto;
+  assert.ok(!sem.includes('📊'), 'sem token, sem linha');
+  const com = resumoW2(19, { ofertas: [OF2(9400)] }, { painel_segredo: TOKEN_TESTE }).r5.texto;
+  assert.ok(com.endsWith('📊 https://raregoat-n8n.cloudfy.live/webhook/voos-italia?token=' + TOKEN_TESTE + '  ⚠️ não compartilhe'), com.slice(-160));
 });
 
 for (const t of testes) {

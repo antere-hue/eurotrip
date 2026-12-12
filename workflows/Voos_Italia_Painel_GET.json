@@ -1,0 +1,869 @@
+{
+  "id": "0jlXX3Mn1nJzJyGu",
+  "name": "Voos_Italia_Painel_GET",
+  "description": "Painel da Etapa 1 (viagem Itália Out/2027): 5 abas com o melhor por rota, gráficos, quando comprar, fontes e saúde. Só abre com o token vigente de voos.painel_tokens; a negação é sempre a mesma.",
+  "active": false,
+  "tags": [
+    "VIAGEM"
+  ],
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "errorWorkflow": "FMJxBOdhzPi7e74h",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false,
+    "availableInMCP": false
+  },
+  "nodes": [
+    {
+      "id": "85403fd4-4e7d-4700-8bbf-74ccfcaa7b9a",
+      "name": "01_webhook_get",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "voos-italia",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "a3615146-3e25-40ab-8fcc-785c5a1adf27"
+    },
+    {
+      "id": "efdda9f8-c7d5-45f5-8f63-a39f66fcd263",
+      "name": "00_config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// config.js — os números da especificação v13 num lugar só, espelho do que vai no node 00_config do n8n.\n// Por que existe: a lógica (veredito.js e irmãos) não embute nenhum limite (seção 4.3 e 8.5). Ela recebe este\n// objeto. Mudar um limite é mudar aqui e no 00_config, nunca a lógica, e não invalida o histórico.\n// Nada aqui é segredo nem dado pessoal: telefones vêm de voos.destinatarios e o token de voos.painel_tokens.\n\nconst CONFIG_PADRAO = {\n  adultos: 2,\n  moeda: 'BRL',\n\n  // 6 e 6.1: veredito\n  teto_total: 10000,\n  dias_minimos_historico: 14,\n  fator_abaixo_media: 0.90,   // (b) preco <= media_7d x 0,90\n  fator_caro: 1.10,           // 🔴 preco >= media_7d x 1,10\n\n  // 4.1: sanidade\n  faixa_suspeito_pp: [0.45, 0.55],   // as duas pontas entram\n  janelas: {\n    rt:    { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 11 },\n    ida:   { de: '2027-10-01', ate: '2027-10-21' },\n    volta: { de: '2027-10-10', ate: '2027-11-01' },\n  },\n\n  // 4.3: qualidade\n  max_escalas_por_perna: 1,\n  duracao_max_perna_min: 1320,\n  espera_max_conexao_min: 480,\n\n  // 5.6: 2 bilhetes\n  min_economia_2_bilhetes: 300,\n\n  // 5.1 (v11): cota SerpApi. A fonte é a Account API (buscas restantes); a contagem própria (usadas no mês da\n  // v_cota_mes) é o plano B quando a Account API falha ou responde fora do formato.\n  cota_limite_mes: 250,\n  cota_aviso_restantes: 50,   // Account API: aviso com total_searches_left <= 50 (80% de 250 usados)\n  cota_trava_restantes: 25,   // Account API: trava com total_searches_left <= 25 (90% usados)\n  cota_aviso: 200,            // plano B: aviso com 200 usadas\n  cota_trava: 225,            // plano B: trava com 225 usadas\n  max_retries_por_busca: 1,\n\n  // 7.3 (v11, decisão 41): o W1 nasceu com os envios desligados. Desligado, decide tudo e diz o que enviaria, mas não\n  // envia nada e não gasta o limite de 1 alerta por rota por dia. O passo 8 (12/12/2026) ligou aqui e no 00_config.\n  ENVIAR_ALERTAS: true,\n\n  // 5.2 a 5.5: coleta\n  intervalo_aviasales_horas: 1,\n  horas_slots: { cal_rt_10: 0, adaptativo: 1, cal_ida: 2, cal_volta_a: 3, cal_volta_b: 4, detalhe_manha: 9, detalhe_tarde: 15 },\n  round_trip_days: { base: 10, par: 9, impar: 11 },\n  volta_a: { par: 'FCO', impar: 'NAP' },\n  volta_b: { par: 'BRI', impar: 'BDS' },\n  rotas: ['GRU⇄FCO', 'GRU→FCO / NAP→GRU', 'GRU→FCO / BRI→GRU', 'GRU→FCO / BDS→GRU'],\n  aviasales_chamadas: [\n    { origem: 'GRU', destino: 'FCO', ida_e_volta: true },\n    { origem: 'GRU', destino: 'FCO', ida_e_volta: false },\n    { origem: 'FCO', destino: 'GRU', ida_e_volta: false },\n    { origem: 'NAP', destino: 'GRU', ida_e_volta: false },\n    { origem: 'BRI', destino: 'GRU', ida_e_volta: false },\n    { origem: 'BDS', destino: 'GRU', ida_e_volta: false },\n  ],\n  aviasales_mes: '2027-10',\n  aviasales_mes_volta: '2027-10',   // decisão 48: return_at da chamada de ida e volta (some a volta de 01/11)\n  // 5.2: stops 2 = no máximo 1 escala (0 qualquer, 1 só direto, 3 até 2), em toda busca SerpApi.\n  serpapi_fixos: { adults: 2, currency: 'BRL', hl: 'pt', gl: 'br', stops: 2 },\n\n  // Decisões 47 e 49 (passo 7): alvo da busca detalhada (alvo_detalhe.js).\n  pular_sem_tarifa_dias: [2, 4, 7],   // 47: último detalhe sem_tarifa tira a combinação por 2, depois 4, depois 7 dias\n  repetir_ok_dias: 2,                 // 49: detalhada com ok há menos de 2 dias não volta às 09:00 nem às 15:00\n\n  // 7.2 e 7.4: mensagens\n  top_n: 5,\n  hora_conferencia_coletor: 7,\n  fracao_minima_horas_coletor: 0.5,\n};\n\nif (typeof module !== 'undefined' && module.exports) module.exports = CONFIG_PADRAO;\n// painel.js — o miolo do 05_montar_html do W3 (7.5 e 7.6): das linhas que o banco devolveu para uma aba, monta a\n// página inteira, com SVG escrito à mão e sem biblioteca nem CDN (7.1). Também decide a aba pedida (03_qual_aba).\n//\n// O token nunca entra aqui: a página não recebe o token, e os links das abas são relativos (\"?aba=x\"). Um script\n// curto troca só o parâmetro aba da URL atual, mantendo o resto. Assim nenhum HTML gerado carrega o token.\n// \"no-referrer\" impede que a URL com o token vá para os sites dos links de oferta.\n\nconst Painel = (function () {\n  const ABAS = ['resumo', 'grafico', 'quando-comprar', 'fontes', 'saude'];\n  const NOME_ABA = { resumo: 'Resumo', grafico: 'Gráfico', 'quando-comprar': 'Quando comprar', fontes: 'Fontes', saude: 'Saúde' };\n  const PALETA = { azul: '#3A34D6', verde: '#12786B', laranja: '#D9822B', vermelho: '#DC2626', fundo: '#F7F5F1', texto: '#1B1E27' };\n  const COR_ROTA = [PALETA.azul, PALETA.verde, PALETA.laranja, PALETA.vermelho];\n  const PERIODOS = ['madrugada', 'manhã', 'tarde', 'noite'];\n  const DIAS_SEMANA = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];\n\n  // Aba pedida na URL; qualquer outra coisa (ou nada) vira a padrão.\n  function aba(valor) {\n    const v = String(valor || '').trim().toLowerCase();\n    return ABAS.indexOf(v) >= 0 ? v : 'resumo';\n  }\n\n  function esc(t) {\n    return String(t === null || t === undefined ? '' : t)\n      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\n  }\n  function reais(v) {\n    if (v === null || v === undefined || v === '' || isNaN(Number(v))) return '—';\n    const n = Math.round(Number(v));\n    return (n < 0 ? '-' : '') + 'R$ ' + String(Math.abs(n)).replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n  }\n  // Total para 2, com o valor por pessoa entre parênteses.\n  const total2 = (v) => (v === null || v === undefined ? '—' : reais(v) + ' (' + reais(Number(v) / 2) + '/pp)');\n  const ddmm = (d) => (d ? String(d).slice(8, 10) + '/' + String(d).slice(5, 7) : '—');\n  function idade(iso, agora) {\n    if (!iso) return 'sem dado';\n    const min = Math.max(0, Math.round((Date.parse(agora) - Date.parse(iso)) / 60000));\n    if (min < 60) return 'há ' + min + ' min';\n    if (min < 48 * 60) return 'há ' + Math.round(min / 60) + 'h';\n    return 'há ' + Math.round(min / 1440) + ' dias';\n  }\n\n  // ------------------------------------------------------------------ peças da página\n  function idadePorRota(ultima, cfg, agora) {\n    const u = ultima || {};\n    return '<section><h2>Idade do dado por rota</h2><table><tr><th>Rota</th><th>Última oferta válida</th></tr>' +\n      cfg.rotas.map((r) => '<tr><td>' + esc(r) + '</td><td>' + esc(idade(u[r], agora)) + '</td></tr>').join('') + '</table></section>';\n  }\n\n  // Texto do WhatsApp (7.2) em HTML: *negrito*, quebras de linha e links clicáveis.\n  function textoWhatsApp(t) {\n    return esc(t)\n      .replace(/\\*([^*\\n]+)\\*/g, '<b>$1</b>')\n      .replace(/(https?:\\/\\/[^\\s<]+)/g, '<a href=\"$1\" rel=\"noreferrer noopener\" target=\"_blank\">abrir oferta</a>');\n  }\n\n  function bloqueada(nome, dias, cfg) {\n    return '<section><h2>' + esc(nome) + '</h2><p class=\"aviso\">Esta aba abre com ' + cfg.dias_minimos_historico +\n      ' dias de histórico. Hoje há ' + Number(dias || 0) + ' de ' + cfg.dias_minimos_historico + '.</p></section>';\n  }\n\n  // Gráfico de linhas em SVG: series = [{ nome, cor, pontos: [{ dia, preco }] }]\n  function svgLinhas(series, teto) {\n    const W = 600, H = 260, E = 64, D = 16, T = 14, B = 34;\n    const pts = [].concat(...series.map((s) => s.pontos));\n    if (!pts.length) return '<p class=\"vazio\">Sem dados ainda.</p>';\n    const dias = Array.from(new Set(pts.map((p) => p.dia))).sort();\n    const precos = pts.map((p) => Number(p.preco)).concat(teto ? [teto] : []);\n    let min = Math.min(...precos), max = Math.max(...precos);\n    if (min === max) { min -= 500; max += 500; }\n    const x = (dia) => E + (dias.length === 1 ? (W - E - D) / 2 : (dias.indexOf(dia) * (W - E - D)) / (dias.length - 1));\n    const y = (p) => T + ((max - Number(p)) * (H - T - B)) / (max - min);\n    let s = '<svg viewBox=\"0 0 ' + W + ' ' + H + '\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\">';\n    for (let i = 0; i <= 4; i++) {\n      const v = min + ((max - min) * i) / 4;\n      s += '<line x1=\"' + E + '\" x2=\"' + (W - D) + '\" y1=\"' + y(v).toFixed(1) + '\" y2=\"' + y(v).toFixed(1) + '\" class=\"grade\"/>' +\n        '<text x=\"' + (E - 6) + '\" y=\"' + (y(v) + 4).toFixed(1) + '\" text-anchor=\"end\" class=\"eixo\">' + esc(reais(v)) + '</text>';\n    }\n    if (teto) s += '<line x1=\"' + E + '\" x2=\"' + (W - D) + '\" y1=\"' + y(teto).toFixed(1) + '\" y2=\"' + y(teto).toFixed(1) + '\" class=\"teto\"/>' +\n      '<text x=\"' + (W - D) + '\" y=\"' + (y(teto) - 4).toFixed(1) + '\" text-anchor=\"end\" class=\"eixo\">teto ' + esc(reais(teto)) + '</text>';\n    const passo = Math.max(1, Math.ceil(dias.length / 8));\n    dias.forEach((d, i) => {\n      if (i % passo === 0 || i === dias.length - 1) s += '<text x=\"' + x(d).toFixed(1) + '\" y=\"' + (H - 12) + '\" text-anchor=\"middle\" class=\"eixo\">' + esc(ddmm(d)) + '</text>';\n    });\n    for (const se of series) {\n      const p = se.pontos.slice().sort((a, b) => (a.dia < b.dia ? -1 : 1));\n      if (!p.length) continue;\n      if (p.length > 1) s += '<polyline fill=\"none\" stroke=\"' + se.cor + '\" stroke-width=\"2\" points=\"' + p.map((q) => x(q.dia).toFixed(1) + ',' + y(q.preco).toFixed(1)).join(' ') + '\"/>';\n      for (const q of p) s += '<circle cx=\"' + x(q.dia).toFixed(1) + '\" cy=\"' + y(q.preco).toFixed(1) + '\" r=\"3\" fill=\"' + se.cor + '\"><title>' + esc(se.nome + ' · ' + ddmm(q.dia) + ' · ' + reais(q.preco)) + '</title></circle>';\n    }\n    return s + '</svg>' + legenda(series);\n  }\n  const legenda = (series) => '<p class=\"legenda\">' + series.map((s) => '<span><i style=\"background:' + s.cor + '\"></i>' + esc(s.nome) + '</span>').join('') + '</p>';\n\n  // Mapa de calor em SVG: linhas = rotas, colunas = data de ida; mais barato em verde, mais caro em vermelho.\n  // datas: todas as datas de ida da janela (cfg.janelas.rt), para o mapa ter sempre a mesma largura.\n  function svgCalor(celulas, rotas, datas) {\n    if (!celulas.length) return '<p class=\"vazio\">Sem dados nas últimas 48h.</p>';\n    const vals = celulas.map((c) => Number(c.preco));\n    const min = Math.min(...vals), max = Math.max(...vals);\n    const CW = 30, CH = 26, E = 150, T = 20;\n    const W = E + datas.length * CW + 10, H = T + rotas.length * CH + 6;\n    const cor = (v) => {\n      const f = max === min ? 0 : (v - min) / (max - min);\n      const a = [0x12, 0x78, 0x6b], b = [0xd9, 0x82, 0x2b], c = [0xdc, 0x26, 0x26];\n      const [p, q, g] = f < 0.5 ? [a, b, f * 2] : [b, c, (f - 0.5) * 2];\n      return 'rgb(' + p.map((v0, i) => Math.round(v0 + (q[i] - v0) * g)).join(',') + ')';\n    };\n    let s = '<svg viewBox=\"0 0 ' + W + ' ' + H + '\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\">';\n    datas.forEach((d, j) => { s += '<text x=\"' + (E + j * CW + CW / 2) + '\" y=\"14\" text-anchor=\"middle\" class=\"eixo\">' + esc(String(d).slice(8, 10)) + '</text>'; });\n    rotas.forEach((r, i) => {\n      s += '<text x=\"' + (E - 6) + '\" y=\"' + (T + i * CH + 17) + '\" text-anchor=\"end\" class=\"eixo\">' + esc(r) + '</text>';\n      datas.forEach((d, j) => {\n        const c = celulas.find((k) => k.rota === r && k.data_ida === d);\n        if (!c) return;\n        s += '<rect x=\"' + (E + j * CW + 1) + '\" y=\"' + (T + i * CH + 1) + '\" width=\"' + (CW - 2) + '\" height=\"' + (CH - 2) + '\" rx=\"3\" fill=\"' + cor(Number(c.preco)) + '\">' +\n          '<title>' + esc(r + ' · ida ' + ddmm(d) + ' · ' + reais(c.preco)) + '</title></rect>' +\n          '<text x=\"' + (E + j * CW + CW / 2) + '\" y=\"' + (T + i * CH + 17) + '\" text-anchor=\"middle\" class=\"celula\">' + Math.round(Number(c.preco) / 1000) + '</text>';\n      });\n    });\n    return s + '</svg><p class=\"legenda\">Ida em outubro de 2027. Número na célula: total para 2, em milhares de reais. Verde é o mais barato do mapa; vermelho, o mais caro.</p>';\n  }\n\n  // ------------------------------------------------------------------ abas\n  // resumo: d = linhas do 04a; extra.texto = o texto do resumo do W2 (RankingResumo.montar), sem a linha do painel.\n  function abaResumo(d, cfg, agora, extra) {\n    const melhor = {};\n    for (const o of d.ofertas_48h || []) {\n      if (o.valido === false) continue;\n      const m = melhor[o.rota];\n      if (!m || Number(o.preco_total) < Number(m.preco_total)) melhor[o.rota] = o;\n    }\n    const linhas = cfg.rotas.map((r) => {\n      const o = melhor[r];\n      if (!o) return '<tr><td>' + esc(r) + '</td><td colspan=\"4\">sem oferta válida nas últimas 48h</td></tr>';\n      const dist = Number(cfg.teto_total) - Number(o.preco_total);\n      const selo = Number(o.bilhetes) === 2 ? '<span class=\"selo dois\">bilhetes separados</span>' : '<span class=\"selo\">1 bilhete</span>';\n      return '<tr><td>' + esc(r) + '</td><td><b>' + esc(total2(o.preco_total)) + '</b><br><small>' + esc(ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + (o.confirmada ? 'confirmada' : 'a confirmar')) + '</small></td><td>' + selo +\n        '</td><td class=\"' + (dist >= 0 ? 'abaixo' : 'acima') + '\">' + esc(dist >= 0 ? reais(dist) + ' abaixo do teto' : reais(-dist) + ' acima do teto') + '</td><td>' + esc(idade(o.criado_em, agora)) + '</td></tr>';\n    }).join('');\n    return '<section><h2>Distância do teto (' + esc(reais(cfg.teto_total)) + ' para 2)</h2><p class=\"nota\">A melhor oferta válida de cada rota nas últimas 48h.</p><table><tr><th>Rota</th><th>Melhor</th><th>Bilhetes</th><th>Teto</th><th>Idade</th></tr>' + linhas + '</table></section>' +\n      '<section><h2>Último resumo</h2><div class=\"whats\">' + textoWhatsApp(extra && extra.texto) + '</div></section>';\n  }\n\n  function abaGrafico(d, cfg) {\n    const series = (camada) => cfg.rotas.map((r, i) => ({ nome: r, cor: COR_ROTA[i % COR_ROTA.length],\n      pontos: (d.serie || []).filter((p) => p.rota === r && p.camada === camada).map((p) => ({ dia: p.dia, preco: p.preco })) }));\n    const calor = (camada) => (d.calor || []).filter((c) => c.camada === camada);\n    const j = cfg.janelas.rt;\n    const datas = [];\n    for (let t = Date.parse(j.ida_de + 'T00:00:00Z'); t <= Date.parse(j.ida_ate + 'T00:00:00Z'); t += 86400000) datas.push(new Date(t).toISOString().slice(0, 10));\n    return '<section><h2>Linha do tempo: preço de rastreio (calendário)</h2><p class=\"nota\">Menor preço do dia por rota, só do calendário. Sem cia, escalas nem bagagem.</p>' + svgLinhas(series('calendario'), cfg.teto_total) + '</section>' +\n      '<section><h2>Linha do tempo: ofertas confirmadas</h2><p class=\"nota\">Menor preço do dia por rota, só ofertas com detalhe confirmado.</p>' + svgLinhas(series('confirmada'), cfg.teto_total) + '</section>' +\n      '<section><h2>Mapa de calor: calendário, últimas 48h</h2>' + svgCalor(calor('calendario'), cfg.rotas, datas) + '</section>' +\n      '<section><h2>Mapa de calor: confirmadas, últimas 48h</h2>' + svgCalor(calor('confirmada'), cfg.rotas, datas) + '</section>';\n  }\n\n  function abaQuandoComprar(d, cfg) {\n    if (Number(d.dias_historico || 0) < cfg.dias_minimos_historico) return bloqueada('Quando comprar', d.dias_historico, cfg);\n    const m = {};\n    for (const c of d.matriz || []) m[c.dow + '|' + c.periodo] = c;\n    let s = '<table class=\"matriz\"><tr><th></th>' + PERIODOS.map((p) => '<th>' + esc(p) + '</th>').join('') + '</tr>';\n    DIAS_SEMANA.forEach((nome, i) => {\n      s += '<tr><th>' + esc(nome) + '</th>' + PERIODOS.map((p) => {\n        const c = m[(i + 1) + '|' + p];\n        if (!c) return '<td>—</td>';\n        const pct = Math.round((Number(c.indice) - 1) * 1000) / 10;\n        return '<td class=\"' + (pct <= 0 ? 'abaixo' : 'acima') + '\">' + esc((pct > 0 ? '+' : '') + String(pct).replace('.', ',') + '%') + '<br><small>' + Number(c.n) + ' coletas</small></td>';\n      }).join('') + '</tr>';\n    });\n    return '<section><h2>Quando comprar</h2><p class=\"nota\">Preço da coleta comparado com a média da própria rota. Negativo é mais barato que a média. Horário de São Paulo.</p>' + s + '</table></section>';\n  }\n\n  function abaFontes(d, cfg) {\n    if (Number(d.dias_historico || 0) < cfg.dias_minimos_historico) return bloqueada('Fontes', d.dias_historico, cfg);\n    const linhas = (d.fontes || []).map((f) => '<tr><td>' + esc(f.fonte) + '</td><td>' + Number(f.ofertas) + '</td><td>' + esc(total2(f.menor)) + '</td><td>' + Number(f.vezes_mais_barata) + '</td></tr>').join('');\n    return '<section><h2>Quem acha mais barato (últimos 30 dias)</h2><p class=\"nota\">\"Vezes a mais barata\": em quantos pares de rota e dia a fonte trouxe o menor preço.</p><table><tr><th>Fonte</th><th>Ofertas válidas</th><th>Menor preço</th><th>Vezes a mais barata</th></tr>' +\n      (linhas || '<tr><td colspan=\"4\">Sem dados.</td></tr>') + '</table></section>';\n  }\n\n  function abaSaude(d, cfg, agora) {\n    const c = d.cota || {};\n    const h = d.horas || {};\n    const tab = (titulo, cab, linhas, vazio) => '<section><h2>' + esc(titulo) + '</h2><table><tr>' + cab.map((x) => '<th>' + esc(x) + '</th>').join('') + '</tr>' +\n      (linhas.length ? linhas.map((l) => '<tr>' + l.map((x) => '<td>' + esc(x) + '</td>').join('') + '</tr>').join('') : '<tr><td colspan=\"' + cab.length + '\">' + esc(vazio) + '</td></tr>') + '</table></section>';\n    const usadas = Number(c.serpapi_usadas || 0);\n    const pct = String(Math.round((1000 * usadas) / cfg.cota_limite_mes) / 10).replace('.', ',');\n    return '<section><h2>Cota SerpApi do mês</h2><p><b>' + usadas + ' de ' + cfg.cota_limite_mes + '</b> (' + esc(pct) + '%)' + (c.travado ? ' · <span class=\"acima\">travada</span>' : c.aviso_80 ? ' · <span class=\"acima\">acima de 80%</span>' : '') + '</p></section>' +\n      '<section><h2>Coletor nas últimas 24h</h2><p><b>' + Number(h.horas_com_busca || 0) + ' de ' + Number(h.horas_esperadas || 24) + '</b> horas com busca · última busca ' + esc(idade(h.ultima_busca, agora)) + '</p>' +\n      ((d.horas_sem_coleta || []).length ? '<p class=\"aviso\">Horas sem coleta: ' + esc(d.horas_sem_coleta.join(', ')) + '</p>' : '') + '</section>' +\n      tab('Execuções (7 dias)', ['Dia', 'Fonte', 'Modo', 'Situação', 'Buscas', 'Retries'], (d.execucoes || []).map((e) => [ddmm(e.dia), e.fonte, e.modo, e.status, e.n, e.n_retry]), 'Sem buscas nos últimos 7 dias.') +\n      tab('Erros (7 dias)', ['Fonte', 'Situação', 'Quantas', 'Última'], (d.erros || []).map((e) => [e.fonte, e.status, e.n, idade(e.ultima, agora)]), 'Nenhum erro nos últimos 7 dias.') +\n      tab('Ofertas inválidas por motivo (7 dias)', ['Motivo', 'Quantas'], (d.invalidas || []).map((e) => [e.motivo, e.n]), 'Nenhuma oferta inválida nos últimos 7 dias.') +\n      tab('Cobertura por rota', ['Rota', 'Dias de histórico', 'Primeira coleta', 'Última coleta'], (d.cobertura || []).map((e) => [e.rota, e.dias_de_historico, ddmm(e.primeira_coleta), idade(e.ultima_coleta, agora)]), 'Sem histórico ainda.');\n  }\n\n  // ------------------------------------------------------------------ página\n  const CSS = 'body{margin:0;background:' + PALETA.fundo + ';color:' + PALETA.texto + ';font:15px/1.45 -apple-system,Segoe UI,Roboto,sans-serif}' +\n    'header{background:' + PALETA.azul + ';color:#fff;padding:14px 18px}header h1{margin:0;font-size:19px}header p{margin:2px 0 0;opacity:.85;font-size:13px}' +\n    'nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px;background:#fff;border-bottom:1px solid #e3e0d8}nav a{padding:6px 11px;border-radius:16px;color:' + PALETA.azul + ';text-decoration:none;font-size:14px}' +\n    'nav a.ativa{background:' + PALETA.azul + ';color:#fff}main{max-width:900px;margin:0 auto;padding:6px 14px 30px}section{background:#fff;border-radius:10px;padding:12px 14px;margin:12px 0;overflow-x:auto}' +\n    'h2{font-size:16px;margin:0 0 8px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eee;vertical-align:top}' +\n    '.abaixo{color:' + PALETA.verde + '}.acima{color:' + PALETA.vermelho + '}.nota,.legenda,small{color:#666;font-size:13px}.aviso{color:' + PALETA.laranja + '}.vazio{color:#888}' +\n    '.selo{font-size:12px;padding:2px 7px;border-radius:9px;background:#eef;color:' + PALETA.azul + '}.selo.dois{background:#fdf1e6;color:' + PALETA.laranja + '}' +\n    '.whats{white-space:pre-wrap;font-size:14px}svg{width:100%;height:auto}.grade{stroke:#eee}.teto{stroke:' + PALETA.vermelho + ';stroke-dasharray:5 4}' +\n    '.eixo{font-size:12px;fill:#666}.celula{font-size:11px;fill:#fff}.legenda span{margin-right:14px;white-space:nowrap}.legenda i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}' +\n    '.matriz td,.matriz th{text-align:center}footer{text-align:center;color:#888;font-size:12px;padding:10px}';\n\n  // Troca só o parâmetro aba da URL atual; o resto (o token) fica onde está e nunca é escrito na página.\n  const SCRIPT = 'document.querySelectorAll(\"nav a\").forEach(function(a){a.addEventListener(\"click\",function(e){e.preventDefault();' +\n    'var u=new URL(location.href);u.searchParams.set(\"aba\",a.getAttribute(\"data-aba\"));location.href=u.toString();});});';\n\n  function moldura(abaAtual, corpo, agora) {\n    const nav = ABAS.map((a) => '<a href=\"?aba=' + a + '\" data-aba=\"' + a + '\"' + (a === abaAtual ? ' class=\"ativa\"' : '') + '>' + esc(NOME_ABA[a]) + '</a>').join('');\n    const quando = new Date(Date.parse(agora) - 3 * 3600000).toISOString();\n    return '<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">' +\n      '<meta name=\"referrer\" content=\"no-referrer\"><meta name=\"robots\" content=\"noindex,nofollow\"><title>Monitor Itália · Out/2027</title><style>' + CSS + '</style></head><body>' +\n      '<header><h1>✈️ Monitor Itália · Out/2027</h1><p>Preços sempre do total para 2, com o valor por pessoa entre parênteses · ' + esc(ddmm(quando.slice(0, 10)) + '/' + quando.slice(0, 4) + ' ' + quando.slice(11, 16)) + ' (São Paulo)</p></header>' +\n      '<nav>' + nav + '</nav><main>' + corpo + '</main><footer>Painel pessoal. Não compartilhe o link.</footer><script>' + SCRIPT + '</script></body></html>';\n  }\n\n  // abaAtual: de aba(); d: a linha do 04 da aba; cfg: 00_config; agora: ISO; extra: { texto } na aba resumo.\n  function pagina(abaAtual, d, cfg, agora, extra) {\n    const a = aba(abaAtual);\n    const dd = d || {};\n    const corpo = { resumo: abaResumo, grafico: abaGrafico, 'quando-comprar': abaQuandoComprar, fontes: abaFontes, saude: abaSaude }[a](dd, cfg, agora, extra);\n    return { status: 200, html: moldura(a, corpo + idadePorRota(dd.ultima_por_rota, cfg, agora), agora) };\n  }\n\n  // Duas leituras falharam (04h_desistir): página curta, sem detalhe do erro.\n  function paginaErro(abaAtual, agora) {\n    return { status: 503, html: moldura(aba(abaAtual), '<section><h2>Não consegui ler o banco agora</h2><p>Tentei duas vezes. Recarregue em um minuto.</p></section>', agora) };\n  }\n\n  return { aba, pagina, paginaErro, ABAS, PALETA, esc, svgLinhas, svgCalor };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Painel;\n\n// ---- código do node 00_config (W3). Acima: config.js, painel.js inteiros, sem mudança. ----\n// 7.5: paleta e abas vêm do painel.js; os números de regra, do config.js (o mesmo do W1 e do W2).\nreturn [{ json: Object.assign({}, CONFIG_PADRAO, { abas: Painel.ABAS, paleta: Painel.PALETA }) }];\n"
+      }
+    },
+    {
+      "id": "d550b2de-f4cb-4852-8aa8-6e9119b10891",
+      "name": "02_ler_token",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- 02_ler_token (W3), como na 7.5. Só leitura. Nada desta saída vai para a página.\nselect segredo, valido_ate from voos.painel_tokens where servico = 'voos_italia_painel' and revogado_em is null;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "6b26067c-54f2-4d9a-8a92-7b285d8eb6dc",
+      "name": "02b_compara_token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// painel_token.js — corpo do node 02b_compara_token do W3 (7.5): compara o ?token= recebido com o vigente em\n// voos.painel_tokens e confere a validade. Nenhuma saída leva o token: nem o recebido, nem o guardado.\n\nconst PainelToken = (function () {\n  const MASCARA = '[token mascarado]';\n\n  // Comparação em tempo que não depende de onde os textos diferem.\n  function iguais(a, b) {\n    const x = String(a);\n    const y = String(b);\n    let dif = x.length ^ y.length;\n    const n = Math.max(x.length, y.length);\n    for (let i = 0; i < n; i++) dif |= (x.charCodeAt(i) || 0) ^ (y.charCodeAt(i) || 0);\n    return dif === 0;\n  }\n\n  // recebido: o ?token= da URL. linha: { segredo, valido_ate } ou null. agora: Date.\n  function validar(recebido, linha, agora) {\n    const negar = (motivo) => ({ token_valido: false, motivo, token: recebido ? MASCARA : null });\n    if (!linha || !linha.segredo) return negar('sem_token_cadastrado');\n    if (!recebido) return negar('sem_token');\n    if (!iguais(recebido, linha.segredo)) return negar('token_errado');\n    if (linha.valido_ate && new Date(linha.valido_ate).getTime() <= agora.getTime()) return negar('token_vencido');\n    return { token_valido: true, motivo: null, token: MASCARA };\n  }\n\n  // 7.5 (v10): o que o visitante recebe quando é negado. É UMA constante, a mesma sem token, com token errado,\n  // vencido ou sem token cadastrado: o motivo fica só na saída interna de validar(), nunca aqui. Assim quem está de\n  // fora não descobre se existe token, nem se o que tentou chegou perto.\n  const NEGACAO = Object.freeze({ status: 401, content_type: 'text/plain; charset=utf-8', corpo: 'Acesso negado' });\n  function respostaPublica(resultado) {\n    if (resultado && resultado.token_valido === true) return null; // segue para o painel\n    return { status: NEGACAO.status, content_type: NEGACAO.content_type, corpo: NEGACAO.corpo };\n  }\n\n  // Para qualquer texto que vá a log ou erro: troca o token, onde aparecer, pela máscara.\n  function mascarar(texto, token) {\n    if (!token) return String(texto);\n    return String(texto).split(String(token)).join(MASCARA);\n  }\n\n  return { validar, respostaPublica, mascarar, MASCARA };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = PainelToken;\n// resumo.js — as decisões do W2 sobre o que mandar (7.4): \"nada mudou\" recomputado das ofertas (sem estado), a\n// conferência diária de coletor parado às 7h, a regra de silêncio, a janela de cada resumo e a lista de mensagens.\n// Fica fora do veredito.js porque o W1 não usa.\n\nconst Resumo = (function () {\n  const chave = (o) => [o.rota, o.data_ida, o.data_volta, o.bilhetes, Number(o.preco_total)].join('|');\n\n  // anterior e atual: o top da janela anterior e o da atual, cada item com { rota, data_ida, data_volta, bilhetes,\n  // preco_total, forte_candidato }. Forte candidato novo conta como mudança.\n  function nadaMudou(anterior, atual) {\n    const a = (anterior || []).map(chave).sort();\n    const b = (atual || []).map(chave).sort();\n    if (a.length !== b.length || a.some((k, i) => k !== b[i])) return false;\n    const fortesAntes = (anterior || []).filter((o) => o.forte_candidato).map(chave);\n    return !(atual || []).some((o) => o.forte_candidato && fortesAntes.indexOf(chave(o)) < 0);\n  }\n\n  // v = linha de voos.v_horas_coletadas_24h. Só na conferência das 7h.\n  function coletorParado(v, hora, cfg) {\n    if (Number(hora) !== cfg.hora_conferencia_coletor) return false;\n    return Number(v.horas_com_busca) < Number(v.horas_esperadas) * cfg.fracao_minima_horas_coletor;\n  }\n\n  // 7.4: o que este resumo faz. aviso_vazio_ja_enviado_hoje vem do staticData do W2.\n  function decidirEnvio(s) {\n    if (!s.buscas_ok_na_janela) return { acao: 'nada', para: null };\n    if (!s.total_ofertas) return s.aviso_vazio_ja_enviado_hoje ? { acao: 'nada', para: null } : { acao: 'aviso_vazio', para: 'operacional' };\n    if (s.nada_mudou) return { acao: 'linha_curta', para: 'resumo' };\n    return { acao: 'completa', para: 'resumo' };\n  }\n\n  // 7.2 e CONTEXTO 4.2: a janela de cada resumo, em hora de São Paulo. data = AAAA-MM-DD, hora = hora do disparo.\n  // Devolve dias e horas (não instantes): o SQL do W2 converte com \"at time zone 'America/Sao_Paulo'\", sem supor fuso.\n  const RESUMOS = [7, 12, 19];\n  function somaDia(data, n) {\n    const d = new Date(data + 'T12:00:00Z');\n    d.setUTCDate(d.getUTCDate() + n);\n    return d.toISOString().slice(0, 10);\n  }\n  function janela(data, hora) {\n    let h = Number(hora);\n    let dia = data;\n    // Disparo atrasado (ou fora da hora): vale o último resumo que já deveria ter saído.\n    const antes = RESUMOS.filter((r) => r <= h);\n    if (antes.length) h = antes[antes.length - 1];\n    else { h = 19; dia = somaDia(data, -1); }\n    const ontem = somaDia(dia, -1);\n    const tab = {\n      7: { periodo: 'madrugada', rotulo: '19h→7h', inicio: { data: ontem, hora: 19 }, anterior: { data: ontem, hora: 12 } },\n      12: { periodo: 'manhã', rotulo: '7h→12h', inicio: { data: dia, hora: 7 }, anterior: { data: ontem, hora: 19 } },\n      19: { periodo: 'tarde', rotulo: '12h→19h', inicio: { data: dia, hora: 12 }, anterior: { data: dia, hora: 7 } },\n    }[h];\n    return {\n      data: dia, hora: h, periodo: tab.periodo, rotulo: tab.rotulo,\n      quando: dia.slice(8, 10) + '/' + dia.slice(5, 7) + ' ' + String(h).padStart(2, '0') + ':00',\n      inicio: tab.inicio, fim: { data: dia, hora: h }, anterior_inicio: tab.anterior,\n    };\n  }\n\n  // 7.4: das decisões às mensagens. r = saída do 05_ranking_veredito; ja_avisou_vazio vem do staticData do W2.\n  // tipo 'resumo' vai a quem tem recebe_resumo; 'operacional' a quem tem recebe_operacional (07_ler_destinatarios).\n  function mensagens(r, ja_avisou_vazio) {\n    const d = decidirEnvio({\n      buscas_ok_na_janela: r.buscas_ok > 0, total_ofertas: r.total_ofertas,\n      aviso_vazio_ja_enviado_hoje: ja_avisou_vazio === true, nada_mudou: r.nada_mudou === true,\n    });\n    const lista = [];\n    if (d.acao === 'completa') lista.push({ tipo: 'resumo', texto: r.texto });\n    if (d.acao === 'linha_curta') lista.push({ tipo: 'resumo', texto: r.linha_curta });\n    if (d.acao === 'aviso_vazio') lista.push({ tipo: 'operacional', texto: r.aviso_vazio });\n    if (r.coletor_parado) lista.push({ tipo: 'operacional', texto: r.aviso_coletor });\n    return { acao: d.acao, mensagens: lista.map((m, i) => Object.assign({ ordem: i + 1 }, m)), marcar_aviso_vazio: d.acao === 'aviso_vazio' };\n  }\n\n  return { nadaMudou, coletorParado, decidirEnvio, janela, mensagens };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Resumo;\n// painel.js — o miolo do 05_montar_html do W3 (7.5 e 7.6): das linhas que o banco devolveu para uma aba, monta a\n// página inteira, com SVG escrito à mão e sem biblioteca nem CDN (7.1). Também decide a aba pedida (03_qual_aba).\n//\n// O token nunca entra aqui: a página não recebe o token, e os links das abas são relativos (\"?aba=x\"). Um script\n// curto troca só o parâmetro aba da URL atual, mantendo o resto. Assim nenhum HTML gerado carrega o token.\n// \"no-referrer\" impede que a URL com o token vá para os sites dos links de oferta.\n\nconst Painel = (function () {\n  const ABAS = ['resumo', 'grafico', 'quando-comprar', 'fontes', 'saude'];\n  const NOME_ABA = { resumo: 'Resumo', grafico: 'Gráfico', 'quando-comprar': 'Quando comprar', fontes: 'Fontes', saude: 'Saúde' };\n  const PALETA = { azul: '#3A34D6', verde: '#12786B', laranja: '#D9822B', vermelho: '#DC2626', fundo: '#F7F5F1', texto: '#1B1E27' };\n  const COR_ROTA = [PALETA.azul, PALETA.verde, PALETA.laranja, PALETA.vermelho];\n  const PERIODOS = ['madrugada', 'manhã', 'tarde', 'noite'];\n  const DIAS_SEMANA = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];\n\n  // Aba pedida na URL; qualquer outra coisa (ou nada) vira a padrão.\n  function aba(valor) {\n    const v = String(valor || '').trim().toLowerCase();\n    return ABAS.indexOf(v) >= 0 ? v : 'resumo';\n  }\n\n  function esc(t) {\n    return String(t === null || t === undefined ? '' : t)\n      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\n  }\n  function reais(v) {\n    if (v === null || v === undefined || v === '' || isNaN(Number(v))) return '—';\n    const n = Math.round(Number(v));\n    return (n < 0 ? '-' : '') + 'R$ ' + String(Math.abs(n)).replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n  }\n  // Total para 2, com o valor por pessoa entre parênteses.\n  const total2 = (v) => (v === null || v === undefined ? '—' : reais(v) + ' (' + reais(Number(v) / 2) + '/pp)');\n  const ddmm = (d) => (d ? String(d).slice(8, 10) + '/' + String(d).slice(5, 7) : '—');\n  function idade(iso, agora) {\n    if (!iso) return 'sem dado';\n    const min = Math.max(0, Math.round((Date.parse(agora) - Date.parse(iso)) / 60000));\n    if (min < 60) return 'há ' + min + ' min';\n    if (min < 48 * 60) return 'há ' + Math.round(min / 60) + 'h';\n    return 'há ' + Math.round(min / 1440) + ' dias';\n  }\n\n  // ------------------------------------------------------------------ peças da página\n  function idadePorRota(ultima, cfg, agora) {\n    const u = ultima || {};\n    return '<section><h2>Idade do dado por rota</h2><table><tr><th>Rota</th><th>Última oferta válida</th></tr>' +\n      cfg.rotas.map((r) => '<tr><td>' + esc(r) + '</td><td>' + esc(idade(u[r], agora)) + '</td></tr>').join('') + '</table></section>';\n  }\n\n  // Texto do WhatsApp (7.2) em HTML: *negrito*, quebras de linha e links clicáveis.\n  function textoWhatsApp(t) {\n    return esc(t)\n      .replace(/\\*([^*\\n]+)\\*/g, '<b>$1</b>')\n      .replace(/(https?:\\/\\/[^\\s<]+)/g, '<a href=\"$1\" rel=\"noreferrer noopener\" target=\"_blank\">abrir oferta</a>');\n  }\n\n  function bloqueada(nome, dias, cfg) {\n    return '<section><h2>' + esc(nome) + '</h2><p class=\"aviso\">Esta aba abre com ' + cfg.dias_minimos_historico +\n      ' dias de histórico. Hoje há ' + Number(dias || 0) + ' de ' + cfg.dias_minimos_historico + '.</p></section>';\n  }\n\n  // Gráfico de linhas em SVG: series = [{ nome, cor, pontos: [{ dia, preco }] }]\n  function svgLinhas(series, teto) {\n    const W = 600, H = 260, E = 64, D = 16, T = 14, B = 34;\n    const pts = [].concat(...series.map((s) => s.pontos));\n    if (!pts.length) return '<p class=\"vazio\">Sem dados ainda.</p>';\n    const dias = Array.from(new Set(pts.map((p) => p.dia))).sort();\n    const precos = pts.map((p) => Number(p.preco)).concat(teto ? [teto] : []);\n    let min = Math.min(...precos), max = Math.max(...precos);\n    if (min === max) { min -= 500; max += 500; }\n    const x = (dia) => E + (dias.length === 1 ? (W - E - D) / 2 : (dias.indexOf(dia) * (W - E - D)) / (dias.length - 1));\n    const y = (p) => T + ((max - Number(p)) * (H - T - B)) / (max - min);\n    let s = '<svg viewBox=\"0 0 ' + W + ' ' + H + '\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\">';\n    for (let i = 0; i <= 4; i++) {\n      const v = min + ((max - min) * i) / 4;\n      s += '<line x1=\"' + E + '\" x2=\"' + (W - D) + '\" y1=\"' + y(v).toFixed(1) + '\" y2=\"' + y(v).toFixed(1) + '\" class=\"grade\"/>' +\n        '<text x=\"' + (E - 6) + '\" y=\"' + (y(v) + 4).toFixed(1) + '\" text-anchor=\"end\" class=\"eixo\">' + esc(reais(v)) + '</text>';\n    }\n    if (teto) s += '<line x1=\"' + E + '\" x2=\"' + (W - D) + '\" y1=\"' + y(teto).toFixed(1) + '\" y2=\"' + y(teto).toFixed(1) + '\" class=\"teto\"/>' +\n      '<text x=\"' + (W - D) + '\" y=\"' + (y(teto) - 4).toFixed(1) + '\" text-anchor=\"end\" class=\"eixo\">teto ' + esc(reais(teto)) + '</text>';\n    const passo = Math.max(1, Math.ceil(dias.length / 8));\n    dias.forEach((d, i) => {\n      if (i % passo === 0 || i === dias.length - 1) s += '<text x=\"' + x(d).toFixed(1) + '\" y=\"' + (H - 12) + '\" text-anchor=\"middle\" class=\"eixo\">' + esc(ddmm(d)) + '</text>';\n    });\n    for (const se of series) {\n      const p = se.pontos.slice().sort((a, b) => (a.dia < b.dia ? -1 : 1));\n      if (!p.length) continue;\n      if (p.length > 1) s += '<polyline fill=\"none\" stroke=\"' + se.cor + '\" stroke-width=\"2\" points=\"' + p.map((q) => x(q.dia).toFixed(1) + ',' + y(q.preco).toFixed(1)).join(' ') + '\"/>';\n      for (const q of p) s += '<circle cx=\"' + x(q.dia).toFixed(1) + '\" cy=\"' + y(q.preco).toFixed(1) + '\" r=\"3\" fill=\"' + se.cor + '\"><title>' + esc(se.nome + ' · ' + ddmm(q.dia) + ' · ' + reais(q.preco)) + '</title></circle>';\n    }\n    return s + '</svg>' + legenda(series);\n  }\n  const legenda = (series) => '<p class=\"legenda\">' + series.map((s) => '<span><i style=\"background:' + s.cor + '\"></i>' + esc(s.nome) + '</span>').join('') + '</p>';\n\n  // Mapa de calor em SVG: linhas = rotas, colunas = data de ida; mais barato em verde, mais caro em vermelho.\n  // datas: todas as datas de ida da janela (cfg.janelas.rt), para o mapa ter sempre a mesma largura.\n  function svgCalor(celulas, rotas, datas) {\n    if (!celulas.length) return '<p class=\"vazio\">Sem dados nas últimas 48h.</p>';\n    const vals = celulas.map((c) => Number(c.preco));\n    const min = Math.min(...vals), max = Math.max(...vals);\n    const CW = 30, CH = 26, E = 150, T = 20;\n    const W = E + datas.length * CW + 10, H = T + rotas.length * CH + 6;\n    const cor = (v) => {\n      const f = max === min ? 0 : (v - min) / (max - min);\n      const a = [0x12, 0x78, 0x6b], b = [0xd9, 0x82, 0x2b], c = [0xdc, 0x26, 0x26];\n      const [p, q, g] = f < 0.5 ? [a, b, f * 2] : [b, c, (f - 0.5) * 2];\n      return 'rgb(' + p.map((v0, i) => Math.round(v0 + (q[i] - v0) * g)).join(',') + ')';\n    };\n    let s = '<svg viewBox=\"0 0 ' + W + ' ' + H + '\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\">';\n    datas.forEach((d, j) => { s += '<text x=\"' + (E + j * CW + CW / 2) + '\" y=\"14\" text-anchor=\"middle\" class=\"eixo\">' + esc(String(d).slice(8, 10)) + '</text>'; });\n    rotas.forEach((r, i) => {\n      s += '<text x=\"' + (E - 6) + '\" y=\"' + (T + i * CH + 17) + '\" text-anchor=\"end\" class=\"eixo\">' + esc(r) + '</text>';\n      datas.forEach((d, j) => {\n        const c = celulas.find((k) => k.rota === r && k.data_ida === d);\n        if (!c) return;\n        s += '<rect x=\"' + (E + j * CW + 1) + '\" y=\"' + (T + i * CH + 1) + '\" width=\"' + (CW - 2) + '\" height=\"' + (CH - 2) + '\" rx=\"3\" fill=\"' + cor(Number(c.preco)) + '\">' +\n          '<title>' + esc(r + ' · ida ' + ddmm(d) + ' · ' + reais(c.preco)) + '</title></rect>' +\n          '<text x=\"' + (E + j * CW + CW / 2) + '\" y=\"' + (T + i * CH + 17) + '\" text-anchor=\"middle\" class=\"celula\">' + Math.round(Number(c.preco) / 1000) + '</text>';\n      });\n    });\n    return s + '</svg><p class=\"legenda\">Ida em outubro de 2027. Número na célula: total para 2, em milhares de reais. Verde é o mais barato do mapa; vermelho, o mais caro.</p>';\n  }\n\n  // ------------------------------------------------------------------ abas\n  // resumo: d = linhas do 04a; extra.texto = o texto do resumo do W2 (RankingResumo.montar), sem a linha do painel.\n  function abaResumo(d, cfg, agora, extra) {\n    const melhor = {};\n    for (const o of d.ofertas_48h || []) {\n      if (o.valido === false) continue;\n      const m = melhor[o.rota];\n      if (!m || Number(o.preco_total) < Number(m.preco_total)) melhor[o.rota] = o;\n    }\n    const linhas = cfg.rotas.map((r) => {\n      const o = melhor[r];\n      if (!o) return '<tr><td>' + esc(r) + '</td><td colspan=\"4\">sem oferta válida nas últimas 48h</td></tr>';\n      const dist = Number(cfg.teto_total) - Number(o.preco_total);\n      const selo = Number(o.bilhetes) === 2 ? '<span class=\"selo dois\">bilhetes separados</span>' : '<span class=\"selo\">1 bilhete</span>';\n      return '<tr><td>' + esc(r) + '</td><td><b>' + esc(total2(o.preco_total)) + '</b><br><small>' + esc(ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + (o.confirmada ? 'confirmada' : 'a confirmar')) + '</small></td><td>' + selo +\n        '</td><td class=\"' + (dist >= 0 ? 'abaixo' : 'acima') + '\">' + esc(dist >= 0 ? reais(dist) + ' abaixo do teto' : reais(-dist) + ' acima do teto') + '</td><td>' + esc(idade(o.criado_em, agora)) + '</td></tr>';\n    }).join('');\n    return '<section><h2>Distância do teto (' + esc(reais(cfg.teto_total)) + ' para 2)</h2><p class=\"nota\">A melhor oferta válida de cada rota nas últimas 48h.</p><table><tr><th>Rota</th><th>Melhor</th><th>Bilhetes</th><th>Teto</th><th>Idade</th></tr>' + linhas + '</table></section>' +\n      '<section><h2>Último resumo</h2><div class=\"whats\">' + textoWhatsApp(extra && extra.texto) + '</div></section>';\n  }\n\n  function abaGrafico(d, cfg) {\n    const series = (camada) => cfg.rotas.map((r, i) => ({ nome: r, cor: COR_ROTA[i % COR_ROTA.length],\n      pontos: (d.serie || []).filter((p) => p.rota === r && p.camada === camada).map((p) => ({ dia: p.dia, preco: p.preco })) }));\n    const calor = (camada) => (d.calor || []).filter((c) => c.camada === camada);\n    const j = cfg.janelas.rt;\n    const datas = [];\n    for (let t = Date.parse(j.ida_de + 'T00:00:00Z'); t <= Date.parse(j.ida_ate + 'T00:00:00Z'); t += 86400000) datas.push(new Date(t).toISOString().slice(0, 10));\n    return '<section><h2>Linha do tempo: preço de rastreio (calendário)</h2><p class=\"nota\">Menor preço do dia por rota, só do calendário. Sem cia, escalas nem bagagem.</p>' + svgLinhas(series('calendario'), cfg.teto_total) + '</section>' +\n      '<section><h2>Linha do tempo: ofertas confirmadas</h2><p class=\"nota\">Menor preço do dia por rota, só ofertas com detalhe confirmado.</p>' + svgLinhas(series('confirmada'), cfg.teto_total) + '</section>' +\n      '<section><h2>Mapa de calor: calendário, últimas 48h</h2>' + svgCalor(calor('calendario'), cfg.rotas, datas) + '</section>' +\n      '<section><h2>Mapa de calor: confirmadas, últimas 48h</h2>' + svgCalor(calor('confirmada'), cfg.rotas, datas) + '</section>';\n  }\n\n  function abaQuandoComprar(d, cfg) {\n    if (Number(d.dias_historico || 0) < cfg.dias_minimos_historico) return bloqueada('Quando comprar', d.dias_historico, cfg);\n    const m = {};\n    for (const c of d.matriz || []) m[c.dow + '|' + c.periodo] = c;\n    let s = '<table class=\"matriz\"><tr><th></th>' + PERIODOS.map((p) => '<th>' + esc(p) + '</th>').join('') + '</tr>';\n    DIAS_SEMANA.forEach((nome, i) => {\n      s += '<tr><th>' + esc(nome) + '</th>' + PERIODOS.map((p) => {\n        const c = m[(i + 1) + '|' + p];\n        if (!c) return '<td>—</td>';\n        const pct = Math.round((Number(c.indice) - 1) * 1000) / 10;\n        return '<td class=\"' + (pct <= 0 ? 'abaixo' : 'acima') + '\">' + esc((pct > 0 ? '+' : '') + String(pct).replace('.', ',') + '%') + '<br><small>' + Number(c.n) + ' coletas</small></td>';\n      }).join('') + '</tr>';\n    });\n    return '<section><h2>Quando comprar</h2><p class=\"nota\">Preço da coleta comparado com a média da própria rota. Negativo é mais barato que a média. Horário de São Paulo.</p>' + s + '</table></section>';\n  }\n\n  function abaFontes(d, cfg) {\n    if (Number(d.dias_historico || 0) < cfg.dias_minimos_historico) return bloqueada('Fontes', d.dias_historico, cfg);\n    const linhas = (d.fontes || []).map((f) => '<tr><td>' + esc(f.fonte) + '</td><td>' + Number(f.ofertas) + '</td><td>' + esc(total2(f.menor)) + '</td><td>' + Number(f.vezes_mais_barata) + '</td></tr>').join('');\n    return '<section><h2>Quem acha mais barato (últimos 30 dias)</h2><p class=\"nota\">\"Vezes a mais barata\": em quantos pares de rota e dia a fonte trouxe o menor preço.</p><table><tr><th>Fonte</th><th>Ofertas válidas</th><th>Menor preço</th><th>Vezes a mais barata</th></tr>' +\n      (linhas || '<tr><td colspan=\"4\">Sem dados.</td></tr>') + '</table></section>';\n  }\n\n  function abaSaude(d, cfg, agora) {\n    const c = d.cota || {};\n    const h = d.horas || {};\n    const tab = (titulo, cab, linhas, vazio) => '<section><h2>' + esc(titulo) + '</h2><table><tr>' + cab.map((x) => '<th>' + esc(x) + '</th>').join('') + '</tr>' +\n      (linhas.length ? linhas.map((l) => '<tr>' + l.map((x) => '<td>' + esc(x) + '</td>').join('') + '</tr>').join('') : '<tr><td colspan=\"' + cab.length + '\">' + esc(vazio) + '</td></tr>') + '</table></section>';\n    const usadas = Number(c.serpapi_usadas || 0);\n    const pct = String(Math.round((1000 * usadas) / cfg.cota_limite_mes) / 10).replace('.', ',');\n    return '<section><h2>Cota SerpApi do mês</h2><p><b>' + usadas + ' de ' + cfg.cota_limite_mes + '</b> (' + esc(pct) + '%)' + (c.travado ? ' · <span class=\"acima\">travada</span>' : c.aviso_80 ? ' · <span class=\"acima\">acima de 80%</span>' : '') + '</p></section>' +\n      '<section><h2>Coletor nas últimas 24h</h2><p><b>' + Number(h.horas_com_busca || 0) + ' de ' + Number(h.horas_esperadas || 24) + '</b> horas com busca · última busca ' + esc(idade(h.ultima_busca, agora)) + '</p>' +\n      ((d.horas_sem_coleta || []).length ? '<p class=\"aviso\">Horas sem coleta: ' + esc(d.horas_sem_coleta.join(', ')) + '</p>' : '') + '</section>' +\n      tab('Execuções (7 dias)', ['Dia', 'Fonte', 'Modo', 'Situação', 'Buscas', 'Retries'], (d.execucoes || []).map((e) => [ddmm(e.dia), e.fonte, e.modo, e.status, e.n, e.n_retry]), 'Sem buscas nos últimos 7 dias.') +\n      tab('Erros (7 dias)', ['Fonte', 'Situação', 'Quantas', 'Última'], (d.erros || []).map((e) => [e.fonte, e.status, e.n, idade(e.ultima, agora)]), 'Nenhum erro nos últimos 7 dias.') +\n      tab('Ofertas inválidas por motivo (7 dias)', ['Motivo', 'Quantas'], (d.invalidas || []).map((e) => [e.motivo, e.n]), 'Nenhuma oferta inválida nos últimos 7 dias.') +\n      tab('Cobertura por rota', ['Rota', 'Dias de histórico', 'Primeira coleta', 'Última coleta'], (d.cobertura || []).map((e) => [e.rota, e.dias_de_historico, ddmm(e.primeira_coleta), idade(e.ultima_coleta, agora)]), 'Sem histórico ainda.');\n  }\n\n  // ------------------------------------------------------------------ página\n  const CSS = 'body{margin:0;background:' + PALETA.fundo + ';color:' + PALETA.texto + ';font:15px/1.45 -apple-system,Segoe UI,Roboto,sans-serif}' +\n    'header{background:' + PALETA.azul + ';color:#fff;padding:14px 18px}header h1{margin:0;font-size:19px}header p{margin:2px 0 0;opacity:.85;font-size:13px}' +\n    'nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px;background:#fff;border-bottom:1px solid #e3e0d8}nav a{padding:6px 11px;border-radius:16px;color:' + PALETA.azul + ';text-decoration:none;font-size:14px}' +\n    'nav a.ativa{background:' + PALETA.azul + ';color:#fff}main{max-width:900px;margin:0 auto;padding:6px 14px 30px}section{background:#fff;border-radius:10px;padding:12px 14px;margin:12px 0;overflow-x:auto}' +\n    'h2{font-size:16px;margin:0 0 8px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eee;vertical-align:top}' +\n    '.abaixo{color:' + PALETA.verde + '}.acima{color:' + PALETA.vermelho + '}.nota,.legenda,small{color:#666;font-size:13px}.aviso{color:' + PALETA.laranja + '}.vazio{color:#888}' +\n    '.selo{font-size:12px;padding:2px 7px;border-radius:9px;background:#eef;color:' + PALETA.azul + '}.selo.dois{background:#fdf1e6;color:' + PALETA.laranja + '}' +\n    '.whats{white-space:pre-wrap;font-size:14px}svg{width:100%;height:auto}.grade{stroke:#eee}.teto{stroke:' + PALETA.vermelho + ';stroke-dasharray:5 4}' +\n    '.eixo{font-size:12px;fill:#666}.celula{font-size:11px;fill:#fff}.legenda span{margin-right:14px;white-space:nowrap}.legenda i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}' +\n    '.matriz td,.matriz th{text-align:center}footer{text-align:center;color:#888;font-size:12px;padding:10px}';\n\n  // Troca só o parâmetro aba da URL atual; o resto (o token) fica onde está e nunca é escrito na página.\n  const SCRIPT = 'document.querySelectorAll(\"nav a\").forEach(function(a){a.addEventListener(\"click\",function(e){e.preventDefault();' +\n    'var u=new URL(location.href);u.searchParams.set(\"aba\",a.getAttribute(\"data-aba\"));location.href=u.toString();});});';\n\n  function moldura(abaAtual, corpo, agora) {\n    const nav = ABAS.map((a) => '<a href=\"?aba=' + a + '\" data-aba=\"' + a + '\"' + (a === abaAtual ? ' class=\"ativa\"' : '') + '>' + esc(NOME_ABA[a]) + '</a>').join('');\n    const quando = new Date(Date.parse(agora) - 3 * 3600000).toISOString();\n    return '<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">' +\n      '<meta name=\"referrer\" content=\"no-referrer\"><meta name=\"robots\" content=\"noindex,nofollow\"><title>Monitor Itália · Out/2027</title><style>' + CSS + '</style></head><body>' +\n      '<header><h1>✈️ Monitor Itália · Out/2027</h1><p>Preços sempre do total para 2, com o valor por pessoa entre parênteses · ' + esc(ddmm(quando.slice(0, 10)) + '/' + quando.slice(0, 4) + ' ' + quando.slice(11, 16)) + ' (São Paulo)</p></header>' +\n      '<nav>' + nav + '</nav><main>' + corpo + '</main><footer>Painel pessoal. Não compartilhe o link.</footer><script>' + SCRIPT + '</script></body></html>';\n  }\n\n  // abaAtual: de aba(); d: a linha do 04 da aba; cfg: 00_config; agora: ISO; extra: { texto } na aba resumo.\n  function pagina(abaAtual, d, cfg, agora, extra) {\n    const a = aba(abaAtual);\n    const dd = d || {};\n    const corpo = { resumo: abaResumo, grafico: abaGrafico, 'quando-comprar': abaQuandoComprar, fontes: abaFontes, saude: abaSaude }[a](dd, cfg, agora, extra);\n    return { status: 200, html: moldura(a, corpo + idadePorRota(dd.ultima_por_rota, cfg, agora), agora) };\n  }\n\n  // Duas leituras falharam (04h_desistir): página curta, sem detalhe do erro.\n  function paginaErro(abaAtual, agora) {\n    return { status: 503, html: moldura(aba(abaAtual), '<section><h2>Não consegui ler o banco agora</h2><p>Tentei duas vezes. Recarregue em um minuto.</p></section>', agora) };\n  }\n\n  return { aba, pagina, paginaErro, ABAS, PALETA, esc, svgLinhas, svgCalor };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Painel;\n\n// ---- código do node 02b_compara_token (W3). Acima: painel_token.js, resumo.js, painel.js inteiros, sem mudança. ----\n// 7.5: compara o ?token= com o vigente e confere a validade. Nenhuma saída leva o token (só a máscara).\nconst q = ($('01_webhook_get').first().json.query) || {};\nconst linhas = $input.all().map((i) => i.json).filter((l) => l && l.segredo);\nconst r = PainelToken.validar(q.token, linhas[0] || null, new Date());\n// A janela do último resumo (a mesma conta do W2), para a aba resumo.\nconst agora = $now.setZone('America/Sao_Paulo');\nreturn [{ json: { token_valido: r.token_valido, motivo: r.motivo, token: r.token, aba: Painel.aba(q.aba),\n  janela: Resumo.janela(agora.toFormat('yyyy-MM-dd'), agora.hour) } }];\n"
+      }
+    },
+    {
+      "id": "9d4c264e-63b8-434e-8b60-1ea82a09a01c",
+      "name": "02c_valida_token",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "66e66c21-cf48-4548-8e7d-ce6fa3339305",
+              "leftValue": "={{ $json.token_valido === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7efdcf18-60ac-4393-8bf5-7a320befda87",
+      "name": "02d_nega_acesso",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        160
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Acesso negado",
+        "options": {
+          "responseCode": 401,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/plain; charset=utf-8"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "8908d57e-1fa0-4937-8b8b-980d13ec929b",
+      "name": "03_qual_aba",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        0,
+        660
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4edb1d99-7378-40a5-8b90-d2872ac7a18f",
+                    "leftValue": "={{ $json.aba }}",
+                    "rightValue": "resumo",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "resumo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4cd43040-170c-40c0-85fe-4d6cf97ec339",
+                    "leftValue": "={{ $json.aba }}",
+                    "rightValue": "grafico",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "grafico"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ecffb181-4082-4ee7-85f8-d921d25814b7",
+                    "leftValue": "={{ $json.aba }}",
+                    "rightValue": "quando-comprar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "quando-comprar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a03055bd-e100-4207-89c2-c09528c46452",
+                    "leftValue": "={{ $json.aba }}",
+                    "rightValue": "fontes",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "fontes"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "86c81719-ac26-4771-832e-3c546d703858",
+                    "leftValue": "={{ $json.aba }}",
+                    "rightValue": "saude",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "saude"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": 0
+        }
+      }
+    },
+    {
+      "id": "9377a9f8-65d3-4b9d-807f-510bca029a27",
+      "name": "04a_ler_resumo",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        420
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- 04a_ler_resumo (W3): o mesmo que o 03 e o 04 do W2 leem para o último resumo, numa linha. Só leitura.\n-- Parâmetro único ($1, jsonb): a janela do último resumo, do 02b_compara_token.\nselect true as ok, a.*, b.*, (select coalesce(jsonb_object_agg(u.rota, to_char(u.m at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')), '{}'::jsonb)\n   from (select rota, max(criado_em) as m from voos.ofertas where valido and perna = 'rt' group by 1) u) as ultima_por_rota\nfrom (\n-- 03_ler_ofertas_janela (W2): as ofertas de ida e volta da janela e da janela anterior, e as buscas da janela.\n-- Só leitura. Parâmetro único ($1, jsonb): a janela do 02_definir_janela, em dia e hora de São Paulo.\nwith p as (select $1::jsonb as j),\nt as (\n  select ((j->'inicio'->>'data')::date + make_interval(hours => (j->'inicio'->>'hora')::int)) at time zone 'America/Sao_Paulo' as inicio,\n         ((j->'fim'->>'data')::date + make_interval(hours => (j->'fim'->>'hora')::int)) at time zone 'America/Sao_Paulo' as fim,\n         ((j->'anterior_inicio'->>'data')::date + make_interval(hours => (j->'anterior_inicio'->>'hora')::int)) at time zone 'America/Sao_Paulo' as anterior\n  from p\n),\no as (\n  select o.*, b.fonte from voos.ofertas o left join voos.buscas b on b.id = o.busca_id, t\n  where o.perna = 'rt' and o.criado_em >= t.anterior and o.criado_em < t.fim\n)\nselect\n  to_char(t.fim at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') as fim_utc,\n  coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'rota', o.rota, 'perna', o.perna, 'bilhetes', o.bilhetes, 'data_ida', o.data_ida,\n              'data_volta', o.data_volta, 'noites', o.noites, 'preco_total', o.preco_total, 'preco_pp', o.preco_pp, 'cias', o.cias,\n              'escalas', o.escalas, 'via', o.via, 'duracao_min', o.duracao_min, 'espera_conexao_min', o.espera_conexao_min,\n              'pernoite_conexao', o.pernoite_conexao, 'bagagem_despachada', o.bagagem_despachada, 'link', o.link, 'link_volta', o.link_volta,\n              'confirmada', o.confirmada, 'valido', o.valido, 'motivo_invalido', o.motivo_invalido, 'nivel_google', o.nivel_google,\n              'tipico_min', o.tipico_min, 'tipico_max', o.tipico_max, 'fonte', o.fonte,\n              'criado_em', to_char(o.criado_em at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')) order by o.preco_total)\n            from o where o.criado_em >= t.inicio), '[]'::jsonb) as ofertas,\n  coalesce((select jsonb_agg(jsonb_build_object('rota', o.rota, 'perna', o.perna, 'bilhetes', o.bilhetes, 'data_ida', o.data_ida,\n              'data_volta', o.data_volta, 'noites', o.noites, 'preco_total', o.preco_total, 'confirmada', o.confirmada, 'valido', o.valido,\n              'cias', o.cias, 'escalas', o.escalas, 'duracao_min', o.duracao_min, 'espera_conexao_min', o.espera_conexao_min,\n              'pernoite_conexao', o.pernoite_conexao, 'bagagem_despachada', o.bagagem_despachada, 'nivel_google', o.nivel_google)\n              order by o.preco_total)\n            from o where o.criado_em < t.inicio and o.valido), '[]'::jsonb) as ofertas_anteriores,\n  -- Passo 8: \"Melhor por rota\" usa o último valor conhecido. As 20 válidas mais baratas de cada rota nas 48h até o fim\n  -- da janela; o 05 aplica a qualidade (4.3) e fica com a melhor, com a idade.\n  coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'rota', x.rota, 'perna', x.perna, 'bilhetes', x.bilhetes, 'data_ida', x.data_ida,\n              'data_volta', x.data_volta, 'noites', x.noites, 'preco_total', x.preco_total, 'preco_pp', x.preco_pp, 'cias', x.cias,\n              'escalas', x.escalas, 'via', x.via, 'duracao_min', x.duracao_min, 'espera_conexao_min', x.espera_conexao_min,\n              'pernoite_conexao', x.pernoite_conexao, 'bagagem_despachada', x.bagagem_despachada, 'confirmada', x.confirmada,\n              'valido', x.valido, 'nivel_google', x.nivel_google,\n              'criado_em', to_char(x.criado_em at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')) order by x.rota, x.preco_total)\n            from (select r.*, row_number() over (partition by r.rota order by r.preco_total, r.criado_em desc) as n\n                  from voos.ofertas r\n                  where r.valido and r.perna = 'rt' and r.criado_em >= t.fim - interval '48 hours' and r.criado_em < t.fim) x\n            where x.n <= 20), '[]'::jsonb) as ofertas_48h,\n  (select count(*) from voos.ofertas x where x.valido and x.criado_em >= t.inicio and x.criado_em < t.fim)::int as total_ofertas,\n  (select jsonb_build_object('ok', count(*) filter (where b.status = 'ok'), 'sem_tarifa', count(*) filter (where b.status = 'sem_tarifa'),\n                             'erro', count(*) filter (where b.status not in ('ok', 'sem_tarifa')))\n   from voos.buscas b where b.buscado_em >= t.inicio and b.buscado_em < t.fim) as buscas\nfrom t\n) a cross join (\n-- 04_ler_referencias (W2): referências, histórico, faixa típica, cota e coletor, contados até o fim da janela.\n-- A mesma conta das views v_referencias, v_historico_rota, v_tipico_rota, v_cota_mes e v_horas_coletadas_24h, com o\n-- fim da janela no lugar de now(): no ar dá o mesmo resultado, e o teste local reproduz um dia passado.\n-- Só leitura. Parâmetro único ($1, jsonb): a janela do 02_definir_janela.\nwith p as (select $1::jsonb as j),\nt as (\n  select f, (f at time zone 'America/Sao_Paulo')::date as dia\n  from (select ((j->'fim'->>'data')::date + make_interval(hours => (j->'fim'->>'hora')::int)) at time zone 'America/Sao_Paulo' as f from p) x\n),\ndiario as (\n  select o.rota, o.noites, o.bilhetes, (o.criado_em at time zone 'America/Sao_Paulo')::date as dia, min(o.preco_total) as preco_min\n  from voos.ofertas o, t\n  where o.valido and o.perna = 'rt' and o.criado_em < t.f\n  group by 1, 2, 3, 4\n)\nselect\n  coalesce((select jsonb_agg(jsonb_build_object('rota', r.rota, 'noites', r.noites, 'bilhetes', r.bilhetes,\n              'min_hist_anterior', r.min_hist_anterior, 'media_7d', r.media_7d))\n            from (select d.rota, d.noites, d.bilhetes,\n                         min(d.preco_min) filter (where d.dia < t.dia) as min_hist_anterior,\n                         round(avg(d.preco_min) filter (where d.dia >= t.dia - 7 and d.dia < t.dia), 2) as media_7d\n                  from diario d, t group by 1, 2, 3) r), '[]'::jsonb) as referencias,\n  coalesce((select jsonb_object_agg(rota, n) from (select rota, count(distinct dia) as n from diario group by 1) h), '{}'::jsonb) as historico,\n  coalesce((select jsonb_object_agg(rota, jsonb_build_object('tipico_min', tipico_min, 'tipico_max', tipico_max))\n            from (select distinct on (o.rota) o.rota, o.tipico_min, o.tipico_max from voos.ofertas o, t\n                  where o.valido and o.perna = 'rt' and o.tipico_min is not null and o.criado_em < t.f\n                  order by o.rota, o.criado_em desc) x), '{}'::jsonb) as tipico,\n  (select coalesce(sum(b.cota_consumida) filter (where b.fonte like 'serpapi%'), 0) from voos.buscas b\n   where b.buscado_em >= date_trunc('month', t.f at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo'\n     and b.buscado_em < t.f)::int as cota_usadas,\n  (select jsonb_build_object('horas_com_busca', count(distinct date_trunc('hour', b.buscado_em)), 'horas_esperadas', 24,\n            'ultima_busca', to_char(max(b.buscado_em) at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI'))\n   from voos.buscas b where b.buscado_em >= t.f - interval '24 hours' and b.buscado_em < t.f) as horas,\n  -- Passo 9: o token vigente do painel, para a linha 📊 (7.2). Vencido ou revogado não sai.\n  null::text as painel_segredo\nfrom t\n) b;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($('02b_compara_token').first().json.janela) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "242350d7-07e4-48da-8a00-95fcdbd085ad",
+      "name": "04b_ler_grafico",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        540
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- 04b_ler_grafico (W3): as duas camadas separadas (calendário e confirmada). Só leitura.\nwith s as (\n  select rota, (criado_em at time zone 'America/Sao_Paulo')::date as dia,\n         case when confirmada then 'confirmada' else 'calendario' end as camada, min(preco_total) as preco\n  from voos.ofertas where valido and perna = 'rt' and criado_em >= now() - interval '60 days' group by 1, 2, 3\n), c as (\n  select rota, data_ida, case when confirmada then 'confirmada' else 'calendario' end as camada, min(preco_total) as preco\n  from voos.ofertas where valido and perna = 'rt' and criado_em >= now() - interval '48 hours' group by 1, 2, 3\n)\nselect true as ok,\n  coalesce((select jsonb_agg(jsonb_build_object('rota', rota, 'dia', dia, 'camada', camada, 'preco', preco) order by dia) from s), '[]'::jsonb) as serie,\n  coalesce((select jsonb_agg(jsonb_build_object('rota', rota, 'data_ida', data_ida, 'camada', camada, 'preco', preco)) from c), '[]'::jsonb) as calor,\n  (select coalesce(jsonb_object_agg(u.rota, to_char(u.m at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')), '{}'::jsonb)\n   from (select rota, max(criado_em) as m from voos.ofertas where valido and perna = 'rt' group by 1) u) as ultima_por_rota;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "eeef8a28-ad4e-4935-8dad-4a405121191b",
+      "name": "04c_ler_quando_comprar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        660
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- 04c_ler_quando_comprar (W3): dia da semana × período, preço da coleta sobre a média da própria rota. Só leitura.\nwith h as (\n  select rota, date_trunc('hour', criado_em) as hr, min(preco_total) as p\n  from voos.ofertas where valido and perna = 'rt' group by 1, 2\n), m as (select rota, avg(p) as mp from h group by 1),\nx as (\n  select extract(isodow from h.hr at time zone 'America/Sao_Paulo')::int as dow,\n         case when extract(hour from h.hr at time zone 'America/Sao_Paulo') < 7 then 'madrugada'\n              when extract(hour from h.hr at time zone 'America/Sao_Paulo') < 12 then 'manhã'\n              when extract(hour from h.hr at time zone 'America/Sao_Paulo') < 19 then 'tarde' else 'noite' end as periodo,\n         h.p / m.mp as r\n  from h join m using (rota)\n)\nselect true as ok, (select coalesce(max(dias_de_historico), 0) from voos.v_historico_rota)::int as dias_historico,\n  coalesce((select jsonb_agg(jsonb_build_object('dow', dow, 'periodo', periodo, 'indice', indice, 'n', n) order by dow, periodo)\n            from (select dow, periodo, round(avg(r)::numeric, 4) as indice, count(*) as n from x group by 1, 2) g), '[]'::jsonb) as matriz,\n  (select coalesce(jsonb_object_agg(u.rota, to_char(u.m at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')), '{}'::jsonb)\n   from (select rota, max(criado_em) as m from voos.ofertas where valido and perna = 'rt' group by 1) u) as ultima_por_rota;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "c540c175-f62d-49e5-8633-2d939945942d",
+      "name": "04d_ler_fontes",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        780
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- 04d_ler_fontes (W3): quem acha mais barato nos últimos 30 dias. Só leitura.\nwith o as (\n  select o.rota, (o.criado_em at time zone 'America/Sao_Paulo')::date as dia, coalesce(b.fonte, 'sem fonte') as fonte, o.preco_total\n  from voos.ofertas o left join voos.buscas b on b.id = o.busca_id\n  where o.valido and o.perna = 'rt' and o.criado_em >= now() - interval '30 days'\n), menor as (select rota, dia, min(preco_total) as p from o group by 1, 2),\nvence as (select distinct o.rota, o.dia, o.fonte from o join menor m on m.rota = o.rota and m.dia = o.dia and o.preco_total = m.p)\nselect true as ok, (select coalesce(max(dias_de_historico), 0) from voos.v_historico_rota)::int as dias_historico,\n  coalesce((select jsonb_agg(jsonb_build_object('fonte', f.fonte, 'ofertas', f.n, 'menor', f.menor,\n              'vezes_mais_barata', (select count(*) from vence v where v.fonte = f.fonte)) order by f.menor)\n            from (select fonte, count(*) as n, min(preco_total) as menor from o group by 1) f), '[]'::jsonb) as fontes,\n  (select coalesce(jsonb_object_agg(u.rota, to_char(u.m at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')), '{}'::jsonb)\n   from (select rota, max(criado_em) as m from voos.ofertas where valido and perna = 'rt' group by 1) u) as ultima_por_rota;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "857b6e63-1c10-40f1-8b71-9118819c1c1f",
+      "name": "04e_ler_saude",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        900
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- 04e_ler_saude (W3): cota, execuções, erros, inválidas por motivo, cobertura por rota e horas sem coleta. Só leitura.\nselect true as ok,\n  (select to_jsonb(c) from voos.v_cota_mes c order by c.mes desc limit 1) as cota,\n  coalesce((select jsonb_agg(to_jsonb(e) order by e.dia desc, e.fonte, e.modo, e.status) from voos.v_execucoes_dia e\n            where e.dia >= (now() at time zone 'America/Sao_Paulo')::date - 6), '[]'::jsonb) as execucoes,\n  coalesce((select jsonb_agg(jsonb_build_object('fonte', fonte, 'status', status, 'n', n, 'ultima', ultima) order by n desc)\n            from (select fonte, status, count(*) as n, to_char(max(buscado_em) at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') as ultima\n                  from voos.buscas where status not in ('ok', 'sem_tarifa') and buscado_em >= now() - interval '7 days' group by 1, 2) x), '[]'::jsonb) as erros,\n  coalesce((select jsonb_agg(jsonb_build_object('motivo', motivo, 'n', n) order by n desc)\n            from (select coalesce(motivo_invalido, 'sem motivo') as motivo, count(*) as n from voos.ofertas\n                  where not valido and criado_em >= now() - interval '7 days' group by 1) x), '[]'::jsonb) as invalidas,\n  coalesce((select jsonb_agg(jsonb_build_object('rota', rota, 'dias_de_historico', dias_de_historico,\n              'primeira_coleta', to_char(primeira_coleta at time zone 'America/Sao_Paulo', 'YYYY-MM-DD'),\n              'ultima_coleta', to_char(ultima_coleta at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')) order by rota)\n            from voos.v_historico_rota), '[]'::jsonb) as cobertura,\n  (select jsonb_build_object('horas_com_busca', horas_com_busca, 'horas_esperadas', horas_esperadas,\n            'ultima_busca', to_char(ultima_busca at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')) from voos.v_horas_coletadas_24h) as horas,\n  coalesce((select jsonb_agg(to_char(g at time zone 'America/Sao_Paulo', 'DD/MM HH24\"h\"') order by g)\n            from generate_series(date_trunc('hour', now()) - interval '23 hours', date_trunc('hour', now()), interval '1 hour') g\n            where not exists (select 1 from voos.buscas b where b.buscado_em >= g and b.buscado_em < g + interval '1 hour')), '[]'::jsonb) as horas_sem_coleta,\n  (select coalesce(jsonb_object_agg(u.rota, to_char(u.m at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')), '{}'::jsonb)\n   from (select rota, max(criado_em) as m from voos.ofertas where valido and perna = 'rt' group by 1) u) as ultima_por_rota;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "99ccc0f1-47e9-43a1-8f21-81dcc7f01c0b",
+      "name": "04f_leitura_falhou",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        660
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4b35a074-3bca-401e-8e95-046129ac141b",
+              "leftValue": "={{ $json.ok !== true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a27315f0-1ed7-40d5-808c-dce6bfb048da",
+      "name": "04g_nova_tentativa",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        900
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Retentativa da leitura da aba: 1 nova tentativa depois de 1 s; na segunda falha, desiste.\nconst t = $('02b_compara_token').first().json;\nconst tentativa = $runIndex + 1;\nreturn [{ json: { aba: t.aba, tentativa, desistir: tentativa >= 2 } }];\n"
+      }
+    },
+    {
+      "id": "2768c3f9-26bb-4203-87b9-460cf5f79309",
+      "name": "04h_desistir",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        900
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "112e0b66-8ce9-48b9-8ad4-14eb784237a0",
+              "leftValue": "={{ $json.desistir === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "379b9a08-5171-496c-8bfe-839d561575b2",
+      "name": "04i_esperar_1s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        1100
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "webhookId": "f44e2feb-0553-40cb-8b25-8f6158c59466"
+    },
+    {
+      "id": "e4a277f4-ceeb-4618-8c0f-df419430b74c",
+      "name": "05_montar_html",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        660
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// veredito.js — fonte única da sanidade (4.1), da normalização (4.2), da qualidade (4.3), do veredito 🟢/🟡/🔴 (6),\n// do forte candidato (6.1) e da regra dos R$ 300 para perseguir 2 bilhetes (5.6). Especificação v9.\n//\n// COMO ESTE ARQUIVO É USADO, E O QUE PODE SER MEXIDO\n// O texto inteiro deste arquivo é colado, sem mudar nada, no topo de dois Code nodes do n8n:\n// 12_ha_alerta_imediato (W1) e 05_ranking_veredito (W2). Depois dele, cada node escreve o seu próprio código,\n// que usa o objeto Veredito. O runner (test.js) compara o sha256 deste arquivo com o das duas cópias: se você\n// mudar uma vírgula aqui, tem de recopiar nos dois nodes.\n//\n// Por isso:\n//   - Nada de require, import ou API só do Node. Só JavaScript comum, que roda igual no Node e no Code node.\n//   - Nenhum número de regra escrito aqui (teto, 14 dias, 0,90, 1,10, R$ 300, escalas, durações, faixa de 45% a\n//     55%). Todos entram pelo parâmetro cfg, que no n8n vem do node 00_config e no runner vem de config.js.\n//   - Nenhum telefone, token ou chave. O repositório é público.\n//   - Tudo fica dentro de uma função que devolve o objeto Veredito, para não vazar nomes soltos no Code node.\n//   - A ÚLTIMA LINHA publica o objeto para o Node só quando \"module\" existe. No Code node ela não faz nada.\n//     Não apague essa linha e não ponha nada depois dela.\n\nconst Veredito = (function () {\n  const COR = { VERDE: '🟢', AMARELO: '🟡', VERMELHO: '🔴' };\n\n  function numero(x) {\n    return x === null || x === undefined || x === '' ? null : Number(x);\n  }\n\n  // ---------------------------------------------------------------- 4.2 normalização\n  // Devolve o preço total para os adultos da viagem, o preço por pessoa e a regra aplicada (sempre preenchida).\n  function normalizar(precoBruto, fonte, cfg) {\n    const bruto = numero(precoBruto);\n    if (fonte === 'aviasales_dates') {\n      const total = bruto === null ? null : bruto * cfg.adultos;\n      return { preco_total: total, preco_pp: bruto, regra_normalizacao: 'aviasales_x' + cfg.adultos + '_adultos' };\n    }\n    // SerpApi: premissa da 4.2, o price com adults = cfg.adultos já é o total.\n    return {\n      preco_total: bruto,\n      preco_pp: bruto === null ? null : bruto / cfg.adultos,\n      regra_normalizacao: 'nenhuma',\n    };\n  }\n\n  // ---------------------------------------------------------------- 4.1 sanidade\n  // oferta: { perna, preco_total, moeda, data_ida, noites }\n  // ctx:    { adultos_busca, min_valido_rota_perna }  (min = menor preco_total válido já visto na rota e na perna)\n  // Devolve { valido, motivo_invalido }. Nunca apaga nada: quem grava usa isto para marcar a linha.\n  function sanidade(oferta, ctx, cfg) {\n    const preco = numero(oferta.preco_total);\n    const perna = oferta.perna || 'rt';\n    const motivo = (m) => ({ valido: false, motivo_invalido: m });\n\n    if (preco === null || !(preco > 0)) return motivo('preco_zero');\n    if ((oferta.moeda || '') !== cfg.moeda) return motivo('moeda_errada');\n    if (numero(ctx && ctx.adultos_busca) !== cfg.adultos) return motivo('passageiros_errados');\n\n    // Só estas duas dependem de existir um mínimo válido na rota e na perna (4.1, v9).\n    const min = numero(ctx && ctx.min_valido_rota_perna);\n    if (min !== null && min > 0) {\n      const [baixo, alto] = cfg.faixa_suspeito_pp;\n      if (preco >= baixo * min && preco <= alto * min) return motivo('preco_suspeito_pp');\n      if (preco < baixo * min) return motivo('preco_implausivel');\n    }\n\n    const d = oferta.data_ida || '';\n    if (perna === 'rt') {\n      const j = cfg.janelas.rt;\n      if (d < j.ida_de || d > j.ida_ate) return motivo('data_fora_janela');\n      const n = numero(oferta.noites);\n      if (n === null || n < j.noites_min || n > j.noites_max) return motivo('noites_fora_janela');\n    } else {\n      const j = cfg.janelas[perna];\n      if (!j || d < j.de || d > j.ate) return motivo('data_fora_janela');\n    }\n    return { valido: true, motivo_invalido: null };\n  }\n\n  // ---------------------------------------------------------------- 4.3 qualidade\n  // escalas e duracao_min são o MAIOR valor entre as pernas da oferta (o normalizador grava assim).\n  // Devolve { passa, motivos[] }. Bagagem só reprova quando está provadamente excluída.\n  function qualidade(oferta, cfg) {\n    const motivos = [];\n    if (oferta.bagagem_despachada === 'nao_incluida') motivos.push('bagagem_paga');\n    const esc = numero(oferta.escalas);\n    if (esc !== null && esc > cfg.max_escalas_por_perna) motivos.push('escalas');\n    const dur = numero(oferta.duracao_min);\n    if (dur !== null && dur > cfg.duracao_max_perna_min) motivos.push('duracao');\n    const esp = numero(oferta.espera_conexao_min);\n    if (oferta.pernoite_conexao === true || (esp !== null && esp > cfg.espera_max_conexao_min)) motivos.push('espera_conexao');\n    return { passa: motivos.length === 0, motivos };\n  }\n\n  // ---------------------------------------------------------------- 6 e 6.1 veredito\n  // oferta: { perna, valido, confirmada, bilhetes, preco_total, nivel_google, bagagem_despachada, ...qualidade }\n  // ref:    { min_hist_anterior, media_7d, dias_de_historico, tem_comparacao_bilhete_unico }\n  // Devolve { elegivel, cor, rotulos[], forte_candidato, novo_minimo, motivos_fora }\n  function rotuloHistorico(dias, cfg) {\n    return 'histórico insuficiente (' + dias + ' de ' + cfg.dias_minimos_historico + ' dias)';\n  }\n  function rotuloForte(dias, cfg) {\n    return 'forte candidato (histórico insuficiente: ' + dias + ' de ' + cfg.dias_minimos_historico + ' dias)';\n  }\n\n  function avaliar(oferta, ref, cfg) {\n    const fora = (motivos) => ({ elegivel: false, cor: null, rotulos: [], forte_candidato: false, novo_minimo: false, motivos_fora: motivos });\n    if (oferta.valido === false) return fora(['invalida']);\n    if ((oferta.perna || 'rt') !== 'rt') return fora(['perna_so_ida']);\n    const q = qualidade(oferta, cfg);\n    if (!q.passa) return fora(q.motivos);\n\n    const preco = numero(oferta.preco_total);\n    const min = numero(ref.min_hist_anterior);\n    const media = numero(ref.media_7d);\n    const dias = numero(ref.dias_de_historico) || 0;\n    const confirmada = oferta.confirmada === true;\n    const doisBilhetes = numero(oferta.bilhetes) === 2;\n    const comparacaoOk = !doisBilhetes || ref.tem_comparacao_bilhete_unico === true;\n    const novoMinimo = min !== null && preco < min;\n    const base = { elegivel: true, novo_minimo: novoMinimo, motivos_fora: [] };\n\n    // 🔴 primeiro: o teto é barreira dura, e caro demais contra a média vence qualquer outra condição.\n    if (preco > cfg.teto_total || (media !== null && preco >= media * cfg.fator_caro)) {\n      return Object.assign(base, { cor: COR.VERMELHO, rotulos: [], forte_candidato: false });\n    }\n\n    const historicoOk = dias >= cfg.dias_minimos_historico;\n    const abaixo = novoMinimo || (media !== null && preco <= media * cfg.fator_abaixo_media) || oferta.nivel_google === 'low';\n    if (confirmada && historicoOk && abaixo && comparacaoOk) {\n      return Object.assign(base, { cor: COR.VERDE, rotulos: [], forte_candidato: false });\n    }\n\n    const bagagemRotulo = oferta.bagagem_despachada === 'nao_informada' ? ['bagagem não confirmada'] : [];\n\n    // 6.1: destaque nos primeiros dias. Substitui os rótulos de ordem 1 a 3.\n    const forte = !historicoOk && confirmada && preco <= cfg.teto_total && oferta.nivel_google === 'low' && comparacaoOk;\n    if (forte) {\n      return Object.assign(base, { cor: COR.AMARELO, rotulos: [rotuloForte(dias, cfg)].concat(bagagemRotulo), forte_candidato: true });\n    }\n\n    // 6: todos os rótulos que se aplicam, nesta ordem fixa. Por último, o de 5.6 (v10): 2 bilhetes sem bilhete único\n    // para comparar nem na mesma rota nem em GRU⇄FCO.\n    const rotulos = [];\n    if (!confirmada) rotulos.push('a confirmar');\n    if (!historicoOk) rotulos.push(rotuloHistorico(dias, cfg));\n    else if (min === null && media === null) rotulos.push('sem referência');\n    const semComparacao = comparacaoOk ? [] : ['sem bilhete único para comparar'];\n    return Object.assign(base, { cor: COR.AMARELO, rotulos: rotulos.concat(bagagemRotulo, semComparacao), forte_candidato: false });\n  }\n\n  // ---------------------------------------------------------------- 5.6 perseguir 2 bilhetes\n  // Só vale gastar as 2 buscas quando a oferta de 2 bilhetes é a campeã do dia e economiza o mínimo configurado\n  // contra o melhor bilhete único do mesmo período.\n  function devePerseguirDoisBilhetes(ofertaDois, melhorUnico, ehCampea, cfg) {\n    if (!ehCampea || numero(ofertaDois.bilhetes) !== 2) return { perseguir: false, economia: null };\n    const unico = numero(melhorUnico && melhorUnico.preco_total);\n    if (unico === null) return { perseguir: false, economia: null };\n    const economia = unico - numero(ofertaDois.preco_total);\n    return { perseguir: economia >= cfg.min_economia_2_bilhetes, economia };\n  }\n\n  return { COR, normalizar, sanidade, qualidade, avaliar, devePerseguirDoisBilhetes };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Veredito;\n// dois_bilhetes.js — corpo do node 10_montar_2_bilhetes (W1): soma a melhor ida de só ida com a melhor volta de só ida\n// para cada data e duração (5.6), sem gastar busca. Também acha o melhor bilhete único do mesmo período, que toda\n// oferta de 2 bilhetes tem de mostrar ao lado (5.6 e 6, condição 6). Só usa pernas válidas.\n\nconst DoisBilhetes = (function () {\n  function somaDias(data, n) {\n    const [y, m, d] = data.split('-').map(Number);\n    const t = new Date(Date.UTC(y, m - 1, d + n));\n    return t.toISOString().slice(0, 10);\n  }\n  function melhorPor(linhas, chave) {\n    const m = {};\n    for (const l of linhas) {\n      if (l.valido === false) continue;\n      const k = chave(l);\n      if (!m[k] || Number(l.preco_total) < Number(m[k].preco_total)) m[k] = l;\n    }\n    return m;\n  }\n  const maisRecente = (a, b) => (String(a.buscado_em || '') >= String(b.buscado_em || '') ? a : b);\n  const vazio = (x) => x === null || x === undefined;\n  const maior = (a, b) => (vazio(a) && vazio(b) ? null : Math.max(vazio(a) ? -Infinity : Number(a), vazio(b) ? -Infinity : Number(b)));\n  function unir(a, b) {\n    const xs = [].concat(a || [], b || []).filter((x, i, t) => x && t.indexOf(x) === i);\n    return xs.length ? xs : null;\n  }\n  function bagagemDasDuas(a, b) {\n    if (a.bagagem_despachada === 'nao_incluida' || b.bagagem_despachada === 'nao_incluida') return 'nao_incluida';\n    if (a.bagagem_despachada === 'incluida' && b.bagagem_despachada === 'incluida') return 'incluida';\n    return 'nao_informada';\n  }\n\n  // idas: pernas 'ida' (rota GRU→FCO); voltas: pernas 'volta' (rota X→GRU). Cada uma com busca_id e buscado_em.\n  function montar(idas, voltas, cfg) {\n    const j = cfg.janelas.rt;\n    const melhorIda = melhorPor(idas.filter((l) => l.perna === 'ida'), (l) => l.data_ida);\n    const melhorVolta = melhorPor(voltas.filter((l) => l.perna === 'volta'), (l) => l.rota + '|' + l.data_ida);\n    const rotasVolta = Object.keys(melhorVolta).map((k) => k.split('|')[0]).filter((r, i, xs) => xs.indexOf(r) === i);\n    const ofertas = [];\n    for (const dataIda of Object.keys(melhorIda).sort()) {\n      if (dataIda < j.ida_de || dataIda > j.ida_ate) continue;\n      const ida = melhorIda[dataIda];\n      for (const rotaVolta of rotasVolta) {\n        const aeroporto = rotaVolta.split('→')[0];\n        for (let n = j.noites_min; n <= j.noites_max; n++) {\n          const volta = melhorVolta[rotaVolta + '|' + somaDias(dataIda, n)];\n          if (!volta) continue;\n          const total = Number(ida.preco_total) + Number(volta.preco_total);\n          // 5.6: confirmada só quando as DUAS pernas vieram de busca detalhada. escalas e duracao_min guardam o maior\n          // valor entre as pernas (o filtro de 4.3 é por perna); bagagem: paga em qualquer perna reprova, incluída só\n          // se incluída nas duas.\n          const confirmada = ida.confirmada === true && volta.confirmada === true;\n          ofertas.push({\n            rota: aeroporto === 'FCO' ? 'GRU⇄FCO' : 'GRU→FCO / ' + rotaVolta,\n            perna: 'rt', bilhetes: 2, data_ida: dataIda, data_volta: volta.data_ida, noites: n,\n            preco_total: total, preco_pp: total / cfg.adultos, moeda: cfg.moeda,\n            confirmada, bagagem_despachada: bagagemDasDuas(ida, volta), regra_normalizacao: 'soma_2_bilhetes',\n            busca_id: maisRecente(ida, volta).busca_id, busca_ida_id: ida.busca_id, busca_volta_id: volta.busca_id,\n            link: ida.link || null, link_volta: volta.link || null,\n            cias: unir(ida.cias, volta.cias), escalas: maior(ida.escalas, volta.escalas), duracao_min: maior(ida.duracao_min, volta.duracao_min),\n            via: unir(ida.via, volta.via), espera_conexao_min: maior(ida.espera_conexao_min, volta.espera_conexao_min),\n            pernoite_conexao: ida.pernoite_conexao === true || volta.pernoite_conexao === true ? true : null,\n          });\n        }\n      }\n    }\n    return ofertas;\n  }\n\n  // 5.6 (v10): o melhor bilhete único do mesmo período, nesta ordem:\n  //   1. mesma rota, mesma data de ida, mesmas noites;\n  //   2. senão, GRU⇄FCO com a mesma data de ida e as mesmas noites (a mensagem diz a rota);\n  //   3. senão, null: não há comparação, e a oferta não vai à confirmação.\n  // Devolve { oferta, rota, origem: 'mesma_rota' | 'fallback_gru_fco' } ou null.\n  const ROTA_FALLBACK = 'GRU⇄FCO';\n  function melhorDaRota(ofertaDois, unicos, rota) {\n    let melhor = null;\n    for (const u of unicos) {\n      if (u.valido === false || Number(u.bilhetes) !== 1 || u.perna !== 'rt') continue;\n      if (u.rota !== rota || u.data_ida !== ofertaDois.data_ida || Number(u.noites) !== Number(ofertaDois.noites)) continue;\n      if (!melhor || Number(u.preco_total) < Number(melhor.preco_total)) melhor = u;\n    }\n    return melhor;\n  }\n  function melhorUnicoDoPeriodo(ofertaDois, unicos) {\n    const mesma = melhorDaRota(ofertaDois, unicos, ofertaDois.rota);\n    if (mesma) return { oferta: mesma, rota: mesma.rota, origem: 'mesma_rota' };\n    if (ofertaDois.rota !== ROTA_FALLBACK) {\n      const fb = melhorDaRota(ofertaDois, unicos, ROTA_FALLBACK);\n      if (fb) return { oferta: fb, rota: fb.rota, origem: 'fallback_gru_fco' };\n    }\n    return null;\n  }\n\n  return { montar, melhorUnicoDoPeriodo, somaDias };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = DoisBilhetes;\n// mensagem.js — monta o texto dos 3 resumos no formato da seção 7.2 e a linha curta de \"nada mudou\" (7.4).\n// Fica fora do veredito.js porque só o W2 monta resumo; recebe as avaliações já prontas (Veredito.avaliar).\n// Regras de 7.2 que este módulo garante: até cfg.top_n opções sem repetir; link só em oferta confirmada;\n// \"bilhetes separados\" sempre explícito e sempre com a comparação contra bilhete único; idade do dado em toda linha;\n// faixa típica some quando o campo não veio; forte candidato no bloco do topo E na posição dele no Top, sem contar\n// duas vezes.\n\nconst Mensagem = (function () {\n  function reais(v) {\n    if (v === null || v === undefined || v === '') return '—';\n    const n = Math.round(Number(v));\n    return 'R$ ' + String(n).replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n  }\n  const ddmm = (d) => (d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '—');\n  function duracao(min) {\n    if (min === null || min === undefined) return 'duração —';\n    const h = Math.floor(Number(min) / 60);\n    const m = Number(min) % 60;\n    return h + 'h' + String(m).padStart(2, '0');\n  }\n  function escalas(o) {\n    if (o.escalas === null || o.escalas === undefined) return 'escalas —';\n    if (Number(o.escalas) === 0) return 'direto';\n    const via = o.via && o.via.length ? ' (' + o.via.join(', ') + ')' : '';\n    return o.escalas + (Number(o.escalas) === 1 ? ' escala' : ' escalas') + via;\n  }\n  const cias = (o) => (o.cias && o.cias.length ? o.cias.join(', ') : 'cia —');\n  // Passo 8: oferta não confirmada por busca detalhada. Do calendário, só há preço: no lugar de \"cia — · escalas — ·\n  // duração —\", diz isso. Com detalhes (Aviasales), mostra os detalhes e avisa que falta confirmar.\n  const semDetalhe = (o) => !(o.cias && o.cias.length) && (o.escalas === null || o.escalas === undefined) &&\n    (o.duracao_min === null || o.duracao_min === undefined);\n  function detalhes(o) {\n    if (o.confirmada !== true && semDetalhe(o)) return 'só preço (calendário), a confirmar';\n    return cias(o) + ' · ' + escalas(o) + ' · ' + duracao(o.duracao_min) + (o.confirmada === true ? '' : ' · a confirmar');\n  }\n  const bilhetes = (o) => (Number(o.bilhetes) === 2 ? 'bilhetes separados' : '1 bilhete');\n  function bagagem(o) {\n    if (o.bagagem_despachada === 'incluida') return 'bagagem despachada incluída';\n    return 'bagagem não confirmada';\n  }\n  function faixa(o) {\n    return o.tipico_min != null && o.tipico_max != null ? reais(o.tipico_min) + '–' + reais(o.tipico_max) : null;\n  }\n  function comparacao(item) {\n    if (Number(item.oferta.bilhetes) !== 2) return '';\n    const c = item.comparacao || {};\n    const u = c.preco_unico;\n    if (u === null || u === undefined) return ' · sem bilhete único para comparar';\n    // 7.2 (v10): quando a comparação veio do fallback de 5.6, a mensagem diz a rota dela.\n    const rota = c.rota_unico && c.rota_unico !== item.oferta.rota ? c.rota_unico + ' ' : '';\n    const dif = Number(u) - Number(item.oferta.preco_total);\n    return ' · vs 1 bilhete ' + rota + reais(u) + (dif >= 0 ? ' (economia ' + reais(dif) + ')' : ' (' + reais(-dif) + ' a mais)');\n  }\n  function links(o) {\n    if (o.confirmada !== true) return [];\n    return [o.link, Number(o.bilhetes) === 2 ? o.link_volta : null].filter(Boolean);\n  }\n  const chave = (o) => [o.rota, o.data_ida, o.data_volta, o.bilhetes, Number(o.preco_total)].join('|');\n  const TEXTO_COR = { '🟢': 'abaixo do histórico', '🟡': 'dentro do normal', '🔴': 'caro' };\n\n  function linhaVeredito(item) {\n    if (!item) return 'Sem ofertas válidas na janela.';\n    const r = item.av.rotulos && item.av.rotulos.length ? item.av.rotulos.join(' · ') : TEXTO_COR[item.av.cor];\n    return item.av.cor + ' ' + r + ' · melhor: ' + reais(item.oferta.preco_total) + ' (' + item.oferta.rota + ')';\n  }\n\n  function blocoForte(item, cfg) {\n    const o = item.oferta;\n    const dias = item.ref ? item.ref.dias_de_historico : '?';\n    const f = faixa(o);\n    return [\n      '⭐ *FORTE CANDIDATO* (histórico insuficiente: ' + dias + ' de ' + cfg.dias_minimos_historico + ' dias)',\n      '*' + reais(o.preco_total) + '* (' + reais(o.preco_pp) + '/pp) · ' + o.rota + ' · ' + bilhetes(o) + comparacao(item),\n      '📅 ' + ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + o.noites + ' noites · ' + detalhes(o),\n      '🧳 ' + bagagem(o) + ' · Google: abaixo da faixa típica' + (f ? ' (' + f + ')' : ''),\n    ].concat(links(o)).join('\\n');\n  }\n\n  function linhaTop(i, item) {\n    const o = item.oferta;\n    const r = item.ref || {};\n    const marca = item.av.forte_candidato ? ' ⭐' : '';\n    const linhas = [\n      i + '. ' + item.av.cor + marca + ' *' + reais(o.preco_total) + '* (' + reais(o.preco_pp) + '/pp) · ' + o.rota + ' · ' + bilhetes(o) + comparacao(item),\n      '   📅 ' + ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + o.noites + ' noites · ' + detalhes(o),\n      '   ' + bagagem(o) + (item.variacao ? ' · ' + item.variacao : '') + ' · mín. anterior ' + reais(r.min_hist_anterior) +\n        ' · média 7d ' + reais(r.media_7d) + ' · ' + (item.idade || 'idade —'),\n    ];\n    if (item.av.rotulos && item.av.rotulos.length) linhas.push('   ' + item.av.rotulos.join(' · '));\n    for (const l of links(o)) linhas.push('   ' + l);\n    return linhas.join('\\n');\n  }\n\n  function linhaRota(m) {\n    const f = m.tipico_min != null && m.tipico_max != null ? ' · típico Google ' + reais(m.tipico_min) + '–' + reais(m.tipico_max) : '';\n    const hist = m.novo_minimo ? ' · 🔥 novo mínimo' : (m.min_hist_anterior != null ? ' · mín. anterior ' + reais(m.min_hist_anterior) : '');\n    return '• ' + m.rota + ': *' + reais(m.preco_total) + '* (' + ddmm(m.data_ida) + ')' + hist + f + ' · ' + (m.idade || 'idade —');\n  }\n\n  // d: { quando, periodo, janela, itens: [{ oferta, av, ref, idade, variacao, comparacao }], melhor_por_rota: [...],\n  //      status: { janela, horas_com_busca, horas_esperadas, cota_usadas, cota_pct, avisos: [] }, link_painel }\n  function montar(d, cfg) {\n    const elegiveis = (d.itens || []).filter((x) => x.av && x.av.elegivel);\n    const vistos = {};\n    const top = elegiveis.slice().sort((a, b) => Number(a.oferta.preco_total) - Number(b.oferta.preco_total))\n      .filter((x) => (vistos[chave(x.oferta)] ? false : (vistos[chave(x.oferta)] = true))).slice(0, cfg.top_n);\n    const fortes = top.filter((x) => x.av.forte_candidato);\n    const s = d.status || {};\n    const partes = [\n      '✈️ *Monitor Itália · Out/2027*',\n      '🕗 ' + d.quando + ' · ' + d.periodo + ' (' + d.janela + ')',\n      '',\n      linhaVeredito(top[0]),\n    ];\n    for (const f of fortes) partes.push('', blocoForte(f, cfg));\n    partes.push('', '*Top ' + top.length + '* (total para 2 · ida e volta)');\n    top.forEach((x, i) => partes.push(linhaTop(i + 1, x)));\n    if (d.melhor_por_rota && d.melhor_por_rota.length) {\n      partes.push('', '*Melhor por rota*');\n      for (const m of d.melhor_por_rota) partes.push(linhaRota(m));\n    }\n    partes.push('', '*Status*',\n      s.janela + ' · coletor: ' + s.horas_com_busca + ' de ' + s.horas_esperadas + ' horas com busca · cota SerpApi ' +\n      s.cota_usadas + '/' + cfg.cota_limite_mes + ' (' + s.cota_pct + '%)');\n    for (const a of s.avisos || []) partes.push(a);\n    if (d.link_painel) partes.push('', '📊 ' + d.link_painel + '  ⚠️ não compartilhe');\n    return partes.join('\\n');\n  }\n\n  function linhaCurta(quando) {\n    return '✈️ Monitor Itália · ' + quando + ': nada mudou desde o resumo anterior.';\n  }\n\n  // 7.3: o alerta imediato do W1. item: { oferta, av, ref, comparacao }. Forte candidato usa o mesmo bloco do resumo;\n  // 🟢 novo mínimo mostra o mínimo anterior que foi batido.\n  function alerta(item, cfg) {\n    const o = item.oferta;\n    const cab = '🚨 *Alerta de preço · Monitor Itália Out/2027*';\n    if (item.av.forte_candidato) return [cab, '', blocoForte(item, cfg)].join('\\n');\n    const r = item.ref || {};\n    return [\n      cab, '',\n      '🟢 🔥 *novo mínimo* · *' + reais(o.preco_total) + '* (' + reais(o.preco_pp) + '/pp) · ' + o.rota + ' · ' + bilhetes(o) + comparacao(item),\n      '📅 ' + ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + o.noites + ' noites · ' + detalhes(o),\n      '🧳 ' + bagagem(o) + ' · mín. anterior ' + reais(r.min_hist_anterior) + ' · média 7d ' + reais(r.media_7d),\n    ].concat(links(o)).join('\\n');\n  }\n\n  // 5.1 e 7.4: o aviso de cota, para quem tem recebe_operacional. tipo: 'aviso_80' | 'trava'. e: Cota.estado.\n  function avisoCota(tipo, e, cfg) {\n    const fonte = e.fonte === 'account_api' ? 'conta da SerpApi' : 'contagem própria (a Account API não respondeu)';\n    const numeros = e.fonte === 'account_api'\n      ? e.restantes + ' buscas restantes de ' + cfg.cota_limite_mes + (e.renova_em ? ', renova em ' + ddmm(e.renova_em) + '/' + e.renova_em.slice(0, 4) : '')\n      : e.usadas + ' de ' + cfg.cota_limite_mes + ' buscas usadas no mês';\n    const o_que = tipo === 'trava'\n      ? '⛔ *Cota SerpApi na trava*: a coleta SerpApi parou; o Aviasales continua.'\n      : '⚠️ *Cota SerpApi em 80%*.';\n    return [o_que, numeros + ' · fonte: ' + fonte + '.'].join('\\n');\n  }\n\n  return { montar, linhaCurta, reais, alerta, avisoCota };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Mensagem;\n// resumo.js — as decisões do W2 sobre o que mandar (7.4): \"nada mudou\" recomputado das ofertas (sem estado), a\n// conferência diária de coletor parado às 7h, a regra de silêncio, a janela de cada resumo e a lista de mensagens.\n// Fica fora do veredito.js porque o W1 não usa.\n\nconst Resumo = (function () {\n  const chave = (o) => [o.rota, o.data_ida, o.data_volta, o.bilhetes, Number(o.preco_total)].join('|');\n\n  // anterior e atual: o top da janela anterior e o da atual, cada item com { rota, data_ida, data_volta, bilhetes,\n  // preco_total, forte_candidato }. Forte candidato novo conta como mudança.\n  function nadaMudou(anterior, atual) {\n    const a = (anterior || []).map(chave).sort();\n    const b = (atual || []).map(chave).sort();\n    if (a.length !== b.length || a.some((k, i) => k !== b[i])) return false;\n    const fortesAntes = (anterior || []).filter((o) => o.forte_candidato).map(chave);\n    return !(atual || []).some((o) => o.forte_candidato && fortesAntes.indexOf(chave(o)) < 0);\n  }\n\n  // v = linha de voos.v_horas_coletadas_24h. Só na conferência das 7h.\n  function coletorParado(v, hora, cfg) {\n    if (Number(hora) !== cfg.hora_conferencia_coletor) return false;\n    return Number(v.horas_com_busca) < Number(v.horas_esperadas) * cfg.fracao_minima_horas_coletor;\n  }\n\n  // 7.4: o que este resumo faz. aviso_vazio_ja_enviado_hoje vem do staticData do W2.\n  function decidirEnvio(s) {\n    if (!s.buscas_ok_na_janela) return { acao: 'nada', para: null };\n    if (!s.total_ofertas) return s.aviso_vazio_ja_enviado_hoje ? { acao: 'nada', para: null } : { acao: 'aviso_vazio', para: 'operacional' };\n    if (s.nada_mudou) return { acao: 'linha_curta', para: 'resumo' };\n    return { acao: 'completa', para: 'resumo' };\n  }\n\n  // 7.2 e CONTEXTO 4.2: a janela de cada resumo, em hora de São Paulo. data = AAAA-MM-DD, hora = hora do disparo.\n  // Devolve dias e horas (não instantes): o SQL do W2 converte com \"at time zone 'America/Sao_Paulo'\", sem supor fuso.\n  const RESUMOS = [7, 12, 19];\n  function somaDia(data, n) {\n    const d = new Date(data + 'T12:00:00Z');\n    d.setUTCDate(d.getUTCDate() + n);\n    return d.toISOString().slice(0, 10);\n  }\n  function janela(data, hora) {\n    let h = Number(hora);\n    let dia = data;\n    // Disparo atrasado (ou fora da hora): vale o último resumo que já deveria ter saído.\n    const antes = RESUMOS.filter((r) => r <= h);\n    if (antes.length) h = antes[antes.length - 1];\n    else { h = 19; dia = somaDia(data, -1); }\n    const ontem = somaDia(dia, -1);\n    const tab = {\n      7: { periodo: 'madrugada', rotulo: '19h→7h', inicio: { data: ontem, hora: 19 }, anterior: { data: ontem, hora: 12 } },\n      12: { periodo: 'manhã', rotulo: '7h→12h', inicio: { data: dia, hora: 7 }, anterior: { data: ontem, hora: 19 } },\n      19: { periodo: 'tarde', rotulo: '12h→19h', inicio: { data: dia, hora: 12 }, anterior: { data: dia, hora: 7 } },\n    }[h];\n    return {\n      data: dia, hora: h, periodo: tab.periodo, rotulo: tab.rotulo,\n      quando: dia.slice(8, 10) + '/' + dia.slice(5, 7) + ' ' + String(h).padStart(2, '0') + ':00',\n      inicio: tab.inicio, fim: { data: dia, hora: h }, anterior_inicio: tab.anterior,\n    };\n  }\n\n  // 7.4: das decisões às mensagens. r = saída do 05_ranking_veredito; ja_avisou_vazio vem do staticData do W2.\n  // tipo 'resumo' vai a quem tem recebe_resumo; 'operacional' a quem tem recebe_operacional (07_ler_destinatarios).\n  function mensagens(r, ja_avisou_vazio) {\n    const d = decidirEnvio({\n      buscas_ok_na_janela: r.buscas_ok > 0, total_ofertas: r.total_ofertas,\n      aviso_vazio_ja_enviado_hoje: ja_avisou_vazio === true, nada_mudou: r.nada_mudou === true,\n    });\n    const lista = [];\n    if (d.acao === 'completa') lista.push({ tipo: 'resumo', texto: r.texto });\n    if (d.acao === 'linha_curta') lista.push({ tipo: 'resumo', texto: r.linha_curta });\n    if (d.acao === 'aviso_vazio') lista.push({ tipo: 'operacional', texto: r.aviso_vazio });\n    if (r.coletor_parado) lista.push({ tipo: 'operacional', texto: r.aviso_coletor });\n    return { acao: d.acao, mensagens: lista.map((m, i) => Object.assign({ ordem: i + 1 }, m)), marcar_aviso_vazio: d.acao === 'aviso_vazio' };\n  }\n\n  return { nadaMudou, coletorParado, decidirEnvio, janela, mensagens };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Resumo;\n// ranking_resumo.js — o miolo do 05_ranking_veredito (W2): das linhas que o banco devolveu para a janela, monta o\n// Top 5 com o veredito, o \"Melhor por rota\", o status e as decisões de 7.4 (\"nada mudou\", vazio, coletor parado).\n// Usa Veredito (veredito.js), DoisBilhetes (dois_bilhetes.js), Mensagem (mensagem.js) e Resumo (resumo.js), colados\n// antes deste módulo no Code node. No Node (runner), o test.js publica os quatro como globais.\n//\n// Decisão 46 (09/12/2026): duas opções de roteiro. A GRU⇄FCO serve às duas; as voltas pelo Sul (NAP, BRI, BDS) só à\n// opção 1. Isso é descrição do roteiro, não número de regra: por isso fica aqui, e não no config.js.\n\nconst RankingResumo = (function () {\n  const OPCAO = { 'GRU⇄FCO': 'opções 1 e 2' };\n  const rotuloRota = (rota) => rota + ' (' + (OPCAO[rota] || 'opção 1') + ')';\n  const combinacao = (o) => [o.rota, o.data_ida, o.data_volta, o.bilhetes].join('|');\n  const num = (x) => (x === null || x === undefined || x === '' ? null : Number(x));\n\n  function precisa() {\n    const faltando = [];\n    if (typeof Veredito === 'undefined') faltando.push('Veredito');\n    if (typeof DoisBilhetes === 'undefined') faltando.push('DoisBilhetes');\n    if (typeof Mensagem === 'undefined') faltando.push('Mensagem');\n    if (typeof Resumo === 'undefined') faltando.push('Resumo');\n    if (faltando.length) throw new Error('ranking_resumo.js: ' + faltando.join(', ') + ' não foi colado antes');\n  }\n\n  // Idade do dado (7.2): do momento da coleta ao horário do resumo.\n  function idade(criado, fim) {\n    const min = Math.max(0, Math.round((Date.parse(fim) - Date.parse(criado)) / 60000));\n    return min < 60 ? 'há ' + min + ' min' : 'há ' + Math.round(min / 60) + 'h';\n  }\n\n  // A melhor linha de cada combinação (rota, ida, volta, bilhetes): a mais barata; no empate, a confirmada.\n  function melhoresPorCombinacao(ofertas) {\n    const m = {};\n    for (const o of ofertas || []) {\n      if (o.valido === false || (o.perna || 'rt') !== 'rt') continue;\n      const k = combinacao(o);\n      const a = m[k];\n      if (!a || Number(o.preco_total) < Number(a.preco_total) ||\n          (Number(o.preco_total) === Number(a.preco_total) && o.confirmada === true && a.confirmada !== true)) m[k] = o;\n    }\n    return Object.keys(m).map((k) => m[k]);\n  }\n\n  // ctx: { refs: { 'rota|noites|bilhetes': {min_hist_anterior, media_7d} }, historico: { rota: dias } }\n  function avaliar(ofertas, ctx, cfg) {\n    const unicos = (ofertas || []).filter((o) => o.valido !== false && Number(o.bilhetes) === 1 && (o.perna || 'rt') === 'rt');\n    return melhoresPorCombinacao(ofertas).map((o) => {\n      const r = ctx.refs[o.rota + '|' + o.noites + '|' + o.bilhetes] || {};\n      let comparacao = null;\n      if (Number(o.bilhetes) === 2) {\n        const c = DoisBilhetes.melhorUnicoDoPeriodo(o, unicos);\n        comparacao = c ? { preco_unico: Number(c.oferta.preco_total), rota_unico: c.rota } : {};\n      }\n      const ref = {\n        min_hist_anterior: num(r.min_hist_anterior), media_7d: num(r.media_7d),\n        dias_de_historico: Number(ctx.historico[o.rota] || 0),\n        tem_comparacao_bilhete_unico: !!(comparacao && comparacao.preco_unico !== undefined),\n      };\n      return { oferta: o, av: Veredito.avaliar(o, ref, cfg), ref, comparacao };\n    });\n  }\n\n  // O mesmo corte do Mensagem.montar: elegíveis, do mais barato, até cfg.top_n.\n  function top(itens, cfg) {\n    return itens.filter((x) => x.av.elegivel).sort((a, b) => Number(a.oferta.preco_total) - Number(b.oferta.preco_total)).slice(0, cfg.top_n);\n  }\n  const resumoTop = (t) => t.map((x) => ({ rota: x.oferta.rota, data_ida: x.oferta.data_ida, data_volta: x.oferta.data_volta,\n    bilhetes: x.oferta.bilhetes, preco_total: x.oferta.preco_total, forte_candidato: x.av.forte_candidato }));\n\n  function variacao(o, anteriores) {\n    const a = anteriores[combinacao(o)];\n    if (!a) return null;\n    const d = Math.round(Number(o.preco_total) - Number(a.preco_total));\n    if (d === 0) return 'igual à janela anterior';\n    return (d < 0 ? '↓ ' : '↑ ') + Mensagem.reais(Math.abs(d)) + ' vs janela anterior';\n  }\n\n  // dados (do 02, 03 e 04):\n  //   janela: Resumo.janela(...); fim_utc: ISO do fim da janela\n  //   ofertas / ofertas_anteriores: linhas rt da janela e da janela anterior (válidas e inválidas)\n  //   ofertas_48h: as linhas rt válidas mais baratas de cada rota nas 48h até o fim da janela (Melhor por rota)\n  //   buscas: { ok, sem_tarifa, erro }; total_ofertas: ofertas válidas de qualquer perna na janela\n  //   referencias: [{ rota, noites, bilhetes, min_hist_anterior, media_7d }] (até o dia do resumo, sem ele)\n  //   historico: { rota: dias }; tipico: { rota: { tipico_min, tipico_max } }\n  //   horas: { horas_com_busca, horas_esperadas, ultima_busca }; cota_usadas; link_painel (ou null)\n  function montar(dados, cfg) {\n    precisa();\n    const j = dados.janela;\n    const refs = {};\n    const minRota = {};\n    for (const r of dados.referencias || []) {\n      refs[r.rota + '|' + r.noites + '|' + r.bilhetes] = r;\n      const m = num(r.min_hist_anterior);\n      if (m !== null && (minRota[r.rota] === undefined || m < minRota[r.rota])) minRota[r.rota] = m;\n    }\n    const ctx = { refs, historico: dados.historico || {} };\n\n    const itens = avaliar(dados.ofertas, ctx, cfg);\n    const anteriores = {};\n    for (const o of melhoresPorCombinacao(dados.ofertas_anteriores)) anteriores[combinacao(o)] = o;\n    for (const x of itens) {\n      x.idade = idade(x.oferta.criado_em, dados.fim_utc);\n      x.variacao = variacao(x.oferta, anteriores);\n    }\n    const atual = top(itens, cfg);\n    const antes = top(avaliar(dados.ofertas_anteriores, ctx, cfg), cfg);\n\n    // 7.2 (passo 8): \"Melhor por rota\" usa o último valor conhecido, com a idade, e não só a janela. Os calendários de\n    // volta rodam às 3h e às 4h; só com a janela, às 12h e às 19h as rotas com volta pelo Sul cairiam sempre em \"sem\n    // oferta\". Por isso: a melhor oferta válida das últimas 48h (ofertas_48h, do 03) junto com as da janela. No empate\n    // de preço, a mais nova.\n    const recentes = avaliar((dados.ofertas_48h || []).concat(dados.ofertas || []), ctx, cfg);\n    for (const x of recentes) x.idade = idade(x.oferta.criado_em, dados.fim_utc);\n    const melhor_por_rota = [];\n    const semOferta = [];\n    for (const rota of cfg.rotas) {\n      const b = recentes.filter((x) => x.av.elegivel && x.oferta.rota === rota)\n        .sort((a, c) => Number(a.oferta.preco_total) - Number(c.oferta.preco_total) ||\n          Date.parse(c.oferta.criado_em) - Date.parse(a.oferta.criado_em))[0];\n      if (!b) { semOferta.push(rotuloRota(rota)); continue; }\n      const t = (dados.tipico || {})[rota] || {};\n      const min = minRota[rota] === undefined ? null : minRota[rota];\n      melhor_por_rota.push({\n        rota: rotuloRota(rota), preco_total: b.oferta.preco_total, data_ida: b.oferta.data_ida,\n        novo_minimo: min !== null && Number(b.oferta.preco_total) < min, min_hist_anterior: min,\n        tipico_min: num(t.tipico_min), tipico_max: num(t.tipico_max), idade: b.idade,\n      });\n    }\n\n    const bu = dados.buscas || {};\n    const ok = Number(bu.ok || 0);\n    const invalidas = {};\n    for (const o of dados.ofertas || []) if (o.valido === false) invalidas[o.motivo_invalido || 'sem motivo'] = (invalidas[o.motivo_invalido || 'sem motivo'] || 0) + 1;\n    const nInv = Object.keys(invalidas).reduce((s, k) => s + invalidas[k], 0);\n    const avisos = [];\n    if (nInv) avisos.push('⚠️ ' + nInv + ' oferta(s) inválida(s) na janela, fora do ranking (' + Object.keys(invalidas).map((k) => k + ': ' + invalidas[k]).join(', ') + ')');\n    if (semOferta.length) avisos.push('⚠️ sem oferta válida nas últimas 48h: ' + semOferta.join(', '));\n    const h = dados.horas || {};\n    const usadas = Number(dados.cota_usadas || 0);\n    const status = {\n      janela: 'janela: ' + ok + ' buscas ok · ' + Number(bu.sem_tarifa || 0) + ' sem tarifa · ' + Number(bu.erro || 0) + ' com erro',\n      horas_com_busca: Number(h.horas_com_busca || 0), horas_esperadas: Number(h.horas_esperadas || 24),\n      cota_usadas: usadas, cota_pct: String(Math.round((1000 * usadas) / cfg.cota_limite_mes) / 10).replace('.', ','), avisos,\n    };\n\n    const texto = Mensagem.montar({ quando: j.quando, periodo: j.periodo, janela: j.rotulo, itens, melhor_por_rota, status,\n      link_painel: dados.link_painel || null }, cfg);\n    const coletor_parado = Resumo.coletorParado(status, j.hora, cfg);\n    return {\n      data: j.data, hora: j.hora, quando: j.quando,\n      texto,\n      linha_curta: Mensagem.linhaCurta(j.quando),\n      nada_mudou: Resumo.nadaMudou(resumoTop(antes), resumoTop(atual)),\n      top: resumoTop(atual),\n      buscas_ok: ok,\n      total_ofertas: Number(dados.total_ofertas || 0),\n      aviso_vazio: '✈️ Monitor Itália · ' + j.quando + ': nenhuma oferta em nenhuma fonte na janela ' + j.rotulo + ' (' + ok + ' buscas ok). O resumo não saiu.',\n      coletor_parado,\n      aviso_coletor: coletor_parado\n        ? '⚠️ Monitor Itália · coletor: ' + status.horas_com_busca + ' de ' + status.horas_esperadas + ' horas com busca nas últimas 24h (menos da metade).' +\n          (h.ultima_busca ? ' Última busca: ' + h.ultima_busca + '.' : ' Nenhuma busca no período.')\n        : null,\n    };\n  }\n\n  return { montar, rotuloRota, idade, melhoresPorCombinacao };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = RankingResumo;\n// painel.js — o miolo do 05_montar_html do W3 (7.5 e 7.6): das linhas que o banco devolveu para uma aba, monta a\n// página inteira, com SVG escrito à mão e sem biblioteca nem CDN (7.1). Também decide a aba pedida (03_qual_aba).\n//\n// O token nunca entra aqui: a página não recebe o token, e os links das abas são relativos (\"?aba=x\"). Um script\n// curto troca só o parâmetro aba da URL atual, mantendo o resto. Assim nenhum HTML gerado carrega o token.\n// \"no-referrer\" impede que a URL com o token vá para os sites dos links de oferta.\n\nconst Painel = (function () {\n  const ABAS = ['resumo', 'grafico', 'quando-comprar', 'fontes', 'saude'];\n  const NOME_ABA = { resumo: 'Resumo', grafico: 'Gráfico', 'quando-comprar': 'Quando comprar', fontes: 'Fontes', saude: 'Saúde' };\n  const PALETA = { azul: '#3A34D6', verde: '#12786B', laranja: '#D9822B', vermelho: '#DC2626', fundo: '#F7F5F1', texto: '#1B1E27' };\n  const COR_ROTA = [PALETA.azul, PALETA.verde, PALETA.laranja, PALETA.vermelho];\n  const PERIODOS = ['madrugada', 'manhã', 'tarde', 'noite'];\n  const DIAS_SEMANA = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];\n\n  // Aba pedida na URL; qualquer outra coisa (ou nada) vira a padrão.\n  function aba(valor) {\n    const v = String(valor || '').trim().toLowerCase();\n    return ABAS.indexOf(v) >= 0 ? v : 'resumo';\n  }\n\n  function esc(t) {\n    return String(t === null || t === undefined ? '' : t)\n      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\n  }\n  function reais(v) {\n    if (v === null || v === undefined || v === '' || isNaN(Number(v))) return '—';\n    const n = Math.round(Number(v));\n    return (n < 0 ? '-' : '') + 'R$ ' + String(Math.abs(n)).replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\n  }\n  // Total para 2, com o valor por pessoa entre parênteses.\n  const total2 = (v) => (v === null || v === undefined ? '—' : reais(v) + ' (' + reais(Number(v) / 2) + '/pp)');\n  const ddmm = (d) => (d ? String(d).slice(8, 10) + '/' + String(d).slice(5, 7) : '—');\n  function idade(iso, agora) {\n    if (!iso) return 'sem dado';\n    const min = Math.max(0, Math.round((Date.parse(agora) - Date.parse(iso)) / 60000));\n    if (min < 60) return 'há ' + min + ' min';\n    if (min < 48 * 60) return 'há ' + Math.round(min / 60) + 'h';\n    return 'há ' + Math.round(min / 1440) + ' dias';\n  }\n\n  // ------------------------------------------------------------------ peças da página\n  function idadePorRota(ultima, cfg, agora) {\n    const u = ultima || {};\n    return '<section><h2>Idade do dado por rota</h2><table><tr><th>Rota</th><th>Última oferta válida</th></tr>' +\n      cfg.rotas.map((r) => '<tr><td>' + esc(r) + '</td><td>' + esc(idade(u[r], agora)) + '</td></tr>').join('') + '</table></section>';\n  }\n\n  // Texto do WhatsApp (7.2) em HTML: *negrito*, quebras de linha e links clicáveis.\n  function textoWhatsApp(t) {\n    return esc(t)\n      .replace(/\\*([^*\\n]+)\\*/g, '<b>$1</b>')\n      .replace(/(https?:\\/\\/[^\\s<]+)/g, '<a href=\"$1\" rel=\"noreferrer noopener\" target=\"_blank\">abrir oferta</a>');\n  }\n\n  function bloqueada(nome, dias, cfg) {\n    return '<section><h2>' + esc(nome) + '</h2><p class=\"aviso\">Esta aba abre com ' + cfg.dias_minimos_historico +\n      ' dias de histórico. Hoje há ' + Number(dias || 0) + ' de ' + cfg.dias_minimos_historico + '.</p></section>';\n  }\n\n  // Gráfico de linhas em SVG: series = [{ nome, cor, pontos: [{ dia, preco }] }]\n  function svgLinhas(series, teto) {\n    const W = 600, H = 260, E = 64, D = 16, T = 14, B = 34;\n    const pts = [].concat(...series.map((s) => s.pontos));\n    if (!pts.length) return '<p class=\"vazio\">Sem dados ainda.</p>';\n    const dias = Array.from(new Set(pts.map((p) => p.dia))).sort();\n    const precos = pts.map((p) => Number(p.preco)).concat(teto ? [teto] : []);\n    let min = Math.min(...precos), max = Math.max(...precos);\n    if (min === max) { min -= 500; max += 500; }\n    const x = (dia) => E + (dias.length === 1 ? (W - E - D) / 2 : (dias.indexOf(dia) * (W - E - D)) / (dias.length - 1));\n    const y = (p) => T + ((max - Number(p)) * (H - T - B)) / (max - min);\n    let s = '<svg viewBox=\"0 0 ' + W + ' ' + H + '\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\">';\n    for (let i = 0; i <= 4; i++) {\n      const v = min + ((max - min) * i) / 4;\n      s += '<line x1=\"' + E + '\" x2=\"' + (W - D) + '\" y1=\"' + y(v).toFixed(1) + '\" y2=\"' + y(v).toFixed(1) + '\" class=\"grade\"/>' +\n        '<text x=\"' + (E - 6) + '\" y=\"' + (y(v) + 4).toFixed(1) + '\" text-anchor=\"end\" class=\"eixo\">' + esc(reais(v)) + '</text>';\n    }\n    if (teto) s += '<line x1=\"' + E + '\" x2=\"' + (W - D) + '\" y1=\"' + y(teto).toFixed(1) + '\" y2=\"' + y(teto).toFixed(1) + '\" class=\"teto\"/>' +\n      '<text x=\"' + (W - D) + '\" y=\"' + (y(teto) - 4).toFixed(1) + '\" text-anchor=\"end\" class=\"eixo\">teto ' + esc(reais(teto)) + '</text>';\n    const passo = Math.max(1, Math.ceil(dias.length / 8));\n    dias.forEach((d, i) => {\n      if (i % passo === 0 || i === dias.length - 1) s += '<text x=\"' + x(d).toFixed(1) + '\" y=\"' + (H - 12) + '\" text-anchor=\"middle\" class=\"eixo\">' + esc(ddmm(d)) + '</text>';\n    });\n    for (const se of series) {\n      const p = se.pontos.slice().sort((a, b) => (a.dia < b.dia ? -1 : 1));\n      if (!p.length) continue;\n      if (p.length > 1) s += '<polyline fill=\"none\" stroke=\"' + se.cor + '\" stroke-width=\"2\" points=\"' + p.map((q) => x(q.dia).toFixed(1) + ',' + y(q.preco).toFixed(1)).join(' ') + '\"/>';\n      for (const q of p) s += '<circle cx=\"' + x(q.dia).toFixed(1) + '\" cy=\"' + y(q.preco).toFixed(1) + '\" r=\"3\" fill=\"' + se.cor + '\"><title>' + esc(se.nome + ' · ' + ddmm(q.dia) + ' · ' + reais(q.preco)) + '</title></circle>';\n    }\n    return s + '</svg>' + legenda(series);\n  }\n  const legenda = (series) => '<p class=\"legenda\">' + series.map((s) => '<span><i style=\"background:' + s.cor + '\"></i>' + esc(s.nome) + '</span>').join('') + '</p>';\n\n  // Mapa de calor em SVG: linhas = rotas, colunas = data de ida; mais barato em verde, mais caro em vermelho.\n  // datas: todas as datas de ida da janela (cfg.janelas.rt), para o mapa ter sempre a mesma largura.\n  function svgCalor(celulas, rotas, datas) {\n    if (!celulas.length) return '<p class=\"vazio\">Sem dados nas últimas 48h.</p>';\n    const vals = celulas.map((c) => Number(c.preco));\n    const min = Math.min(...vals), max = Math.max(...vals);\n    const CW = 30, CH = 26, E = 150, T = 20;\n    const W = E + datas.length * CW + 10, H = T + rotas.length * CH + 6;\n    const cor = (v) => {\n      const f = max === min ? 0 : (v - min) / (max - min);\n      const a = [0x12, 0x78, 0x6b], b = [0xd9, 0x82, 0x2b], c = [0xdc, 0x26, 0x26];\n      const [p, q, g] = f < 0.5 ? [a, b, f * 2] : [b, c, (f - 0.5) * 2];\n      return 'rgb(' + p.map((v0, i) => Math.round(v0 + (q[i] - v0) * g)).join(',') + ')';\n    };\n    let s = '<svg viewBox=\"0 0 ' + W + ' ' + H + '\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\">';\n    datas.forEach((d, j) => { s += '<text x=\"' + (E + j * CW + CW / 2) + '\" y=\"14\" text-anchor=\"middle\" class=\"eixo\">' + esc(String(d).slice(8, 10)) + '</text>'; });\n    rotas.forEach((r, i) => {\n      s += '<text x=\"' + (E - 6) + '\" y=\"' + (T + i * CH + 17) + '\" text-anchor=\"end\" class=\"eixo\">' + esc(r) + '</text>';\n      datas.forEach((d, j) => {\n        const c = celulas.find((k) => k.rota === r && k.data_ida === d);\n        if (!c) return;\n        s += '<rect x=\"' + (E + j * CW + 1) + '\" y=\"' + (T + i * CH + 1) + '\" width=\"' + (CW - 2) + '\" height=\"' + (CH - 2) + '\" rx=\"3\" fill=\"' + cor(Number(c.preco)) + '\">' +\n          '<title>' + esc(r + ' · ida ' + ddmm(d) + ' · ' + reais(c.preco)) + '</title></rect>' +\n          '<text x=\"' + (E + j * CW + CW / 2) + '\" y=\"' + (T + i * CH + 17) + '\" text-anchor=\"middle\" class=\"celula\">' + Math.round(Number(c.preco) / 1000) + '</text>';\n      });\n    });\n    return s + '</svg><p class=\"legenda\">Ida em outubro de 2027. Número na célula: total para 2, em milhares de reais. Verde é o mais barato do mapa; vermelho, o mais caro.</p>';\n  }\n\n  // ------------------------------------------------------------------ abas\n  // resumo: d = linhas do 04a; extra.texto = o texto do resumo do W2 (RankingResumo.montar), sem a linha do painel.\n  function abaResumo(d, cfg, agora, extra) {\n    const melhor = {};\n    for (const o of d.ofertas_48h || []) {\n      if (o.valido === false) continue;\n      const m = melhor[o.rota];\n      if (!m || Number(o.preco_total) < Number(m.preco_total)) melhor[o.rota] = o;\n    }\n    const linhas = cfg.rotas.map((r) => {\n      const o = melhor[r];\n      if (!o) return '<tr><td>' + esc(r) + '</td><td colspan=\"4\">sem oferta válida nas últimas 48h</td></tr>';\n      const dist = Number(cfg.teto_total) - Number(o.preco_total);\n      const selo = Number(o.bilhetes) === 2 ? '<span class=\"selo dois\">bilhetes separados</span>' : '<span class=\"selo\">1 bilhete</span>';\n      return '<tr><td>' + esc(r) + '</td><td><b>' + esc(total2(o.preco_total)) + '</b><br><small>' + esc(ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + (o.confirmada ? 'confirmada' : 'a confirmar')) + '</small></td><td>' + selo +\n        '</td><td class=\"' + (dist >= 0 ? 'abaixo' : 'acima') + '\">' + esc(dist >= 0 ? reais(dist) + ' abaixo do teto' : reais(-dist) + ' acima do teto') + '</td><td>' + esc(idade(o.criado_em, agora)) + '</td></tr>';\n    }).join('');\n    return '<section><h2>Distância do teto (' + esc(reais(cfg.teto_total)) + ' para 2)</h2><p class=\"nota\">A melhor oferta válida de cada rota nas últimas 48h.</p><table><tr><th>Rota</th><th>Melhor</th><th>Bilhetes</th><th>Teto</th><th>Idade</th></tr>' + linhas + '</table></section>' +\n      '<section><h2>Último resumo</h2><div class=\"whats\">' + textoWhatsApp(extra && extra.texto) + '</div></section>';\n  }\n\n  function abaGrafico(d, cfg) {\n    const series = (camada) => cfg.rotas.map((r, i) => ({ nome: r, cor: COR_ROTA[i % COR_ROTA.length],\n      pontos: (d.serie || []).filter((p) => p.rota === r && p.camada === camada).map((p) => ({ dia: p.dia, preco: p.preco })) }));\n    const calor = (camada) => (d.calor || []).filter((c) => c.camada === camada);\n    const j = cfg.janelas.rt;\n    const datas = [];\n    for (let t = Date.parse(j.ida_de + 'T00:00:00Z'); t <= Date.parse(j.ida_ate + 'T00:00:00Z'); t += 86400000) datas.push(new Date(t).toISOString().slice(0, 10));\n    return '<section><h2>Linha do tempo: preço de rastreio (calendário)</h2><p class=\"nota\">Menor preço do dia por rota, só do calendário. Sem cia, escalas nem bagagem.</p>' + svgLinhas(series('calendario'), cfg.teto_total) + '</section>' +\n      '<section><h2>Linha do tempo: ofertas confirmadas</h2><p class=\"nota\">Menor preço do dia por rota, só ofertas com detalhe confirmado.</p>' + svgLinhas(series('confirmada'), cfg.teto_total) + '</section>' +\n      '<section><h2>Mapa de calor: calendário, últimas 48h</h2>' + svgCalor(calor('calendario'), cfg.rotas, datas) + '</section>' +\n      '<section><h2>Mapa de calor: confirmadas, últimas 48h</h2>' + svgCalor(calor('confirmada'), cfg.rotas, datas) + '</section>';\n  }\n\n  function abaQuandoComprar(d, cfg) {\n    if (Number(d.dias_historico || 0) < cfg.dias_minimos_historico) return bloqueada('Quando comprar', d.dias_historico, cfg);\n    const m = {};\n    for (const c of d.matriz || []) m[c.dow + '|' + c.periodo] = c;\n    let s = '<table class=\"matriz\"><tr><th></th>' + PERIODOS.map((p) => '<th>' + esc(p) + '</th>').join('') + '</tr>';\n    DIAS_SEMANA.forEach((nome, i) => {\n      s += '<tr><th>' + esc(nome) + '</th>' + PERIODOS.map((p) => {\n        const c = m[(i + 1) + '|' + p];\n        if (!c) return '<td>—</td>';\n        const pct = Math.round((Number(c.indice) - 1) * 1000) / 10;\n        return '<td class=\"' + (pct <= 0 ? 'abaixo' : 'acima') + '\">' + esc((pct > 0 ? '+' : '') + String(pct).replace('.', ',') + '%') + '<br><small>' + Number(c.n) + ' coletas</small></td>';\n      }).join('') + '</tr>';\n    });\n    return '<section><h2>Quando comprar</h2><p class=\"nota\">Preço da coleta comparado com a média da própria rota. Negativo é mais barato que a média. Horário de São Paulo.</p>' + s + '</table></section>';\n  }\n\n  function abaFontes(d, cfg) {\n    if (Number(d.dias_historico || 0) < cfg.dias_minimos_historico) return bloqueada('Fontes', d.dias_historico, cfg);\n    const linhas = (d.fontes || []).map((f) => '<tr><td>' + esc(f.fonte) + '</td><td>' + Number(f.ofertas) + '</td><td>' + esc(total2(f.menor)) + '</td><td>' + Number(f.vezes_mais_barata) + '</td></tr>').join('');\n    return '<section><h2>Quem acha mais barato (últimos 30 dias)</h2><p class=\"nota\">\"Vezes a mais barata\": em quantos pares de rota e dia a fonte trouxe o menor preço.</p><table><tr><th>Fonte</th><th>Ofertas válidas</th><th>Menor preço</th><th>Vezes a mais barata</th></tr>' +\n      (linhas || '<tr><td colspan=\"4\">Sem dados.</td></tr>') + '</table></section>';\n  }\n\n  function abaSaude(d, cfg, agora) {\n    const c = d.cota || {};\n    const h = d.horas || {};\n    const tab = (titulo, cab, linhas, vazio) => '<section><h2>' + esc(titulo) + '</h2><table><tr>' + cab.map((x) => '<th>' + esc(x) + '</th>').join('') + '</tr>' +\n      (linhas.length ? linhas.map((l) => '<tr>' + l.map((x) => '<td>' + esc(x) + '</td>').join('') + '</tr>').join('') : '<tr><td colspan=\"' + cab.length + '\">' + esc(vazio) + '</td></tr>') + '</table></section>';\n    const usadas = Number(c.serpapi_usadas || 0);\n    const pct = String(Math.round((1000 * usadas) / cfg.cota_limite_mes) / 10).replace('.', ',');\n    return '<section><h2>Cota SerpApi do mês</h2><p><b>' + usadas + ' de ' + cfg.cota_limite_mes + '</b> (' + esc(pct) + '%)' + (c.travado ? ' · <span class=\"acima\">travada</span>' : c.aviso_80 ? ' · <span class=\"acima\">acima de 80%</span>' : '') + '</p></section>' +\n      '<section><h2>Coletor nas últimas 24h</h2><p><b>' + Number(h.horas_com_busca || 0) + ' de ' + Number(h.horas_esperadas || 24) + '</b> horas com busca · última busca ' + esc(idade(h.ultima_busca, agora)) + '</p>' +\n      ((d.horas_sem_coleta || []).length ? '<p class=\"aviso\">Horas sem coleta: ' + esc(d.horas_sem_coleta.join(', ')) + '</p>' : '') + '</section>' +\n      tab('Execuções (7 dias)', ['Dia', 'Fonte', 'Modo', 'Situação', 'Buscas', 'Retries'], (d.execucoes || []).map((e) => [ddmm(e.dia), e.fonte, e.modo, e.status, e.n, e.n_retry]), 'Sem buscas nos últimos 7 dias.') +\n      tab('Erros (7 dias)', ['Fonte', 'Situação', 'Quantas', 'Última'], (d.erros || []).map((e) => [e.fonte, e.status, e.n, idade(e.ultima, agora)]), 'Nenhum erro nos últimos 7 dias.') +\n      tab('Ofertas inválidas por motivo (7 dias)', ['Motivo', 'Quantas'], (d.invalidas || []).map((e) => [e.motivo, e.n]), 'Nenhuma oferta inválida nos últimos 7 dias.') +\n      tab('Cobertura por rota', ['Rota', 'Dias de histórico', 'Primeira coleta', 'Última coleta'], (d.cobertura || []).map((e) => [e.rota, e.dias_de_historico, ddmm(e.primeira_coleta), idade(e.ultima_coleta, agora)]), 'Sem histórico ainda.');\n  }\n\n  // ------------------------------------------------------------------ página\n  const CSS = 'body{margin:0;background:' + PALETA.fundo + ';color:' + PALETA.texto + ';font:15px/1.45 -apple-system,Segoe UI,Roboto,sans-serif}' +\n    'header{background:' + PALETA.azul + ';color:#fff;padding:14px 18px}header h1{margin:0;font-size:19px}header p{margin:2px 0 0;opacity:.85;font-size:13px}' +\n    'nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px;background:#fff;border-bottom:1px solid #e3e0d8}nav a{padding:6px 11px;border-radius:16px;color:' + PALETA.azul + ';text-decoration:none;font-size:14px}' +\n    'nav a.ativa{background:' + PALETA.azul + ';color:#fff}main{max-width:900px;margin:0 auto;padding:6px 14px 30px}section{background:#fff;border-radius:10px;padding:12px 14px;margin:12px 0;overflow-x:auto}' +\n    'h2{font-size:16px;margin:0 0 8px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eee;vertical-align:top}' +\n    '.abaixo{color:' + PALETA.verde + '}.acima{color:' + PALETA.vermelho + '}.nota,.legenda,small{color:#666;font-size:13px}.aviso{color:' + PALETA.laranja + '}.vazio{color:#888}' +\n    '.selo{font-size:12px;padding:2px 7px;border-radius:9px;background:#eef;color:' + PALETA.azul + '}.selo.dois{background:#fdf1e6;color:' + PALETA.laranja + '}' +\n    '.whats{white-space:pre-wrap;font-size:14px}svg{width:100%;height:auto}.grade{stroke:#eee}.teto{stroke:' + PALETA.vermelho + ';stroke-dasharray:5 4}' +\n    '.eixo{font-size:12px;fill:#666}.celula{font-size:11px;fill:#fff}.legenda span{margin-right:14px;white-space:nowrap}.legenda i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}' +\n    '.matriz td,.matriz th{text-align:center}footer{text-align:center;color:#888;font-size:12px;padding:10px}';\n\n  // Troca só o parâmetro aba da URL atual; o resto (o token) fica onde está e nunca é escrito na página.\n  const SCRIPT = 'document.querySelectorAll(\"nav a\").forEach(function(a){a.addEventListener(\"click\",function(e){e.preventDefault();' +\n    'var u=new URL(location.href);u.searchParams.set(\"aba\",a.getAttribute(\"data-aba\"));location.href=u.toString();});});';\n\n  function moldura(abaAtual, corpo, agora) {\n    const nav = ABAS.map((a) => '<a href=\"?aba=' + a + '\" data-aba=\"' + a + '\"' + (a === abaAtual ? ' class=\"ativa\"' : '') + '>' + esc(NOME_ABA[a]) + '</a>').join('');\n    const quando = new Date(Date.parse(agora) - 3 * 3600000).toISOString();\n    return '<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">' +\n      '<meta name=\"referrer\" content=\"no-referrer\"><meta name=\"robots\" content=\"noindex,nofollow\"><title>Monitor Itália · Out/2027</title><style>' + CSS + '</style></head><body>' +\n      '<header><h1>✈️ Monitor Itália · Out/2027</h1><p>Preços sempre do total para 2, com o valor por pessoa entre parênteses · ' + esc(ddmm(quando.slice(0, 10)) + '/' + quando.slice(0, 4) + ' ' + quando.slice(11, 16)) + ' (São Paulo)</p></header>' +\n      '<nav>' + nav + '</nav><main>' + corpo + '</main><footer>Painel pessoal. Não compartilhe o link.</footer><script>' + SCRIPT + '</script></body></html>';\n  }\n\n  // abaAtual: de aba(); d: a linha do 04 da aba; cfg: 00_config; agora: ISO; extra: { texto } na aba resumo.\n  function pagina(abaAtual, d, cfg, agora, extra) {\n    const a = aba(abaAtual);\n    const dd = d || {};\n    const corpo = { resumo: abaResumo, grafico: abaGrafico, 'quando-comprar': abaQuandoComprar, fontes: abaFontes, saude: abaSaude }[a](dd, cfg, agora, extra);\n    return { status: 200, html: moldura(a, corpo + idadePorRota(dd.ultima_por_rota, cfg, agora), agora) };\n  }\n\n  // Duas leituras falharam (04h_desistir): página curta, sem detalhe do erro.\n  function paginaErro(abaAtual, agora) {\n    return { status: 503, html: moldura(aba(abaAtual), '<section><h2>Não consegui ler o banco agora</h2><p>Tentei duas vezes. Recarregue em um minuto.</p></section>', agora) };\n  }\n\n  return { aba, pagina, paginaErro, ABAS, PALETA, esc, svgLinhas, svgCalor };\n})();\n\nif (typeof module !== 'undefined' && module.exports) module.exports = Painel;\n\n// ---- código do node 05_montar_html (W3). Acima: veredito.js, dois_bilhetes.js, mensagem.js, resumo.js, ranking_resumo.js, painel.js inteiros, sem mudança. ----\nconst cfg = $('00_config').first().json;\nconst t = $('02b_compara_token').first().json;\nconst d = $input.first().json;\nconst agora = new Date().toISOString();\nif (d.desistir === true) return [{ json: Painel.paginaErro(t.aba, agora) }];\nlet extra = {};\nif (t.aba === 'resumo') {\n  // O mesmo miolo do 05 do W2, sem o link do painel (a página não carrega o token).\n  const r = RankingResumo.montar({\n    janela: t.janela, fim_utc: d.fim_utc, ofertas: d.ofertas || [], ofertas_anteriores: d.ofertas_anteriores || [],\n    ofertas_48h: d.ofertas_48h || [], buscas: d.buscas || {}, total_ofertas: d.total_ofertas, referencias: d.referencias || [],\n    historico: d.historico || {}, tipico: d.tipico || {}, horas: d.horas || {}, cota_usadas: d.cota_usadas, link_painel: null,\n  }, cfg);\n  extra = { texto: r.texto };\n}\nreturn [{ json: Painel.pagina(t.aba, d, cfg, agora, extra) }];\n"
+      }
+    },
+    {
+      "id": "952c2ed6-10cf-4fad-8b7c-dbc7876758a9",
+      "name": "06_responde_webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        660
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseCode": "={{ $json.status }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "={{ $json.content_type || \"text/html; charset=utf-8\" }}"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "Referrer-Policy",
+                "value": "no-referrer"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "6bed0ddc-b4e6-4b52-80df-d00f37318f70",
+      "name": "Titulo",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -560
+      ],
+      "parameters": {
+        "color": 4,
+        "width": 1100,
+        "height": 400,
+        "content": "## Voos_Italia_Painel_GET (W3) · Etapa 1, viagem Itália Out/2027\nO painel da viagem, por GET em `/webhook/voos-italia?token=…&aba=…`. Especificação: seções 7.1, 7.5 e 7.6.\n\n- **5 abas:** resumo (padrão), grafico, quando-comprar, fontes e saude. Em todas, a idade do dado por rota.\n- **Token:** fica só em `voos.painel_tokens`. Sem token, errado, vencido ou sem token cadastrado: a mesma resposta, \"Acesso negado\". O motivo fica só dentro da execução, e a execução não é guardada.\n- A página nunca escreve o token: os links das abas trocam só o `aba` da URL. Gráficos em SVG escrito à mão, sem biblioteca.\n- Falhou de verdade? O n8n chama o **Voos_Italia_Erro** (W4), que avisa quem opera.\n\nOs Code nodes são cópias dos arquivos de `workflows/src/` (eurotrip): mudar aqui sem mudar lá quebra o teste do repositório."
+      }
+    },
+    {
+      "id": "08a28867-e014-43b6-8ba1-95fa01bd96e4",
+      "name": "Etapa 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -140
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 1100,
+        "height": 120,
+        "content": "### 1 · Token\n**01** recebe o GET. **00** guarda as regras. **02** lê o token vigente. **02b** compara e confere a validade, sem nunca devolver o token. **02c** segue ou **02d** nega."
+      }
+    },
+    {
+      "id": "e0171df3-c161-4a54-8f23-b364f6f39e57",
+      "name": "Etapa 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        260
+      ],
+      "parameters": {
+        "color": 7,
+        "width": 1100,
+        "height": 140,
+        "content": "### 2 · Aba, leitura e página\n**03** escolhe a aba. **04a a 04e**: uma consulta agregada por aba, só leitura. Se a leitura falhar, **04g** conta a tentativa, **04i** espera 1 s e tenta de novo; na segunda falha, **04h** desiste e a página diz que o banco não respondeu. **05** monta a página e **06** responde."
+      }
+    }
+  ],
+  "connections": {
+    "01_webhook_get": {
+      "main": [
+        [
+          {
+            "node": "00_config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "00_config": {
+      "main": [
+        [
+          {
+            "node": "02_ler_token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02_ler_token": {
+      "main": [
+        [
+          {
+            "node": "02b_compara_token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02b_compara_token": {
+      "main": [
+        [
+          {
+            "node": "02c_valida_token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02c_valida_token": {
+      "main": [
+        [
+          {
+            "node": "03_qual_aba",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "02d_nega_acesso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "03_qual_aba": {
+      "main": [
+        [
+          {
+            "node": "04a_ler_resumo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "04b_ler_grafico",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "04c_ler_quando_comprar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "04d_ler_fontes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "04e_ler_saude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04a_ler_resumo": {
+      "main": [
+        [
+          {
+            "node": "04f_leitura_falhou",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "04g_nova_tentativa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04b_ler_grafico": {
+      "main": [
+        [
+          {
+            "node": "04f_leitura_falhou",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "04g_nova_tentativa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04c_ler_quando_comprar": {
+      "main": [
+        [
+          {
+            "node": "04f_leitura_falhou",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "04g_nova_tentativa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04d_ler_fontes": {
+      "main": [
+        [
+          {
+            "node": "04f_leitura_falhou",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "04g_nova_tentativa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04e_ler_saude": {
+      "main": [
+        [
+          {
+            "node": "04f_leitura_falhou",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "04g_nova_tentativa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04f_leitura_falhou": {
+      "main": [
+        [
+          {
+            "node": "04g_nova_tentativa",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "05_montar_html",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04g_nova_tentativa": {
+      "main": [
+        [
+          {
+            "node": "04h_desistir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04h_desistir": {
+      "main": [
+        [
+          {
+            "node": "05_montar_html",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "04i_esperar_1s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04i_esperar_1s": {
+      "main": [
+        [
+          {
+            "node": "03_qual_aba",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05_montar_html": {
+      "main": [
+        [
+          {
+            "node": "06_responde_webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

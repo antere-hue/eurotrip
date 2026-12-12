@@ -36,9 +36,8 @@ return [{ json: Resumo.janela(agora.toFormat('yyyy-MM-dd'), agora.hour) }];`,
 const j = $('02_definir_janela').first().json;
 const o = $('03_ler_ofertas_janela').first().json;
 const r = $('04_ler_referencias').first().json;
-// 7.2: a linha 📊 leva o token do painel. Enquanto não houver token nem W3 (passo 9), ela não sai: o passo 9 faz o 04
-// ler voos.painel_tokens e monta o link aqui.
-const link_painel = null;
+// 7.2 (passo 9): a linha 📊 leva o token do painel. O 04 lê o token vigente e dentro da validade; sem ele, a linha não sai.
+const link_painel = r.painel_segredo ? 'https://raregoat-n8n.cloudfy.live/webhook/voos-italia?token=' + encodeURIComponent(r.painel_segredo) : null;
 const res = RankingResumo.montar({
   janela: j, fim_utc: o.fim_utc, ofertas: o.ofertas || [], ofertas_anteriores: o.ofertas_anteriores || [],
   ofertas_48h: o.ofertas_48h || [], buscas: o.buscas || {}, total_ofertas: o.total_ofertas, referencias: r.referencias || [], historico: r.historico || {},
@@ -151,7 +150,10 @@ select
      and b.buscado_em < t.f)::int as cota_usadas,
   (select jsonb_build_object('horas_com_busca', count(distinct date_trunc('hour', b.buscado_em)), 'horas_esperadas', 24,
             'ultima_busca', to_char(max(b.buscado_em) at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI'))
-   from voos.buscas b where b.buscado_em >= t.f - interval '24 hours' and b.buscado_em < t.f) as horas
+   from voos.buscas b where b.buscado_em >= t.f - interval '24 hours' and b.buscado_em < t.f) as horas,
+  -- Passo 9: o token vigente do painel, para a linha 📊 (7.2). Vencido ou revogado não sai.
+  (select v.segredo from voos.painel_tokens v where v.servico = 'voos_italia_painel' and v.revogado_em is null
+     and (v.valido_ate is null or v.valido_ate > t.f) limit 1) as painel_segredo
 from t;`;
 
 const SQL_DESTINATARIOS = `-- 07_ler_destinatarios (W2): cada mensagem do 06 vezes quem a recebe. Os números ficam no banco, nunca neste texto.
