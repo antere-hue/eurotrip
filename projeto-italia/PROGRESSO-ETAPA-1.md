@@ -22,7 +22,7 @@ Atualizado em 09/12/2026.
 | 6 | Ativar o W1, coletar 48h | **6a, 6a.2, decisão 44 e 6a.3 concluídos em 03/12/2026** (W1 ativo, chave fora das execuções, "sem resultados" vira `sem_tarifa`, W4 publicado e provado); **6b concluído em 09/12/2026** (A1 a A9 respondidos, respostas reais no repositório, repositório igual ao que está no ar). **Passo 6 concluído.** Ressalva: a documentação do Aviasales (A5) foi lida pelo resumo da busca, não pela página |
 | 7 | Construir o W2 inativo | **Concluído em 09/12/2026** (W1 ajustado pelas decisões 47 a 49, W2 inativo, `saveDataSuccessExecution` do W1 em `none`, nota do W4) |
 | 8 | Ativar o W2, desativar o monitor antigo | **Concluído 12/12/2026** |
-| 9 | Inserir o token e construir o W3 | Não começado |
+| 9 | Inserir o token e construir o W3 | Em andamento: W3 e W2 gravados em 12/12/2026; falta o token |
 | 10 | Verificação externa (UptimeRobot) | Não começado |
 | 11 | Esperar 14 dias de histórico | Não começado |
 
@@ -758,6 +758,41 @@ virou as decisões 47 e 48 e o `alvo_detalhe.js`.
 
 **Passo 8 concluído em 12/12/2026.**
 
+## Passo 9 — painel (W3) e a linha 📊 no resumo
+
+Pedido do Rodrigo: o link do painel passa a valer em 12/12/2026, depois da confirmação do resumo das 19h (passo 8 D).
+
+### A. Repositório (commits **ac3327d** e **166b540**)
+
+- `workflows/src/painel.js` (novo): a página das 5 abas (resumo, gráfico, quando comprar, fontes, saúde) e a página de
+  erro. `montar_w3.js` gera `workflows/Voos_Italia_Painel_GET.json` com 21 nós (18 de trabalho e 3 notas).
+- W3: webhook GET `voos-italia`. O token não aparece na página (links de aba relativos, `no-referrer`); negado é sempre
+  401 "Acesso negado". Leitura do banco com 1 nova tentativa depois de 1 s, senão página 503. Não guarda execução
+  (`saveDataSuccessExecution` e `saveDataErrorExecution` = `none`). "Quando comprar" e "fontes" ficam fechadas até
+  14 dias de histórico.
+- W2: o `04_ler_referencias` lê o token vigente (`painel_segredo`, não revogado e dentro da validade no fim da janela);
+  o `05_ranking_veredito` monta o link; sem token, a linha 📊 não sai. O `00_config` entra com o `ENVIAR_ALERTAS: true`
+  (a diferença conhecida do passo 8 B; o W2 não lê essa chave).
+- Runner 118 de 118, saída 0; mutações 64 de 64 pegas.
+
+### B. Gravações no ar (12/12/2026, com a janela de aprovação do Rodrigo)
+
+- **W3** (`0jlXX3Mn1nJzJyGu`): gravado às 20h08 (snapshot `mws_fsW1PSnxe1Ro`; antes: 1 nó, inativo, versão `90648439`)
+  e publicado às 20h11 (snapshot `mws_jJzaYDPZSHAg`). Conferido no banco: os 21 nós com md5 igual ao repositório,
+  conexões `bd4a7e0e…`, configurações acima, só a credencial `postgres_cloudfy` em 6 nós (02 e 04a a 04e),
+  `active: true`, `versionId = activeVersionId = fbf9f85a`.
+- **W2** (`tXocpPjqOa9GKJlP`): gravado às 20h14 (snapshot `mws_cCK8Md6jfDG7`), só o array de nós. Mudaram
+  `00_config` (`5e9d9e86` → `ad82743c`), `04_ler_referencias` (`a0997651` → `6d00a101`) e `05_ranking_veredito`
+  (`71ba6382` → `98e4ee2e`); os outros 10 nós iguais. Conexões iguais (`bbf82998…`), credenciais as mesmas
+  (Postgres no 03, 04 e 07; Evolution no 08), configurações iguais, `active: true`, versão `67428097` → **`5024ec0b`**,
+  publicada.
+- Nenhuma execução manual.
+
+### C. Falta
+
+- O Rodrigo roda o `insert` do token no psql dele (o conector não tem escrita no Postgres, 9.2). Depois, conferência
+  só por contagem (nunca lendo o segredo) e a linha 📊 no resumo seguinte.
+
 ## Repositório
 
 Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
@@ -787,7 +822,7 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
    branch (`04_Regua_Followup`, `Captura_Inicial`, `Geração_de_Proposta`,
    `Sub_Criar_Lead_RDStation`), num link `wa.me/` da assinatura de e-mail. Fora do
    escopo deste projeto: o teste 23 só informa esses arquivos, sem falhar.
-2. **O `insert` do `voos.painel_tokens`** — só antes do passo 9.
+2. **O `insert` do `voos.painel_tokens`** — agora: W3 publicado e W2 lendo o token (passo 9 C).
 3. ~~Apagar a execução 159058 do W1~~ — apagada pelo Rodrigo em 03/12/2026; o orquestrador
    conferiu no banco.
 4. ~~Decidir se o W5 pode ser publicado~~ — decidido: publicado (decisão 43 alterada).
