@@ -3,7 +3,7 @@
   "arquivos": {
     "veredito.js": "ad47019bcb3849b518071424b841ce4142ee3ea5447efc8bea800096dbd975c7",
     "aviso_erro.js": "b46b30832c3ed61037080b91bafac8f3277d5d67b1213922975f0c044062ff8a",
-    "config.js": "007909d2332f38875ecf0580e8f85a0083834d16873d3ac183027861a5c3f795",
+    "config.js": "958356e0bed2359f123f0c6bf29cf1b81dd83b044ab60e317d47999f91cd49a2",
     "cota.js": "4a61c8c7991930b181952e6c70d4c2998a036b2af28401316371aa10f157863e",
     "dois_bilhetes.js": "bb3da83fd03c2d2e08c6e71d34a349a2d4636c15a00b22d70d6b821ed43426ac",
     "planejamento.js": "f7ea10a2164ae745724f959038d6164de9a4920d25b0becfde3086f5ddc5738d",
@@ -74,7 +74,7 @@
         "modulos": [
           {
             "arquivo": "config.js",
-            "sha256": "007909d2332f38875ecf0580e8f85a0083834d16873d3ac183027861a5c3f795"
+            "sha256": "958356e0bed2359f123f0c6bf29cf1b81dd83b044ab60e317d47999f91cd49a2"
           }
         ]
       },
@@ -250,7 +250,7 @@
         "modulos": [
           {
             "arquivo": "config.js",
-            "sha256": "007909d2332f38875ecf0580e8f85a0083834d16873d3ac183027861a5c3f795"
+            "sha256": "958356e0bed2359f123f0c6bf29cf1b81dd83b044ab60e317d47999f91cd49a2"
           }
         ]
       },

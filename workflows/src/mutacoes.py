@@ -24,7 +24,7 @@ MUT = [
   "if (ligado) for (const d of para)", "for (const d of para)", ['A2 — desligado: nada']),
  ('A2 desligado não decide', 'alertas.js',
   "(l.enviar ? permitidos : bloqueados).push(a);", "if (cfg.ENVIAR_ALERTAS === true) (l.enviar ? permitidos : bloqueados).push(a);", ['A2 — desligado: a decisão']),
- ('A2 config nasce ligado', 'config.js', "ENVIAR_ALERTAS: false,", "ENVIAR_ALERTAS: true,", ['A2 — o W1 nasce']),
+ ('passo 8: config continua desligado', 'config.js+', "ENVIAR_ALERTAS: true,", "ENVIAR_ALERTAS: false,", ['A2 — passo 8']),
  ('A3 Aviasales de 2 em 2 horas', 'config.js', "intervalo_aviasales_horas: 1,", "intervalo_aviasales_horas: 2,", ['A3 — dia simulado: 24 horas']),
  ('A3 slot adaptativo nunca vira detalhe', 'planejamento.js',
   "if (esc.alvo) return sai(detalheUnico(esc.alvo, cfg), 'adaptativo_detalhe_unico'", "if (false) return sai(detalheUnico(esc.alvo, cfg), 'adaptativo_detalhe_unico'", ['A3 — dia simulado: 24 horas']),

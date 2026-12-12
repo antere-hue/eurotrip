@@ -38,9 +38,9 @@ const CONFIG_PADRAO = {
   cota_trava: 225,            // plano B: trava com 225 usadas
   max_retries_por_busca: 1,
 
-  // 7.3 (v11, decisão 41): o W1 nasce com os envios desligados. Desligado, decide tudo e diz o que enviaria, mas não
-  // envia nada e não gasta o limite de 1 alerta por rota por dia. O passo 8 liga aqui e no 00_config.
-  ENVIAR_ALERTAS: false,
+  // 7.3 (v11, decisão 41): o W1 nasceu com os envios desligados. Desligado, decide tudo e diz o que enviaria, mas não
+  // envia nada e não gasta o limite de 1 alerta por rota por dia. O passo 8 (12/12/2026) ligou aqui e no 00_config.
+  ENVIAR_ALERTAS: true,
 
   // 5.2 a 5.5: coleta
   intervalo_aviasales_horas: 1,

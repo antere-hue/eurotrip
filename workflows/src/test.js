@@ -589,8 +589,10 @@ function rodadaDeAlertas(cfg, estado, alertas, avisosCota) {
 }
 const DOIS_ALERTAS = [{ rota: 'GRU⇄FCO', texto: 'alerta 1' }, { rota: 'GRU⇄FCO', texto: 'alerta 2' }, { rota: 'GRU→FCO / NAP→GRU', texto: 'alerta 3' }];
 
-teste('A2 — o W1 nasce com ENVIAR_ALERTAS desligado no config.js (e portanto no 00_config)', () => {
-  assert.strictEqual(CFG.ENVIAR_ALERTAS, false);
+teste('A2 — passo 8: ENVIAR_ALERTAS ligado no config.js (e portanto no 00_config do W1)', () => {
+  assert.strictEqual(CFG.ENVIAR_ALERTAS, true);
+  const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'Voos_Italia_Coleta.json'), 'utf8')).nodes.find((n) => n.name === '00_config').parameters.jsCode;
+  assert.ok(/\n  ENVIAR_ALERTAS: true,\n/.test(c), 'o 00_config do W1 não ligou');
 });
 
 teste('A2 — desligado: a decisão é a mesma de ligado (veredito, limite, destinatários, aviso de cota) e a saída diz o que seria enviado', () => {
@@ -838,7 +840,7 @@ teste('W1 simulado — a resposta da Account API (com a chave) não passa do 02b
 
 teste('W1 simulado — forte candidato gravado: desligado registra o que seria enviado, sem número e sem gastar o limite; ligado envia e grava o limite', () => {
   const forte = Object.assign({}, FORTE, { busca_id: 1000 });
-  const off = horaW1(9, { serpapi: [fixture('google_flights_type1.json')], aviasales: avPorPedido, inseridas: [forte] });
+  const off = horaW1(9, { serpapi: [fixture('google_flights_type1.json')], aviasales: avPorPedido, inseridas: [forte] }, { cfg: { ENVIAR_ALERTAS: false } });
   const a12 = j0(off.s['12_ha_alerta_imediato']);
   assert.strictEqual(a12.alertas.length, 1);
   assert.strictEqual(a12.alertas[0].forte_candidato, true);
