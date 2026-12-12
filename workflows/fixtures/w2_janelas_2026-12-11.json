@@ -1,0 +1,1892 @@
+{
+ "_real": true,
+ "_buscado_em": "2026-12-12T15:30:00Z",
+ "_origem": "Lido de voos.ofertas e voos.buscas em 12/12/2026, só leitura, com o SQL do 03_ler_ofertas_janela (já com ofertas_48h, passo 8) e do 04_ler_referencias do W2, para as 3 janelas de 11/12/2026. Para caber, o 03 vem reduzido no próprio SQL de teste: a melhor linha de cada combinação, só as 12 mais baratas e as 3 mais baratas de cada rota; da janela anterior, as 10 mais baratas; das 48h, as 3 mais baratas de cada rota; links só nas confirmadas. meta traz o md5 e o tamanho das saídas completas do 03. O 04 vem inteiro. Os md5 vêm em grupos de 8 (só para não parecerem número de telefone ao teste de invariantes).",
+ "janelas": {
+  "7": {
+   "_03_ler_ofertas_janela": {
+    "meta": {
+     "n_48h": 80,
+     "buscas": {
+      "ok": 41,
+      "erro": 0,
+      "sem_tarifa": 36
+     },
+     "fim_utc": "2026-12-11T10:00:00Z",
+     "md5_48h": "96eb17f1 6e627c28 db76c67a 452e23e2",
+     "invalidas": null,
+     "n_ofertas": 381,
+     "md5_ofertas": "ebc1d1a0 81448dc1 eafbdb73 88be1835",
+     "n_anteriores": 21,
+     "n_dois_janela": 252,
+     "total_ofertas": 473,
+     "md5_anteriores": "bb154b39 d508b77e 741dd8db 28734ef7"
+    },
+    "ofertas": [
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-01",
+      "data_volta": "2027-10-11",
+      "noites": 10,
+      "preco_total": 10506,
+      "preco_pp": 5253,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T03:00:06Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-07",
+      "data_volta": "2027-10-17",
+      "noites": 10,
+      "preco_total": 10788,
+      "preco_pp": 5394,
+      "cias": [
+       "CA"
+      ],
+      "escalas": 1,
+      "duracao_min": 805,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "aviasales_dates",
+      "criado_em": "2026-12-11T07:00:11Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-08",
+      "data_volta": "2027-10-17",
+      "noites": 9,
+      "preco_total": 10866,
+      "preco_pp": 5433,
+      "cias": [
+       "CA"
+      ],
+      "escalas": 1,
+      "duracao_min": 800,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "aviasales_dates",
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-17",
+      "data_volta": "2027-10-27",
+      "noites": 10,
+      "preco_total": 10921,
+      "preco_pp": 5460.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T03:00:06Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-13",
+      "data_volta": "2027-10-23",
+      "noites": 10,
+      "preco_total": 10921,
+      "preco_pp": 5460.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T03:00:06Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-13",
+      "data_volta": "2027-10-24",
+      "noites": 11,
+      "preco_total": 10921,
+      "preco_pp": 5460.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T04:00:09Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-19",
+      "data_volta": "2027-10-30",
+      "noites": 11,
+      "preco_total": 10921,
+      "preco_pp": 5460.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T04:00:09Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-15",
+      "data_volta": "2027-10-25",
+      "noites": 10,
+      "preco_total": 10921,
+      "preco_pp": 5460.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T03:00:06Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-15",
+      "data_volta": "2027-10-26",
+      "noites": 11,
+      "preco_total": 10921,
+      "preco_pp": 5460.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T04:00:09Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-19",
+      "data_volta": "2027-10-29",
+      "noites": 10,
+      "preco_total": 10921,
+      "preco_pp": 5460.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T03:00:06Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-20",
+      "data_volta": "2027-10-31",
+      "noites": 11,
+      "preco_total": 10994,
+      "preco_pp": 5497,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T04:00:09Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-20",
+      "data_volta": "2027-10-30",
+      "noites": 10,
+      "preco_total": 10994,
+      "preco_pp": 5497,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T03:00:06Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-17",
+      "data_volta": "2027-10-26",
+      "noites": 9,
+      "preco_total": 12124,
+      "preco_pp": 6062,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T06:00:14Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-15",
+      "data_volta": "2027-10-26",
+      "noites": 11,
+      "preco_total": 12124,
+      "preco_pp": 6062,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T06:00:14Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-21",
+      "data_volta": "2027-11-01",
+      "noites": 11,
+      "preco_total": 12124,
+      "preco_pp": 6062,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T06:00:14Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-17",
+      "data_volta": "2027-10-26",
+      "noites": 9,
+      "preco_total": 12948,
+      "preco_pp": 6474,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-15",
+      "data_volta": "2027-10-26",
+      "noites": 11,
+      "preco_total": 12948,
+      "preco_pp": 6474,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-20",
+      "data_volta": "2027-10-29",
+      "noites": 9,
+      "preco_total": 12948,
+      "preco_pp": 6474,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-18",
+      "data_volta": "2027-10-27",
+      "noites": 9,
+      "preco_total": 15821,
+      "preco_pp": 7910.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-15",
+      "data_volta": "2027-10-24",
+      "noites": 9,
+      "preco_total": 15821,
+      "preco_pp": 7910.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-18",
+      "data_volta": "2027-10-28",
+      "noites": 10,
+      "preco_total": 15821,
+      "preco_pp": 7910.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "serpapi_calendar",
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     }
+    ],
+    "anteriores": [
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-07",
+      "data_volta": "2027-10-17",
+      "noites": 10,
+      "preco_total": 10788,
+      "cias": [
+       "CA"
+      ],
+      "escalas": 1,
+      "duracao_min": 805,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-08",
+      "data_volta": "2027-10-17",
+      "noites": 9,
+      "preco_total": 10866,
+      "cias": [
+       "CA"
+      ],
+      "escalas": 1,
+      "duracao_min": 800,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "perna": "rt",
+      "valido": true
+     }
+    ],
+    "ofertas_48h": [
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-15",
+      "data_volta": "2027-10-24",
+      "noites": 9,
+      "preco_total": 15821,
+      "preco_pp": 7910.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-20",
+      "data_volta": "2027-10-29",
+      "noites": 9,
+      "preco_total": 12948,
+      "preco_pp": 6474,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-01",
+      "data_volta": "2027-10-11",
+      "noites": 10,
+      "preco_total": 10506,
+      "preco_pp": 5253,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T03:00:06Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-21",
+      "data_volta": "2027-11-01",
+      "noites": 11,
+      "preco_total": 12124,
+      "preco_pp": 6062,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T06:00:14Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-15",
+      "data_volta": "2027-10-26",
+      "noites": 11,
+      "preco_total": 15821,
+      "preco_pp": 7910.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-18",
+      "data_volta": "2027-10-29",
+      "noites": 11,
+      "preco_total": 12948,
+      "preco_pp": 6474,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-17",
+      "data_volta": "2027-10-26",
+      "noites": 9,
+      "preco_total": 12124,
+      "preco_pp": 6062,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T06:00:14Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-07",
+      "data_volta": "2027-10-17",
+      "noites": 10,
+      "preco_total": 10788,
+      "preco_pp": 5394,
+      "cias": [
+       "CA"
+      ],
+      "escalas": 1,
+      "duracao_min": 805,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T09:00:06Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-16",
+      "data_volta": "2027-10-26",
+      "noites": 10,
+      "preco_total": 12124,
+      "preco_pp": 6062,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T06:00:14Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-07",
+      "data_volta": "2027-10-17",
+      "noites": 10,
+      "preco_total": 10788,
+      "preco_pp": 5394,
+      "cias": [
+       "CA"
+      ],
+      "escalas": 1,
+      "duracao_min": 805,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T08:00:06Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-16",
+      "data_volta": "2027-10-25",
+      "noites": 9,
+      "preco_total": 15821,
+      "preco_pp": 7910.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-17",
+      "data_volta": "2027-10-26",
+      "noites": 9,
+      "preco_total": 12948,
+      "preco_pp": 6474,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     }
+    ]
+   },
+   "_04_ler_referencias": {
+    "referencias": [
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "noites": 10,
+      "bilhetes": 2,
+      "media_7d": 12069,
+      "min_hist_anterior": 12055
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 9,
+      "bilhetes": 2,
+      "media_7d": 12347.67,
+      "min_hist_anterior": 12309
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 10,
+      "bilhetes": 1,
+      "media_7d": 10582.14,
+      "min_hist_anterior": 10273
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "noites": 9,
+      "bilhetes": 2,
+      "media_7d": 12973.33,
+      "min_hist_anterior": 12935
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "noites": 11,
+      "bilhetes": 2,
+      "media_7d": 12973.33,
+      "min_hist_anterior": 12935
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 10,
+      "bilhetes": 2,
+      "media_7d": 12347.67,
+      "min_hist_anterior": 12309
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "noites": 9,
+      "bilhetes": 2,
+      "media_7d": 15807.5,
+      "min_hist_anterior": 15762
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 11,
+      "bilhetes": 1,
+      "media_7d": 10806.67,
+      "min_hist_anterior": 10726
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 11,
+      "bilhetes": 2,
+      "media_7d": 12343.67,
+      "min_hist_anterior": 12305
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "noites": 10,
+      "bilhetes": 2,
+      "media_7d": 15807.5,
+      "min_hist_anterior": 15762
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "noites": 11,
+      "bilhetes": 2,
+      "media_7d": 15807.5,
+      "min_hist_anterior": 15762
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 9,
+      "bilhetes": 1,
+      "media_7d": 10595,
+      "min_hist_anterior": 10361
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "noites": 11,
+      "bilhetes": 2,
+      "media_7d": 12069,
+      "min_hist_anterior": 12055
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "noites": 9,
+      "bilhetes": 2,
+      "media_7d": 12069,
+      "min_hist_anterior": 12055
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "noites": 10,
+      "bilhetes": 2,
+      "media_7d": 12973.33,
+      "min_hist_anterior": 12935
+     }
+    ],
+    "historico": {
+     "GRU⇄FCO": 10,
+     "GRU→FCO / BDS→GRU": 5,
+     "GRU→FCO / BRI→GRU": 4,
+     "GRU→FCO / NAP→GRU": 4
+    },
+    "tipico": {
+     "GRU⇄FCO": {
+      "tipico_max": 14000,
+      "tipico_min": 9600
+     }
+    },
+    "cota_usadas": 64,
+    "horas": {
+     "ultima_busca": "11/12 06:00",
+     "horas_com_busca": 24,
+     "horas_esperadas": 24
+    }
+   }
+  },
+  "12": {
+   "_03_ler_ofertas_janela": {
+    "meta": {
+     "n_48h": 80,
+     "buscas": {
+      "ok": 16,
+      "erro": 0,
+      "sem_tarifa": 15
+     },
+     "fim_utc": "2026-12-11T15:00:00Z",
+     "md5_48h": "a49d9274 01d69d59 5a46a8d6 dbd1b54b",
+     "invalidas": null,
+     "n_ofertas": 17,
+     "md5_ofertas": "2eb5a549 27f736fe f4c9ac09 6603cdbc",
+     "n_anteriores": 381,
+     "n_dois_janela": 0,
+     "total_ofertas": 27,
+     "md5_anteriores": "6265c9e2 a26311de 0cda6548 62f2eaa1"
+    },
+    "ofertas": [
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-01",
+      "data_volta": "2027-10-11",
+      "noites": 10,
+      "preco_total": 10567,
+      "preco_pp": 5283.5,
+      "cias": [
+       "British Airways"
+      ],
+      "escalas": 1,
+      "via": [
+       "LHR"
+      ],
+      "duracao_min": 920,
+      "espera_conexao_min": 90,
+      "pernoite_conexao": false,
+      "bagagem_despachada": "nao_informada",
+      "link": "https://www.google.com/travel/flights?hl=pt&gl=br&curr=BRL&tfs=CBwQAhogEgoyMDI3LTEwLTAxKAFqBwgBEgNHUlVyBwgBEgNGQ08aIBIKMjAyNy0xMC0xMSgBagcIARIDRkNPcgcIARIDR1JVQAFAAUgBcAGYAQE&tfu=EgIIAQ",
+      "confirmada": true,
+      "nivel_google": "typical",
+      "tipico_min": 8400,
+      "tipico_max": 13000,
+      "fonte": "serpapi_flights",
+      "criado_em": "2026-12-11T12:00:14Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-07",
+      "data_volta": "2027-10-17",
+      "noites": 10,
+      "preco_total": 10788,
+      "preco_pp": 5394,
+      "cias": [
+       "CA"
+      ],
+      "escalas": 1,
+      "duracao_min": 805,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "aviasales_dates",
+      "criado_em": "2026-12-11T10:00:07Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-08",
+      "data_volta": "2027-10-17",
+      "noites": 9,
+      "preco_total": 10866,
+      "preco_pp": 5433,
+      "cias": [
+       "CA"
+      ],
+      "escalas": 1,
+      "duracao_min": 800,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "aviasales_dates",
+      "criado_em": "2026-12-11T14:00:06Z",
+      "perna": "rt",
+      "valido": true
+     }
+    ],
+    "anteriores": [
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-01",
+      "data_volta": "2027-10-11",
+      "noites": 10,
+      "preco_total": 10506,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-07",
+      "data_volta": "2027-10-17",
+      "noites": 10,
+      "preco_total": 10788,
+      "cias": [
+       "CA"
+      ],
+      "escalas": 1,
+      "duracao_min": 805,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-08",
+      "data_volta": "2027-10-17",
+      "noites": 9,
+      "preco_total": 10866,
+      "cias": [
+       "CA"
+      ],
+      "escalas": 1,
+      "duracao_min": 800,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-15",
+      "data_volta": "2027-10-26",
+      "noites": 11,
+      "preco_total": 10921,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-19",
+      "data_volta": "2027-10-30",
+      "noites": 11,
+      "preco_total": 10921,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-19",
+      "data_volta": "2027-10-29",
+      "noites": 10,
+      "preco_total": 10921,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-13",
+      "data_volta": "2027-10-24",
+      "noites": 11,
+      "preco_total": 10921,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-15",
+      "data_volta": "2027-10-25",
+      "noites": 10,
+      "preco_total": 10921,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-17",
+      "data_volta": "2027-10-27",
+      "noites": 10,
+      "preco_total": 10921,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-13",
+      "data_volta": "2027-10-23",
+      "noites": 10,
+      "preco_total": 10921,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "perna": "rt",
+      "valido": true
+     }
+    ],
+    "ofertas_48h": [
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-16",
+      "data_volta": "2027-10-26",
+      "noites": 10,
+      "preco_total": 12948,
+      "preco_pp": 6474,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-01",
+      "data_volta": "2027-10-11",
+      "noites": 10,
+      "preco_total": 10506,
+      "preco_pp": 5253,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T03:00:06Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-18",
+      "data_volta": "2027-10-27",
+      "noites": 9,
+      "preco_total": 15821,
+      "preco_pp": 7910.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-17",
+      "data_volta": "2027-10-26",
+      "noites": 9,
+      "preco_total": 12124,
+      "preco_pp": 6062,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T06:00:14Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-17",
+      "data_volta": "2027-10-28",
+      "noites": 11,
+      "preco_total": 15821,
+      "preco_pp": 7910.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-17",
+      "data_volta": "2027-10-26",
+      "noites": 9,
+      "preco_total": 12948,
+      "preco_pp": 6474,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-01",
+      "data_volta": "2027-10-11",
+      "noites": 10,
+      "preco_total": 10567,
+      "preco_pp": 5283.5,
+      "cias": [
+       "British Airways"
+      ],
+      "escalas": 1,
+      "via": [
+       "LHR"
+      ],
+      "duracao_min": 920,
+      "espera_conexao_min": 90,
+      "pernoite_conexao": false,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": true,
+      "nivel_google": "typical",
+      "criado_em": "2026-12-11T12:00:14Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-15",
+      "data_volta": "2027-10-26",
+      "noites": 11,
+      "preco_total": 12124,
+      "preco_pp": 6062,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T06:00:14Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-16",
+      "data_volta": "2027-10-26",
+      "noites": 10,
+      "preco_total": 12124,
+      "preco_pp": 6062,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T06:00:14Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-07",
+      "data_volta": "2027-10-17",
+      "noites": 10,
+      "preco_total": 10788,
+      "preco_pp": 5394,
+      "cias": [
+       "CA"
+      ],
+      "escalas": 1,
+      "duracao_min": 805,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T14:00:06Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-17",
+      "data_volta": "2027-10-27",
+      "noites": 10,
+      "preco_total": 15821,
+      "preco_pp": 7910.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-18",
+      "data_volta": "2027-10-29",
+      "noites": 11,
+      "preco_total": 12948,
+      "preco_pp": 6474,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     }
+    ]
+   },
+   "_04_ler_referencias": {
+    "referencias": [
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "noites": 10,
+      "bilhetes": 2,
+      "media_7d": 12069,
+      "min_hist_anterior": 12055
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 9,
+      "bilhetes": 2,
+      "media_7d": 12347.67,
+      "min_hist_anterior": 12309
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 10,
+      "bilhetes": 1,
+      "media_7d": 10582.14,
+      "min_hist_anterior": 10273
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "noites": 9,
+      "bilhetes": 2,
+      "media_7d": 12973.33,
+      "min_hist_anterior": 12935
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "noites": 11,
+      "bilhetes": 2,
+      "media_7d": 12973.33,
+      "min_hist_anterior": 12935
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 10,
+      "bilhetes": 2,
+      "media_7d": 12347.67,
+      "min_hist_anterior": 12309
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "noites": 9,
+      "bilhetes": 2,
+      "media_7d": 15807.5,
+      "min_hist_anterior": 15762
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 11,
+      "bilhetes": 1,
+      "media_7d": 10806.67,
+      "min_hist_anterior": 10726
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 11,
+      "bilhetes": 2,
+      "media_7d": 12343.67,
+      "min_hist_anterior": 12305
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "noites": 10,
+      "bilhetes": 2,
+      "media_7d": 15807.5,
+      "min_hist_anterior": 15762
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "noites": 11,
+      "bilhetes": 2,
+      "media_7d": 15807.5,
+      "min_hist_anterior": 15762
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 9,
+      "bilhetes": 1,
+      "media_7d": 10595,
+      "min_hist_anterior": 10361
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "noites": 11,
+      "bilhetes": 2,
+      "media_7d": 12069,
+      "min_hist_anterior": 12055
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "noites": 9,
+      "bilhetes": 2,
+      "media_7d": 12069,
+      "min_hist_anterior": 12055
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "noites": 10,
+      "bilhetes": 2,
+      "media_7d": 12973.33,
+      "min_hist_anterior": 12935
+     }
+    ],
+    "historico": {
+     "GRU⇄FCO": 10,
+     "GRU→FCO / BDS→GRU": 5,
+     "GRU→FCO / BRI→GRU": 4,
+     "GRU→FCO / NAP→GRU": 4
+    },
+    "tipico": {
+     "GRU⇄FCO": {
+      "tipico_max": 13000,
+      "tipico_min": 8400
+     }
+    },
+    "cota_usadas": 65,
+    "horas": {
+     "ultima_busca": "11/12 11:00",
+     "horas_com_busca": 24,
+     "horas_esperadas": 24
+    }
+   }
+  },
+  "19": {
+   "_03_ler_ofertas_janela": {
+    "meta": {
+     "n_48h": 80,
+     "buscas": {
+      "ok": 22,
+      "erro": 0,
+      "sem_tarifa": 21
+     },
+     "fim_utc": "2026-12-11T22:00:00Z",
+     "md5_48h": "e6689b04 fc507b61 eb4dbba4 8e9d6002",
+     "invalidas": null,
+     "n_ofertas": 21,
+     "md5_ofertas": "895dbb89 87873064 8e7fb212 4dcffa66",
+     "n_anteriores": 17,
+     "n_dois_janela": 0,
+     "total_ofertas": 35,
+     "md5_anteriores": "c69d8a59 1a628973 2b69c1f2 98df3957"
+    },
+    "ofertas": [
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-07",
+      "data_volta": "2027-10-17",
+      "noites": 10,
+      "preco_total": 10788,
+      "preco_pp": 5394,
+      "cias": [
+       "CA"
+      ],
+      "escalas": 1,
+      "duracao_min": 805,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "aviasales_dates",
+      "criado_em": "2026-12-11T15:00:06Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-08",
+      "data_volta": "2027-10-17",
+      "noites": 9,
+      "preco_total": 10866,
+      "preco_pp": 5433,
+      "cias": [
+       "CA"
+      ],
+      "escalas": 1,
+      "duracao_min": 800,
+      "bagagem_despachada": "nao_informada",
+      "link": null,
+      "confirmada": false,
+      "fonte": "aviasales_dates",
+      "criado_em": "2026-12-11T15:00:06Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-15",
+      "data_volta": "2027-10-25",
+      "noites": 10,
+      "preco_total": 10921,
+      "preco_pp": 5460.5,
+      "cias": [
+       "Royal Air Maroc"
+      ],
+      "escalas": 1,
+      "via": [
+       "CMN"
+      ],
+      "duracao_min": 795,
+      "espera_conexao_min": 75,
+      "pernoite_conexao": false,
+      "bagagem_despachada": "nao_informada",
+      "link": "https://www.google.com/travel/flights?hl=pt&gl=br&curr=BRL&tfs=CBwQAhogEgoyMDI3LTEwLTE1KAFqBwgBEgNHUlVyBwgBEgNGQ08aIBIKMjAyNy0xMC0yNSgBagcIARIDRkNPcgcIARIDR1JVQAFAAUgBcAGYAQE&tfu=EgIIAQ",
+      "confirmada": true,
+      "nivel_google": "typical",
+      "tipico_min": 8400,
+      "tipico_max": 13000,
+      "fonte": "serpapi_flights",
+      "criado_em": "2026-12-11T18:00:15Z",
+      "perna": "rt",
+      "valido": true
+     }
+    ],
+    "anteriores": [
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-01",
+      "data_volta": "2027-10-11",
+      "noites": 10,
+      "preco_total": 10567,
+      "cias": [
+       "British Airways"
+      ],
+      "escalas": 1,
+      "duracao_min": 920,
+      "espera_conexao_min": 90,
+      "pernoite_conexao": false,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": true,
+      "nivel_google": "typical",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-07",
+      "data_volta": "2027-10-17",
+      "noites": 10,
+      "preco_total": 10788,
+      "cias": [
+       "CA"
+      ],
+      "escalas": 1,
+      "duracao_min": 805,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-08",
+      "data_volta": "2027-10-17",
+      "noites": 9,
+      "preco_total": 10866,
+      "cias": [
+       "CA"
+      ],
+      "escalas": 1,
+      "duracao_min": 800,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "perna": "rt",
+      "valido": true
+     }
+    ],
+    "ofertas_48h": [
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-01",
+      "data_volta": "2027-10-11",
+      "noites": 10,
+      "preco_total": 10506,
+      "preco_pp": 5253,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T03:00:06Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-15",
+      "data_volta": "2027-10-25",
+      "noites": 10,
+      "preco_total": 15821,
+      "preco_pp": 7910.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-21",
+      "data_volta": "2027-11-01",
+      "noites": 11,
+      "preco_total": 12124,
+      "preco_pp": 6062,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T06:00:14Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-20",
+      "data_volta": "2027-10-29",
+      "noites": 9,
+      "preco_total": 12948,
+      "preco_pp": 6474,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-15",
+      "data_volta": "2027-10-24",
+      "noites": 9,
+      "preco_total": 15821,
+      "preco_pp": 7910.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-17",
+      "data_volta": "2027-10-26",
+      "noites": 9,
+      "preco_total": 12948,
+      "preco_pp": 6474,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-01",
+      "data_volta": "2027-10-11",
+      "noites": 10,
+      "preco_total": 10567,
+      "preco_pp": 5283.5,
+      "cias": [
+       "British Airways"
+      ],
+      "escalas": 1,
+      "via": [
+       "LHR"
+      ],
+      "duracao_min": 920,
+      "espera_conexao_min": 90,
+      "pernoite_conexao": false,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": true,
+      "nivel_google": "typical",
+      "criado_em": "2026-12-11T12:00:14Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-15",
+      "data_volta": "2027-10-26",
+      "noites": 11,
+      "preco_total": 12124,
+      "preco_pp": 6062,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T06:00:14Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-16",
+      "data_volta": "2027-10-26",
+      "noites": 10,
+      "preco_total": 12124,
+      "preco_pp": 6062,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T06:00:14Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "bilhetes": 1,
+      "data_ida": "2027-10-07",
+      "data_volta": "2027-10-17",
+      "noites": 10,
+      "preco_total": 10788,
+      "preco_pp": 5394,
+      "cias": [
+       "CA"
+      ],
+      "escalas": 1,
+      "duracao_min": 805,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T21:00:06Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-15",
+      "data_volta": "2027-10-26",
+      "noites": 11,
+      "preco_total": 15821,
+      "preco_pp": 7910.5,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "bilhetes": 2,
+      "data_ida": "2027-10-16",
+      "data_volta": "2027-10-26",
+      "noites": 10,
+      "preco_total": 12948,
+      "preco_pp": 6474,
+      "cias": null,
+      "escalas": null,
+      "duracao_min": null,
+      "bagagem_despachada": "nao_informada",
+      "confirmada": false,
+      "criado_em": "2026-12-11T05:00:08Z",
+      "perna": "rt",
+      "valido": true
+     }
+    ]
+   },
+   "_04_ler_referencias": {
+    "referencias": [
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "noites": 10,
+      "bilhetes": 2,
+      "media_7d": 12069,
+      "min_hist_anterior": 12055
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 9,
+      "bilhetes": 2,
+      "media_7d": 12347.67,
+      "min_hist_anterior": 12309
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 10,
+      "bilhetes": 1,
+      "media_7d": 10582.14,
+      "min_hist_anterior": 10273
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "noites": 9,
+      "bilhetes": 2,
+      "media_7d": 12973.33,
+      "min_hist_anterior": 12935
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "noites": 11,
+      "bilhetes": 2,
+      "media_7d": 12973.33,
+      "min_hist_anterior": 12935
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 10,
+      "bilhetes": 2,
+      "media_7d": 12347.67,
+      "min_hist_anterior": 12309
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "noites": 9,
+      "bilhetes": 2,
+      "media_7d": 15807.5,
+      "min_hist_anterior": 15762
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 11,
+      "bilhetes": 1,
+      "media_7d": 10806.67,
+      "min_hist_anterior": 10726
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 11,
+      "bilhetes": 2,
+      "media_7d": 12343.67,
+      "min_hist_anterior": 12305
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "noites": 10,
+      "bilhetes": 2,
+      "media_7d": 15807.5,
+      "min_hist_anterior": 15762
+     },
+     {
+      "rota": "GRU→FCO / BDS→GRU",
+      "noites": 11,
+      "bilhetes": 2,
+      "media_7d": 15807.5,
+      "min_hist_anterior": 15762
+     },
+     {
+      "rota": "GRU⇄FCO",
+      "noites": 9,
+      "bilhetes": 1,
+      "media_7d": 10595,
+      "min_hist_anterior": 10361
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "noites": 11,
+      "bilhetes": 2,
+      "media_7d": 12069,
+      "min_hist_anterior": 12055
+     },
+     {
+      "rota": "GRU→FCO / NAP→GRU",
+      "noites": 9,
+      "bilhetes": 2,
+      "media_7d": 12069,
+      "min_hist_anterior": 12055
+     },
+     {
+      "rota": "GRU→FCO / BRI→GRU",
+      "noites": 10,
+      "bilhetes": 2,
+      "media_7d": 12973.33,
+      "min_hist_anterior": 12935
+     }
+    ],
+    "historico": {
+     "GRU⇄FCO": 10,
+     "GRU→FCO / BDS→GRU": 5,
+     "GRU→FCO / BRI→GRU": 4,
+     "GRU→FCO / NAP→GRU": 4
+    },
+    "tipico": {
+     "GRU⇄FCO": {
+      "tipico_max": 13000,
+      "tipico_min": 8400
+     }
+    },
+    "cota_usadas": 66,
+    "horas": {
+     "ultima_busca": "11/12 18:00",
+     "horas_com_busca": 24,
+     "horas_esperadas": 24
+    }
+   }
+  }
+ }
+}

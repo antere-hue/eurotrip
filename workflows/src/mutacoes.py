@@ -71,6 +71,13 @@ MUT = [
  ('W2 guarda execução com sucesso', 'montar_w2.js+', "saveDataSuccessExecution: 'none',", "saveDataSuccessExecution: 'all',", ['W2 — 8.4']),
  ('W2 módulo editado sem regenerar o JSON', 'ranking_resumo.js=', "const RankingResumo", "// mudança\nconst RankingResumo", ['W2 — 22 completo']),
  ('W2 sem busca ok manda mesmo assim', 'resumo.js+', "if (!s.buscas_ok_na_janela) return { acao: 'nada', para: null };", "", ['W2 — 7.4']),
+ # Passo 8: Melhor por rota com as 48h e "a confirmar" no lugar dos traços.
+ ('passo 8: Melhor por rota volta a usar só a janela', 'ranking_resumo.js+', "avaliar((dados.ofertas_48h || []).concat(dados.ofertas || []), ctx, cfg)", "avaliar(dados.ofertas || [], ctx, cfg)", ['W2 — passo 8: Melhor', 'W2 real 11/12']),
+ ('passo 8: empate fica com a mais velha', 'ranking_resumo.js+', "Date.parse(c.oferta.criado_em) - Date.parse(a.oferta.criado_em)", "Date.parse(a.oferta.criado_em) - Date.parse(c.oferta.criado_em)", ['W2 — passo 8: Melhor']),
+ ('passo 8: o 03 lê só 12h', 'montar_w2.js+', "r.criado_em >= t.fim - interval '48 hours'", "r.criado_em >= t.fim - interval '12 hours'", ['W2 — passo 8: Melhor']),
+ ('passo 8: o 05 não passa as 48h', 'montar_w2.js+', "ofertas_48h: o.ofertas_48h || [], ", "", ['W2 — passo 8: Melhor']),
+ ('passo 8: calendário volta a "cia — · escalas — · duração —"', 'mensagem.js+', "if (o.confirmada !== true && semDetalhe(o)) return", "if (false) return", ['W2 — passo 8: oferta', 'W2 real 11/12']),
+ ('passo 8: Aviasales sem "a confirmar"', 'mensagem.js+', "(o.confirmada === true ? '' : ' · a confirmar')", "''", ['W2 — passo 8: oferta']),
  ('6b: fixture real com token', 'aviasales_prices_for_dates.json@', '"link": "/search/GRU0810FCO17101"', '"link": "/search/GRU0810FCO17101?t=CA1822"', ['invariantes — fixtures']),
 ]
 ok = True

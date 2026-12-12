@@ -41,7 +41,7 @@ const r = $('04_ler_referencias').first().json;
 const link_painel = null;
 const res = RankingResumo.montar({
   janela: j, fim_utc: o.fim_utc, ofertas: o.ofertas || [], ofertas_anteriores: o.ofertas_anteriores || [],
-  buscas: o.buscas || {}, total_ofertas: o.total_ofertas, referencias: r.referencias || [], historico: r.historico || {},
+  ofertas_48h: o.ofertas_48h || [], buscas: o.buscas || {}, total_ofertas: o.total_ofertas, referencias: r.referencias || [], historico: r.historico || {},
   tipico: r.tipico || {}, horas: r.horas || {}, cota_usadas: r.cota_usadas, link_painel,
 }, cfg);
 return [{ json: res }];`,
@@ -101,6 +101,18 @@ select
               'pernoite_conexao', o.pernoite_conexao, 'bagagem_despachada', o.bagagem_despachada, 'nivel_google', o.nivel_google)
               order by o.preco_total)
             from o where o.criado_em < t.inicio and o.valido), '[]'::jsonb) as ofertas_anteriores,
+  -- Passo 8: "Melhor por rota" usa o último valor conhecido. As 20 válidas mais baratas de cada rota nas 48h até o fim
+  -- da janela; o 05 aplica a qualidade (4.3) e fica com a melhor, com a idade.
+  coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'rota', x.rota, 'perna', x.perna, 'bilhetes', x.bilhetes, 'data_ida', x.data_ida,
+              'data_volta', x.data_volta, 'noites', x.noites, 'preco_total', x.preco_total, 'preco_pp', x.preco_pp, 'cias', x.cias,
+              'escalas', x.escalas, 'via', x.via, 'duracao_min', x.duracao_min, 'espera_conexao_min', x.espera_conexao_min,
+              'pernoite_conexao', x.pernoite_conexao, 'bagagem_despachada', x.bagagem_despachada, 'confirmada', x.confirmada,
+              'valido', x.valido, 'nivel_google', x.nivel_google,
+              'criado_em', to_char(x.criado_em at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')) order by x.rota, x.preco_total)
+            from (select r.*, row_number() over (partition by r.rota order by r.preco_total, r.criado_em desc) as n
+                  from voos.ofertas r
+                  where r.valido and r.perna = 'rt' and r.criado_em >= t.fim - interval '48 hours' and r.criado_em < t.fim) x
+            where x.n <= 20), '[]'::jsonb) as ofertas_48h,
   (select count(*) from voos.ofertas x where x.valido and x.criado_em >= t.inicio and x.criado_em < t.fim)::int as total_ofertas,
   (select jsonb_build_object('ok', count(*) filter (where b.status = 'ok'), 'sem_tarifa', count(*) filter (where b.status = 'sem_tarifa'),
                              'erro', count(*) filter (where b.status not in ('ok', 'sem_tarifa')))

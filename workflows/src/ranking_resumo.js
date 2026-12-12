@@ -77,6 +77,7 @@ const RankingResumo = (function () {
   // dados (do 02, 03 e 04):
   //   janela: Resumo.janela(...); fim_utc: ISO do fim da janela
   //   ofertas / ofertas_anteriores: linhas rt da janela e da janela anterior (válidas e inválidas)
+  //   ofertas_48h: as linhas rt válidas mais baratas de cada rota nas 48h até o fim da janela (Melhor por rota)
   //   buscas: { ok, sem_tarifa, erro }; total_ofertas: ofertas válidas de qualquer perna na janela
   //   referencias: [{ rota, noites, bilhetes, min_hist_anterior, media_7d }] (até o dia do resumo, sem ele)
   //   historico: { rota: dias }; tipico: { rota: { tipico_min, tipico_max } }
@@ -103,11 +104,18 @@ const RankingResumo = (function () {
     const atual = top(itens, cfg);
     const antes = top(avaliar(dados.ofertas_anteriores, ctx, cfg), cfg);
 
+    // 7.2 (passo 8): "Melhor por rota" usa o último valor conhecido, com a idade, e não só a janela. Os calendários de
+    // volta rodam às 3h e às 4h; só com a janela, às 12h e às 19h as rotas com volta pelo Sul cairiam sempre em "sem
+    // oferta". Por isso: a melhor oferta válida das últimas 48h (ofertas_48h, do 03) junto com as da janela. No empate
+    // de preço, a mais nova.
+    const recentes = avaliar((dados.ofertas_48h || []).concat(dados.ofertas || []), ctx, cfg);
+    for (const x of recentes) x.idade = idade(x.oferta.criado_em, dados.fim_utc);
     const melhor_por_rota = [];
     const semOferta = [];
     for (const rota of cfg.rotas) {
-      const b = itens.filter((x) => x.av.elegivel && x.oferta.rota === rota)
-        .sort((a, c) => Number(a.oferta.preco_total) - Number(c.oferta.preco_total))[0];
+      const b = recentes.filter((x) => x.av.elegivel && x.oferta.rota === rota)
+        .sort((a, c) => Number(a.oferta.preco_total) - Number(c.oferta.preco_total) ||
+          Date.parse(c.oferta.criado_em) - Date.parse(a.oferta.criado_em))[0];
       if (!b) { semOferta.push(rotuloRota(rota)); continue; }
       const t = (dados.tipico || {})[rota] || {};
       const min = minRota[rota] === undefined ? null : minRota[rota];
@@ -125,7 +133,7 @@ const RankingResumo = (function () {
     const nInv = Object.keys(invalidas).reduce((s, k) => s + invalidas[k], 0);
     const avisos = [];
     if (nInv) avisos.push('⚠️ ' + nInv + ' oferta(s) inválida(s) na janela, fora do ranking (' + Object.keys(invalidas).map((k) => k + ': ' + invalidas[k]).join(', ') + ')');
-    if (semOferta.length) avisos.push('⚠️ sem oferta válida nesta janela: ' + semOferta.join(', '));
+    if (semOferta.length) avisos.push('⚠️ sem oferta válida nas últimas 48h: ' + semOferta.join(', '));
     const h = dados.horas || {};
     const usadas = Number(dados.cota_usadas || 0);
     const status = {

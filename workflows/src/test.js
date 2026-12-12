@@ -242,7 +242,7 @@ teste('invariantes — fixtures: sintéticas marcadas como tal; as de fixtures/ 
   for (const n of fs.readdirSync(FIX).filter((x) => x.endsWith('.json'))) assert.strictEqual(fixture(n)._sintetico, true, n);
   const reais = fs.readdirSync(FIX_REAL).filter((x) => x.endsWith('.json'));
   assert.deepStrictEqual(reais.sort(), ['aviasales_prices_for_dates.json', 'google_flights_calendar_type1.json', 'google_flights_calendar_type2.json',
-    'google_flights_calendar_type2_sem_resultados.json', 'google_flights_type1.json', 'w2_janelas_2026-12-08.json']);
+    'google_flights_calendar_type2_sem_resultados.json', 'google_flights_type1.json', 'w2_janelas_2026-12-08.json', 'w2_janelas_2026-12-11.json']);
   for (const n of reais) {
     const f = real(n);
     assert.strictEqual(f._real, true, n);
@@ -1669,7 +1669,7 @@ teste('W2 — 05: forte candidato em bloco e no Top, rótulos do 🟡, 2 bilhete
   assert.ok(t.includes('GRU→FCO / NAP→GRU · bilhetes separados · vs 1 bilhete GRU⇄FCO R$ 9.900 (economia R$ 600)'));
   assert.ok(t.includes('• GRU⇄FCO (opções 1 e 2): *R$ 9.000* (02/10) · 🔥 novo mínimo · típico Google R$ 9.500–R$ 12.000'));
   assert.ok(t.includes('• GRU→FCO / NAP→GRU (opção 1): *R$ 9.300*') && t.includes('• GRU→FCO / BRI→GRU (opção 1): *R$ 9.950*'));
-  assert.ok(t.includes('⚠️ sem oferta válida nesta janela: GRU→FCO / BDS→GRU (opção 1)'));
+  assert.ok(t.includes('⚠️ sem oferta válida nas últimas 48h: GRU→FCO / BDS→GRU (opção 1)'));
   assert.ok(t.includes('⚠️ 1 oferta(s) inválida(s) na janela, fora do ranking (suspeito_pp: 1)'));
   assert.ok(t.includes('cota SerpApi 50/250 (20%)'));
   assert.ok(!t.includes('📊'), 'linha do painel sem token');
@@ -1733,6 +1733,71 @@ teste('W2 real 08/12 — as 3 janelas lidas do banco: veredito 🔴 (acima do te
     assert.strictEqual(new Set(linhas).size, linhas.length, h + 'h: linha repetida no Top');
     assert.ok(!ver[h].r5.texto.includes('📊'));
   }
+});
+
+teste('W2 — passo 8: Melhor por rota com o último valor das 48h e a idade; aviso só sem nada em 48h; o 03 lê as 48h', () => {
+  const jan = OF2(10500);
+  // NAP: nada na janela, mas o calendário de volta das 3h/4h deixou uma oferta há 14h (fim da janela 19h = 22:00Z).
+  const nap = OF2(12124, { rota: 'GRU→FCO / NAP→GRU', bilhetes: 2, data_ida: '2027-10-21', data_volta: '2027-11-01', noites: 11,
+    cias: null, escalas: null, via: null, duracao_min: null, criado_em: '2026-12-10T08:00:00Z' });
+  // BRI: duas de mesmo preço nas 48h; vale a mais nova.
+  const briVelha = OF2(12948, { rota: 'GRU→FCO / BRI→GRU', bilhetes: 2, data_ida: '2027-10-16', data_volta: '2027-10-26', criado_em: '2026-12-09T08:00:00Z' });
+  const briNova = OF2(12948, { rota: 'GRU→FCO / BRI→GRU', bilhetes: 2, data_ida: '2027-10-20', data_volta: '2027-10-30', criado_em: '2026-12-10T08:00:00Z' });
+  // BDS: só uma oferta que reprova na qualidade (2 escalas): não conta.
+  const bds = OF2(15000, { rota: 'GRU→FCO / BDS→GRU', bilhetes: 2, escalas: 2, criado_em: '2026-12-10T08:00:00Z' });
+  // Uma das 48h mais barata que a da janela, na GRU⇄FCO: o Melhor por rota mostra ela, o Top não.
+  const fcoVelha = OF2(10400, { data_ida: '2027-10-01', data_volta: '2027-10-11', cias: null, escalas: null, via: null, duracao_min: null, criado_em: '2026-12-10T06:00:00Z' });
+  const r = resumoW2(19, { ofertas: [jan], ofertas_48h: [nap, briVelha, briNova, bds, fcoVelha] });
+  const t = r.r5.texto;
+  assert.ok(t.includes('• GRU→FCO / NAP→GRU (opção 1): *R$ 12.124* (21/10)') && t.includes('· há 14h'), 'NAP sem o valor das 48h');
+  assert.ok(t.includes('• GRU→FCO / BRI→GRU (opção 1): *R$ 12.948* (20/10)'), 'empate: não ficou com a mais nova');
+  assert.ok(t.includes('• GRU⇄FCO (opções 1 e 2): *R$ 10.400* (01/10)') && t.includes('· há 16h'), 'GRU⇄FCO sem o mínimo das 48h');
+  assert.ok(t.includes('⚠️ sem oferta válida nas últimas 48h: GRU→FCO / BDS→GRU (opção 1)'), 'BDS sem aviso');
+  assert.ok(!t.includes('nesta janela'), 'aviso antigo da janela');
+  assert.ok(t.includes('1. 🔴 *R$ 10.500*') || t.includes('1. 🟡 *R$ 10.500*'), 'o Top passou a usar as 48h');
+  assert.ok(!/^\d\. .*R\$ 10\.400/m.test(t), 'a das 48h entrou no Top');
+  const q = noW2('03_ler_ofertas_janela').parameters.query;
+  assert.ok(/as ofertas_48h/.test(q) && /criado_em >= t\.fim - interval '48 hours' and r\.criado_em < t\.fim/.test(q) && /r\.valido and r\.perna = 'rt'/.test(q));
+  assert.ok(/ofertas_48h: o\.ofertas_48h \|\| \[\]/.test(noW2('05_ranking_veredito').parameters.jsCode));
+});
+
+teste('W2 — passo 8: oferta não confirmada diz "só preço (calendário), a confirmar"; com detalhes, "a confirmar"; vale no 🔴', () => {
+  const cal = OF2(11000, { cias: null, escalas: null, via: null, duracao_min: null });
+  const avi = OF2(11100, { data_ida: '2027-10-06', data_volta: '2027-10-16', cias: ['CA'], escalas: 1, via: null, duracao_min: 805 });
+  const conf = OF2(11200, { data_ida: '2027-10-07', data_volta: '2027-10-17', confirmada: true, link: 'https://www.google.com/travel/flights?tfs=Y' });
+  const t = resumoW2(19, { ofertas: [cal, avi, conf] }, { referencias: [{ rota: 'GRU⇄FCO', noites: 10, bilhetes: 1, min_hist_anterior: 9000, media_7d: 9100 }] }).r5.texto;
+  assert.ok(t.includes('1. 🔴 *R$ 11.000*'), 'não é 🔴');
+  assert.ok(t.includes('📅 05/10 → 15/10 · 10 noites · só preço (calendário), a confirmar\n'), 'calendário');
+  assert.ok(t.includes('📅 06/10 → 16/10 · 10 noites · CA · 1 escala · 13h25 · a confirmar\n'), 'Aviasales');
+  assert.ok(t.includes('📅 07/10 → 17/10 · 10 noites · XA · 1 escala (LIS) · 15h00\n'), 'confirmada');
+  assert.ok(!t.includes('cia —') && !t.includes('escalas —') && !t.includes('duração —'));
+});
+
+teste('W2 real 11/12 — as 3 janelas lidas do banco com as 48h: as voltas pelo Sul aparecem às 12h e às 19h, com a idade', () => {
+  const f = real('w2_janelas_2026-12-11.json');
+  const ver = {};
+  for (const h of [7, 12, 19]) {
+    const d = f.janelas[String(h)];
+    const d3 = d._03_ler_ofertas_janela;
+    const s = {};
+    rodarW2('00_config', s);
+    rodarW2('02_definir_janela', s, { now: agoraSP('2026-12-11', h) });
+    s['03_ler_ofertas_janela'] = [{ json: { fim_utc: d3.meta.fim_utc, ofertas: d3.ofertas, ofertas_anteriores: d3.anteriores, ofertas_48h: d3.ofertas_48h,
+      total_ofertas: d3.meta.total_ofertas, buscas: d3.meta.buscas } }];
+    s['04_ler_referencias'] = [{ json: d._04_ler_referencias }];
+    const r5 = rodarW2('05_ranking_veredito', s)[0].json;
+    const r6 = rodarW2('06_vale_enviar', s, { entrada: [{ json: r5 }], estado: {} });
+    ver[h] = { t: r5.texto, acao: r6.length ? r6[0].json.acao : 'nada' };
+  }
+  assert.deepStrictEqual([ver[7].acao, ver[12].acao, ver[19].acao], ['completa', 'completa', 'completa']);
+  for (const h of [12, 19]) {
+    assert.ok(!ver[h].t.includes('sem oferta válida'), h + 'h: rota sem oferta');
+    assert.ok(ver[h].t.includes('• GRU→FCO / NAP→GRU (opção 1): *R$ 12.124*') && ver[h].t.includes('• GRU→FCO / BDS→GRU (opção 1): *R$ 15.821*'), h + 'h');
+  }
+  assert.ok(ver[19].t.includes('• GRU⇄FCO (opções 1 e 2): *R$ 10.506* (01/10) · mín. anterior R$ 10.273 · típico Google R$ 8.400–R$ 13.000 · há 19h'));
+  assert.ok(ver[7].t.includes('1. 🔴 *R$ 10.506* (R$ 5.253/pp) · GRU⇄FCO · 1 bilhete\n   📅 01/10 → 11/10 · 10 noites · só preço (calendário), a confirmar\n'));
+  assert.ok(ver[12].t.includes('British Airways · 1 escala (LHR) · 15h20\n'), 'confirmada com "a confirmar"');
+  for (const h of [7, 12, 19]) assert.ok(!/cia —|escalas —|duração —/.test(ver[h].t), h + 'h: traço no lugar do detalhe');
 });
 
 for (const t of testes) {

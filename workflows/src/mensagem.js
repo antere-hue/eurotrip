@@ -25,6 +25,14 @@ const Mensagem = (function () {
     return o.escalas + (Number(o.escalas) === 1 ? ' escala' : ' escalas') + via;
   }
   const cias = (o) => (o.cias && o.cias.length ? o.cias.join(', ') : 'cia —');
+  // Passo 8: oferta não confirmada por busca detalhada. Do calendário, só há preço: no lugar de "cia — · escalas — ·
+  // duração —", diz isso. Com detalhes (Aviasales), mostra os detalhes e avisa que falta confirmar.
+  const semDetalhe = (o) => !(o.cias && o.cias.length) && (o.escalas === null || o.escalas === undefined) &&
+    (o.duracao_min === null || o.duracao_min === undefined);
+  function detalhes(o) {
+    if (o.confirmada !== true && semDetalhe(o)) return 'só preço (calendário), a confirmar';
+    return cias(o) + ' · ' + escalas(o) + ' · ' + duracao(o.duracao_min) + (o.confirmada === true ? '' : ' · a confirmar');
+  }
   const bilhetes = (o) => (Number(o.bilhetes) === 2 ? 'bilhetes separados' : '1 bilhete');
   function bagagem(o) {
     if (o.bagagem_despachada === 'incluida') return 'bagagem despachada incluída';
@@ -63,7 +71,7 @@ const Mensagem = (function () {
     return [
       '⭐ *FORTE CANDIDATO* (histórico insuficiente: ' + dias + ' de ' + cfg.dias_minimos_historico + ' dias)',
       '*' + reais(o.preco_total) + '* (' + reais(o.preco_pp) + '/pp) · ' + o.rota + ' · ' + bilhetes(o) + comparacao(item),
-      '📅 ' + ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + o.noites + ' noites · ' + cias(o) + ' · ' + escalas(o) + ' · ' + duracao(o.duracao_min),
+      '📅 ' + ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + o.noites + ' noites · ' + detalhes(o),
       '🧳 ' + bagagem(o) + ' · Google: abaixo da faixa típica' + (f ? ' (' + f + ')' : ''),
     ].concat(links(o)).join('\n');
   }
@@ -74,7 +82,7 @@ const Mensagem = (function () {
     const marca = item.av.forte_candidato ? ' ⭐' : '';
     const linhas = [
       i + '. ' + item.av.cor + marca + ' *' + reais(o.preco_total) + '* (' + reais(o.preco_pp) + '/pp) · ' + o.rota + ' · ' + bilhetes(o) + comparacao(item),
-      '   📅 ' + ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + o.noites + ' noites · ' + cias(o) + ' · ' + escalas(o) + ' · ' + duracao(o.duracao_min),
+      '   📅 ' + ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + o.noites + ' noites · ' + detalhes(o),
       '   ' + bagagem(o) + (item.variacao ? ' · ' + item.variacao : '') + ' · mín. anterior ' + reais(r.min_hist_anterior) +
         ' · média 7d ' + reais(r.media_7d) + ' · ' + (item.idade || 'idade —'),
     ];
@@ -133,7 +141,7 @@ const Mensagem = (function () {
     return [
       cab, '',
       '🟢 🔥 *novo mínimo* · *' + reais(o.preco_total) + '* (' + reais(o.preco_pp) + '/pp) · ' + o.rota + ' · ' + bilhetes(o) + comparacao(item),
-      '📅 ' + ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + o.noites + ' noites · ' + cias(o) + ' · ' + escalas(o) + ' · ' + duracao(o.duracao_min),
+      '📅 ' + ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + o.noites + ' noites · ' + detalhes(o),
       '🧳 ' + bagagem(o) + ' · mín. anterior ' + reais(r.min_hist_anterior) + ' · média 7d ' + reais(r.media_7d),
     ].concat(links(o)).join('\n');
   }

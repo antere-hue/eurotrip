@@ -12,11 +12,11 @@
     "buscas.js": "85d74522e8b83e7ffb021995f8a40f474af278dc3db2f32d42dd2ea97a2c008a",
     "normalizar_aviasales.js": "fe59664a6a770db3a6d9c747e23d1277b4cc70cfe0165f3a11006e866e5a37cf",
     "alertas.js": "b4892c8da457f9ac98544ae484016dfb83ee341e83075ac406499a67b7fe05a0",
-    "mensagem.js": "a85017efa35b8adee6cab1984131457b8925f48f9eb3028a35f3779e641517d3",
+    "mensagem.js": "9aa00643cf6fde6d7ad45dca4f90de0e8311b44935e83ad75c2f7cde69ae76dc",
     "alvo_detalhe.js": "933f5207fa41556e3c5f444c762320bbf65adf1ced253cd06e692276e838da68",
     "aviasales_query.js": "fdcb39ba065a410fa331db5f61f188b8a197e870ee9b1e838f2b289927bb01d0",
     "resumo.js": "3c2b24123c46b8488890447b894a15c62bc6173a76f6e6cf4a5c63e246b67b6b",
-    "ranking_resumo.js": "4155e9b37e5ea634b33224800f147d05d49b88347adda91d934dab4e845a231e"
+    "ranking_resumo.js": "ea68916495a082c268012eade1a274534fd8ab8fb6f9e8b109de37ce0dcb5115"
   },
   "copias_nos_nodes": [
     {
@@ -215,7 +215,7 @@
           },
           {
             "arquivo": "mensagem.js",
-            "sha256": "a85017efa35b8adee6cab1984131457b8925f48f9eb3028a35f3779e641517d3"
+            "sha256": "9aa00643cf6fde6d7ad45dca4f90de0e8311b44935e83ad75c2f7cde69ae76dc"
           }
         ]
       },
@@ -276,7 +276,7 @@
           },
           {
             "arquivo": "mensagem.js",
-            "sha256": "a85017efa35b8adee6cab1984131457b8925f48f9eb3028a35f3779e641517d3"
+            "sha256": "9aa00643cf6fde6d7ad45dca4f90de0e8311b44935e83ad75c2f7cde69ae76dc"
           },
           {
             "arquivo": "resumo.js",
@@ -284,7 +284,7 @@
           },
           {
             "arquivo": "ranking_resumo.js",
-            "sha256": "4155e9b37e5ea634b33224800f147d05d49b88347adda91d934dab4e845a231e"
+            "sha256": "ea68916495a082c268012eade1a274534fd8ab8fb6f9e8b109de37ce0dcb5115"
           }
         ]
       },
