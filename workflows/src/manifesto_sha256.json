@@ -17,7 +17,7 @@
     "aviasales_query.js": "fdcb39ba065a410fa331db5f61f188b8a197e870ee9b1e838f2b289927bb01d0",
     "resumo.js": "3c2b24123c46b8488890447b894a15c62bc6173a76f6e6cf4a5c63e246b67b6b",
     "ranking_resumo.js": "ea68916495a082c268012eade1a274534fd8ab8fb6f9e8b109de37ce0dcb5115",
-    "painel.js": "936db48f61b3bef6d05b2c446f6b983c55b8713cf7c3eb6ed31f84f99202ec5e",
+    "painel.js": "af8b7afd8500d8ced4ddc00dadf736df8bd1706a30d5951f705070f47feed8e0",
     "painel_token.js": "99c73bba4744366ce6daa5cb7ee7defd6bdc390208a1e4b7e4b7dfa31e1eac66"
   },
   "copias_nos_nodes": [
@@ -354,7 +354,7 @@
           },
           {
             "arquivo": "painel.js",
-            "sha256": "936db48f61b3bef6d05b2c446f6b983c55b8713cf7c3eb6ed31f84f99202ec5e"
+            "sha256": "af8b7afd8500d8ced4ddc00dadf736df8bd1706a30d5951f705070f47feed8e0"
           }
         ]
       }

@@ -1943,6 +1943,9 @@ teste('W3 — as 5 abas com dados reais: total para 2 e por pessoa, idade por ro
   assert.ok(/acima do teto|abaixo do teto/.test(r), 'distância do teto');
   assert.ok(r.includes('<span class="selo">1 bilhete</span>'));
   assert.ok(r.includes('Melhor por rota'), 'o texto do resumo');
+  assert.ok(r.includes('Os dois roteiros') && r.includes('Opção 1 · Roma e Sul') && r.includes('Opção 2 · Roma, Veneza e Florença'), 'decisão 46: os dois roteiros');
+  assert.ok(/Opção 2 · Roma, Veneza e Florença<\/b><br><small>[^<]*<\/small><\/td><td>(<b>[^<]*<\/b><br><small>GRU⇄FCO|sem oferta)/.test(r), 'opção 2 só pela GRU⇄FCO');
+  assert.ok(/GRU→FCO \/ NAP→GRU<br><small>opção 1<\/small>/.test(r) && /GRU⇄FCO<br><small>opções 1 e 2<\/small>/.test(r), 'rota diz a que roteiro serve');
   const g = paginaW3('grafico', FW3.grafico).html;
   assert.strictEqual((g.match(/<svg /g) || []).length, 4, 'duas linhas do tempo e dois mapas');
   assert.ok(g.includes('preço de rastreio (calendário)') && g.includes('ofertas confirmadas'), 'as duas camadas separadas');

@@ -120,6 +120,14 @@ const Painel = (function () {
     return s + '</svg><p class="legenda">Ida em outubro de 2027. Número na célula: total para 2, em milhares de reais. Verde é o mais barato do mapa; vermelho, o mais caro.</p>';
   }
 
+  // Decisão 46 (09/12/2026): descrição do roteiro, não número de regra; por isso fica aqui, e não no config.js.
+  const ROTEIROS = [
+    { nome: 'Opção 1 · Roma e Sul', descricao: 'volta por Roma, Nápoles, Bari ou Brindisi',
+      rotas: ['GRU⇄FCO', 'GRU→FCO / NAP→GRU', 'GRU→FCO / BRI→GRU', 'GRU→FCO / BDS→GRU'] },
+    { nome: 'Opção 2 · Roma, Veneza e Florença', descricao: 'só de trem, ida e volta por Roma', rotas: ['GRU⇄FCO'] },
+  ];
+  const serveA = (rota) => (rota === 'GRU⇄FCO' ? 'opções 1 e 2' : 'opção 1');
+
   // ------------------------------------------------------------------ abas
   // resumo: d = linhas do 04a; extra.texto = o texto do resumo do W2 (RankingResumo.montar), sem a linha do painel.
   function abaResumo(d, cfg, agora, extra) {
@@ -129,15 +137,24 @@ const Painel = (function () {
       const m = melhor[o.rota];
       if (!m || Number(o.preco_total) < Number(m.preco_total)) melhor[o.rota] = o;
     }
+    // Decisão 46: duas opções de roteiro. A GRU⇄FCO serve às duas; as voltas pelo Sul, só à opção 1.
+    const roteiros = ROTEIROS.map((rt) => {
+      const o = rt.rotas.map((r) => melhor[r]).filter(Boolean).sort((a, b) => Number(a.preco_total) - Number(b.preco_total))[0];
+      const corpo = !o ? 'sem oferta válida nas últimas 48h'
+        : '<b>' + esc(total2(o.preco_total)) + '</b><br><small>' + esc(o.rota + ' · ' + ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' +
+          (Number(o.bilhetes) === 2 ? 'bilhetes separados' : '1 bilhete') + ' · ' + (o.confirmada ? 'confirmada' : 'a confirmar')) + '</small>';
+      return '<tr><td><b>' + esc(rt.nome) + '</b><br><small>' + esc(rt.descricao) + '</small></td><td>' + corpo + '</td></tr>';
+    }).join('');
     const linhas = cfg.rotas.map((r) => {
       const o = melhor[r];
-      if (!o) return '<tr><td>' + esc(r) + '</td><td colspan="4">sem oferta válida nas últimas 48h</td></tr>';
+      if (!o) return '<tr><td>' + esc(r) + '<br><small>' + esc(serveA(r)) + '</small></td><td colspan="4">sem oferta válida nas últimas 48h</td></tr>';
       const dist = Number(cfg.teto_total) - Number(o.preco_total);
       const selo = Number(o.bilhetes) === 2 ? '<span class="selo dois">bilhetes separados</span>' : '<span class="selo">1 bilhete</span>';
-      return '<tr><td>' + esc(r) + '</td><td><b>' + esc(total2(o.preco_total)) + '</b><br><small>' + esc(ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + (o.confirmada ? 'confirmada' : 'a confirmar')) + '</small></td><td>' + selo +
+      return '<tr><td>' + esc(r) + '<br><small>' + esc(serveA(r)) + '</small></td><td><b>' + esc(total2(o.preco_total)) + '</b><br><small>' + esc(ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + (o.confirmada ? 'confirmada' : 'a confirmar')) + '</small></td><td>' + selo +
         '</td><td class="' + (dist >= 0 ? 'abaixo' : 'acima') + '">' + esc(dist >= 0 ? reais(dist) + ' abaixo do teto' : reais(-dist) + ' acima do teto') + '</td><td>' + esc(idade(o.criado_em, agora)) + '</td></tr>';
     }).join('');
-    return '<section><h2>Distância do teto (' + esc(reais(cfg.teto_total)) + ' para 2)</h2><p class="nota">A melhor oferta válida de cada rota nas últimas 48h.</p><table><tr><th>Rota</th><th>Melhor</th><th>Bilhetes</th><th>Teto</th><th>Idade</th></tr>' + linhas + '</table></section>' +
+    return '<section><h2>Os dois roteiros</h2><p class="nota">A melhor oferta válida das últimas 48h para cada opção de roteiro.</p><table><tr><th>Roteiro</th><th>Melhor</th></tr>' + roteiros + '</table></section>' +
+      '<section><h2>Distância do teto (' + esc(reais(cfg.teto_total)) + ' para 2)</h2><p class="nota">A melhor oferta válida de cada rota nas últimas 48h.</p><table><tr><th>Rota</th><th>Melhor</th><th>Bilhetes</th><th>Teto</th><th>Idade</th></tr>' + linhas + '</table></section>' +
       '<section><h2>Último resumo</h2><div class="whats">' + textoWhatsApp(extra && extra.texto) + '</div></section>';
   }
 
