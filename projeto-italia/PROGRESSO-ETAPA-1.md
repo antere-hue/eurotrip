@@ -803,6 +803,18 @@ repositório (md5 dos parâmetros e das conexões) antes de rodar. Executado **u
   contêm o segredo (conferido dentro do banco, só verdadeiro/falso). Não apaguei.
 - O segredo não apareceu em nenhuma saída, mensagem ou arquivo.
 
+### D. Resumo extra com a linha 📊 (12/12/2026, 21h49)
+
+O Rodrigo pediu o link ainda hoje, para ele e para a Fabi, e escolheu no cartão "Rodar o W2 agora, uma vez". A execução
+pelo MCP do n8n foi bloqueada primeiro pelo modo automático (precisou do cartão) e depois porque o W2 tinha
+`availableInMCP: false`. Por isso: `availableInMCP` ligado (snapshot `mws_w8uMf4HGVcDp`), **uma** execução da versão
+publicada (186779, modo `trigger`, às 21h49, janela das 19h reenviada com a linha 📊) e `availableInMCP` desligado logo
+depois (snapshot `mws_Q7aRGC7qLkm7`). A versão continuou `5024ec0b`, publicada; as outras configurações não mudaram.
+
+- O W4 não foi chamado. A execução 186779 ficou no banco com status `running`, como a 186626; os dados dela não
+  contêm o segredo (conferido dentro do banco, só verdadeiro/falso).
+- A chegada da mensagem fica para o Rodrigo confirmar.
+
 **Falta:** ver a linha 📊 no resumo das 7h de 13/12/2026.
 
 ## Repositório
