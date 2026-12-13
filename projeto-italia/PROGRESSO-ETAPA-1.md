@@ -22,7 +22,7 @@ Atualizado em 09/12/2026.
 | 6 | Ativar o W1, coletar 48h | **6a, 6a.2, decisão 44 e 6a.3 concluídos em 03/12/2026** (W1 ativo, chave fora das execuções, "sem resultados" vira `sem_tarifa`, W4 publicado e provado); **6b concluído em 09/12/2026** (A1 a A9 respondidos, respostas reais no repositório, repositório igual ao que está no ar). **Passo 6 concluído.** Ressalva: a documentação do Aviasales (A5) foi lida pelo resumo da busca, não pela página |
 | 7 | Construir o W2 inativo | **Concluído em 09/12/2026** (W1 ajustado pelas decisões 47 a 49, W2 inativo, `saveDataSuccessExecution` do W1 em `none`, nota do W4) |
 | 8 | Ativar o W2, desativar o monitor antigo | **Concluído 12/12/2026** |
-| 9 | Inserir o token e construir o W3 | **Concluído 12/12/2026** (linha 📊 a conferir no resumo das 7h de 13/12) |
+| 9 | Inserir o token e construir o W3 | **Concluído 12/12/2026** |
 | 10 | Verificação externa (UptimeRobot) | Não começado |
 | 11 | Esperar 14 dias de histórico | Não começado |
 
@@ -813,9 +813,9 @@ depois (snapshot `mws_Q7aRGC7qLkm7`). A versão continuou `5024ec0b`, publicada;
 
 - O W4 não foi chamado. A execução 186779 ficou no banco com status `running`, como a 186626; os dados dela não
   contêm o segredo (conferido dentro do banco, só verdadeiro/falso).
-- A chegada da mensagem fica para o Rodrigo confirmar.
+- **Confirmado pelo Rodrigo às 21h52:** o resumo chegou com a linha 📊 e o link abriu o painel.
 
-**Falta:** ver a linha 📊 no resumo das 7h de 13/12/2026.
+**Passo 9 concluído em 12/12/2026.**
 
 ## Repositório
 
