@@ -815,6 +815,20 @@ depois (snapshot `mws_Q7aRGC7qLkm7`). A versão continuou `5024ec0b`, publicada;
   contêm o segredo (conferido dentro do banco, só verdadeiro/falso).
 - **Confirmado pelo Rodrigo às 21h52:** o resumo chegou com a linha 📊 e o link abriu o painel.
 
+### E. Os dois roteiros no painel (12/12/2026, 22h03, com a janela de aprovação do Rodrigo)
+
+O Rodrigo lembrou que tínhamos combinado dois roteiros (decisão 46). A aba Resumo do W3 passa a abrir com a seção
+**"Os dois roteiros"**: a melhor oferta válida das últimas 48h para a opção 1 (Roma e Sul, volta por FCO, NAP, BRI ou
+BDS) e para a opção 2 (Roma, Veneza e Florença, só GRU⇄FCO). Na tabela "Distância do teto", cada rota diz a qual opção
+serve. Código no `painel.js` e no `05_montar_html`, commit 6fcb189; runner 118 de 118, saída 0.
+
+- **W3** (`0jlXX3Mn1nJzJyGu`): gravado só o array de nós (snapshot `mws_Mbu5MoEphhy7`). Antes, conferido no banco: os
+  20 outros nós iguais ao repositório e o `05_montar_html` em `91af17d4…`. Depois: os **21 nós iguais ao repositório**
+  por md5, só o `05_montar_html` mudou (`91af17d4…` → **`2fb511dc…`**); conexões `bd4a7e0e…` (iguais); credenciais
+  as mesmas (dentro do md5 de cada nó); `active: true`; versão `fbf9f85a` → **`be59c323`**, com
+  `versionId = activeVersionId`.
+- Nenhuma execução manual.
+
 **Passo 9 concluído em 12/12/2026.**
 
 ## Repositório
