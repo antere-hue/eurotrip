@@ -829,6 +829,8 @@ serve. Código no `painel.js` e no `05_montar_html`, commit 6fcb189; runner 118 
   `versionId = activeVersionId`.
 - Nenhuma execução manual.
 
+**Conferência do resumo das 7h de 13/12/2026 (feita às 7h10):** nenhuma execução de erro do W2 e nenhuma chamada do W4 desde as 7h; W2 ativo, `versionId = activeVersionId = 5024ec0b`; 1 token vigente (só contagem); o `05_montar_html` do W3 no ar com o md5 do repositório (`2fb511dc…`).
+
 **Passo 9 concluído em 12/12/2026.**
 
 ## Repositório
