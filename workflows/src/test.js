@@ -1804,7 +1804,7 @@ teste('W2 real 11/12 — as 3 janelas lidas do banco com as 48h: as voltas pelo 
 
 // ================================================================== W3: o painel (passo 9, seções 7.1, 7.5 e 7.6)
 
-const W3_ARQ = path.join(SRC, '..', 'Voos_Italia_Painel_GET.json');
+const W3_ARQ = path.join(SRC, '..', 'v13', 'Voos_Italia_Painel_GET.json'); // v13 congelada para reversão; a v14 tem os testes em v14/
 const W3 = JSON.parse(fs.readFileSync(W3_ARQ, 'utf8'));
 const noW3 = (nome) => W3.nodes.find((n) => n.name === nome);
 const Painel = require(path.join(SRC, 'painel.js'));

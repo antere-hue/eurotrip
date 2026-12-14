@@ -1,0 +1,747 @@
+{
+  "_sintetico": true,
+  "_nota": "Saída do 04 da aba grafico (W3 v14) num Postgres 16 local com dados sintéticos (resumo de 10/04/2027).",
+  "ok": true,
+  "serie": [
+    {
+      "dia": "2026-12-14",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 9000,
+      "camada": "calendario"
+    },
+    {
+      "dia": "2026-12-14",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 13000,
+      "camada": "calendario"
+    },
+    {
+      "dia": "2026-12-14",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 11500,
+      "camada": "calendario"
+    },
+    {
+      "dia": "2026-12-14",
+      "rota": "GRU⇄FCO",
+      "preco": 9000,
+      "camada": "calendario"
+    },
+    {
+      "dia": "2026-12-14",
+      "rota": "GRU⇄FCO",
+      "preco": 11111,
+      "camada": "confirmada"
+    }
+  ],
+  "calor": [
+    {
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 9000,
+      "camada": "calendario",
+      "data_ida": "2027-10-05"
+    },
+    {
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16005,
+      "camada": "calendario",
+      "data_ida": "2027-10-11"
+    },
+    {
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 13000,
+      "camada": "calendario",
+      "data_ida": "2027-10-11"
+    },
+    {
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 11500,
+      "camada": "calendario",
+      "data_ida": "2027-10-11"
+    },
+    {
+      "rota": "GRU⇄FCO",
+      "preco": 9000,
+      "camada": "calendario",
+      "data_ida": "2027-10-11"
+    },
+    {
+      "rota": "GRU⇄FCO",
+      "preco": 11111,
+      "camada": "confirmada",
+      "data_ida": "2027-10-11"
+    }
+  ],
+  "serie_ancoras": [
+    {
+      "dia": "2026-12-14",
+      "rota": "GRU⇄FCO",
+      "preco": 11111,
+      "eur_brl": null,
+      "usd_brl": null,
+      "cambio_status": "sem câmbio"
+    },
+    {
+      "dia": "2027-03-21",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16020,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-21",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14020,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-21",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12020,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-21",
+      "rota": "GRU⇄FCO",
+      "preco": 10020,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-22",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16419,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-22",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14419,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-22",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12419,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-22",
+      "rota": "GRU⇄FCO",
+      "preco": 10419,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-23",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16318,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-23",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14318,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-23",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12318,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-23",
+      "rota": "GRU⇄FCO",
+      "preco": 10318,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-24",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16217,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-24",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14217,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-24",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12217,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-24",
+      "rota": "GRU⇄FCO",
+      "preco": 10217,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-25",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16116,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-25",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14116,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-25",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12116,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-25",
+      "rota": "GRU⇄FCO",
+      "preco": 10116,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-26",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16015,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-26",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14015,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-26",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12015,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-26",
+      "rota": "GRU⇄FCO",
+      "preco": 10015,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-27",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16414,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-27",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14414,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-27",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12414,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-27",
+      "rota": "GRU⇄FCO",
+      "preco": 10414,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-28",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16313,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-28",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14313,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-28",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12313,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-28",
+      "rota": "GRU⇄FCO",
+      "preco": 10313,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-29",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16212,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-29",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14212,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-29",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12212,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-29",
+      "rota": "GRU⇄FCO",
+      "preco": 10212,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-30",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16111,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-30",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14111,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-30",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12111,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-30",
+      "rota": "GRU⇄FCO",
+      "preco": 10111,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-31",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16010,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-31",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14010,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-31",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12010,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-03-31",
+      "rota": "GRU⇄FCO",
+      "preco": 10010,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-01",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16409,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-01",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14409,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-01",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12409,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-01",
+      "rota": "GRU⇄FCO",
+      "preco": 10409,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-02",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16308,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-02",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14308,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-02",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12308,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-02",
+      "rota": "GRU⇄FCO",
+      "preco": 10308,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-03",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16207,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-03",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14207,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-03",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12207,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-03",
+      "rota": "GRU⇄FCO",
+      "preco": 10207,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-04",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16106,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-04",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14106,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-04",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12106,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-04",
+      "rota": "GRU⇄FCO",
+      "preco": 10106,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-05",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16005,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-05",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14005,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-05",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12005,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-05",
+      "rota": "GRU⇄FCO",
+      "preco": 10005,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-06",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16404,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-06",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14404,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-06",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12404,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-06",
+      "rota": "GRU⇄FCO",
+      "preco": 10404,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-07",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16303,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-07",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14303,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-07",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12303,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-07",
+      "rota": "GRU⇄FCO",
+      "preco": 10303,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-08",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16202,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-08",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14202,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-08",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 12202,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-08",
+      "rota": "GRU⇄FCO",
+      "preco": 10202,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-09",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco": 16101,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-09",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 14101,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-09",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco": 11500,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-09",
+      "rota": "GRU⇄FCO",
+      "preco": 9000,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-10",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco": 13000,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    },
+    {
+      "dia": "2027-04-10",
+      "rota": "GRU⇄FCO",
+      "preco": 9950,
+      "eur_brl": 6.3,
+      "usd_brl": 5.4,
+      "cambio_status": "ok"
+    }
+  ],
+  "ultima_por_rota": {
+    "GRU⇄FCO": "2026-12-14T04:47:10Z",
+    "GRU→FCO / BDS→GRU": "2026-12-14T04:47:10Z",
+    "GRU→FCO / BRI→GRU": "2026-12-14T04:47:10Z",
+    "GRU→FCO / NAP→GRU": "2026-12-14T04:47:10Z"
+  }
+}

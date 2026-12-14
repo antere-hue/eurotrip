@@ -1,0 +1,49 @@
+{
+  "_sintetico": true,
+  "_nota": "Saída do 04 da aba mapa (W3 v14) num Postgres 16 local com dados sintéticos (resumo de 10/04/2027).",
+  "ok": true,
+  "mapa": [
+    {
+      "cias": null,
+      "rota": "GRU→FCO / BDS→GRU",
+      "fonte": "aviasales_dates",
+      "noites": 10,
+      "escalas": null,
+      "bilhetes": 1,
+      "data_ida": "2027-10-05",
+      "eh_ancora": false,
+      "coletado_em": "2027-04-10T07:00:00Z",
+      "confirmacao": "vitrine",
+      "preco_total": 9000,
+      "retorno_separado": false,
+      "aeroporto_volta_origem": "BDS"
+    },
+    {
+      "cias": null,
+      "rota": "GRU⇄FCO",
+      "fonte": "serpapi_flights",
+      "noites": 10,
+      "escalas": null,
+      "bilhetes": 1,
+      "data_ida": "2027-10-11",
+      "eh_ancora": true,
+      "coletado_em": "2027-04-10T02:00:00Z",
+      "confirmacao": "vitrine",
+      "preco_total": 9000,
+      "retorno_separado": false,
+      "aeroporto_volta_origem": "FCO"
+    }
+  ],
+  "range": {
+    "ida_de": "2027-10-01",
+    "ida_ate": "2027-10-21",
+    "noites_max": 11,
+    "noites_min": 9
+  },
+  "ultima_por_rota": {
+    "GRU⇄FCO": "2027-04-10T06:00:00Z",
+    "GRU→FCO / BDS→GRU": "2027-04-10T07:00:00Z",
+    "GRU→FCO / BRI→GRU": "2027-04-10T07:00:00Z",
+    "GRU→FCO / NAP→GRU": "2027-04-10T01:00:00Z"
+  }
+}
