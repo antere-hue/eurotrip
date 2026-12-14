@@ -131,6 +131,43 @@ alter table voos.ofertas add constraint ofertas_aero_iata_ck check (
   coalesce(aeroporto_ida_origem,'AAA') ~ '^[A-Z]{3}$' and coalesce(aeroporto_ida_destino,'AAA') ~ '^[A-Z]{3}$' and
   coalesce(aeroporto_volta_origem,'AAA') ~ '^[A-Z]{3}$' and coalesce(aeroporto_volta_destino,'AAA') ~ '^[A-Z]{3}$');
 
+-- 3b. Enquanto o W1 grava no formato da v13, um gatilho completa os campos novos na inserção:
+--     fonte pela busca, confirmação pela coluna antiga, aeroportos pela rota e câmbio do dia, se já houver.
+create function voos.ofertas_completar() returns trigger language plpgsql as $f$
+declare v_dia date := (coalesce(new.coletado_em, new.encontrado_em, now()) at time zone 'America/Sao_Paulo')::date;
+        v_anterior boolean;
+begin
+  new.coletado_em := coalesce(new.coletado_em, new.encontrado_em, now());
+  if new.fonte is null then select b.fonte into new.fonte from voos.buscas b where b.id = new.busca_id; end if;
+  if new.confirmacao is null or (new.confirmacao = 'vitrine' and new.confirmada) then
+    new.confirmacao := case when new.confirmada then 'detalhe' else 'vitrine' end;
+  end if;
+  if new.aeroporto_ida_origem is null and new.aeroporto_volta_destino is null then
+    if new.rota = 'GRU⇄FCO' then
+      new.aeroporto_ida_origem := 'GRU'; new.aeroporto_ida_destino := 'FCO'; new.aeroporto_volta_origem := 'FCO'; new.aeroporto_volta_destino := 'GRU';
+    elsif new.perna = 'volta' then
+      new.aeroporto_volta_origem := split_part(new.rota, '→', 1); new.aeroporto_volta_destino := split_part(new.rota, '→', 2);
+    else
+      new.aeroporto_ida_origem := split_part(split_part(new.rota, ' / ', 1), '→', 1);
+      new.aeroporto_ida_destino := split_part(split_part(new.rota, ' / ', 1), '→', 2);
+      if new.perna = 'rt' then
+        new.aeroporto_volta_origem := split_part(split_part(new.rota, ' / ', 2), '→', 1);
+        new.aeroporto_volta_destino := split_part(split_part(new.rota, ' / ', 2), '→', 2);
+      end if;
+    end if;
+  end if;
+  if new.usd_brl is null and new.eur_brl is null then
+    select max(cotacao_venda) filter (where moeda = 'USD'), max(cotacao_venda) filter (where moeda = 'EUR'),
+           bool_or(c.boletim_de <> v_dia)
+      into new.usd_brl, new.eur_brl, v_anterior
+      from voos.cambio_diario c where c.dia = v_dia;
+    new.cambio_status := case when new.usd_brl is null or new.eur_brl is null then 'pendente'
+                              when v_anterior then 'boletim_anterior' else 'ok' end;
+  end if;
+  return new;
+end $f$;
+create trigger ofertas_completar_trg before insert on voos.ofertas for each row execute function voos.ofertas_completar();
+
 create index ofertas_coletado_idx on voos.ofertas (rota, coletado_em desc) where valido and perna = 'rt';
 create index ofertas_mapa_idx     on voos.ofertas (data_ida, noites, preco_total) where valido and perna = 'rt';
 
