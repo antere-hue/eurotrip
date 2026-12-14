@@ -24,7 +24,7 @@
     {
       "workflow": "Voos_Italia_Resumo",
       "id": "tXocpPjqOa9GKJlP",
-      "arquivo_json": "Voos_Italia_Resumo.json",
+      "arquivo_json": "v13/Voos_Italia_Resumo.json",
       "no": "05_ranking_veredito",
       "situacao": "no JSON desde o passo 7"
     },
@@ -244,7 +244,7 @@
   "w2_code_nodes": {
     "workflow": "Voos_Italia_Resumo",
     "id": "tXocpPjqOa9GKJlP",
-    "arquivo_json": "Voos_Italia_Resumo.json",
+    "arquivo_json": "v13/Voos_Italia_Resumo.json",
     "_nota": "Como no W1: cada Code node do W2 começa com o texto inteiro destes módulos, nesta ordem; depois vem o código do node.",
     "nos": [
       {

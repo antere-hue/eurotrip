@@ -1,0 +1,66 @@
+{
+  "_sintetico": true,
+  "_nota": "Saída do 04_ler_referencias (W2 v14) no mesmo banco local sintético. TOKEN-FALSO não é token de verdade.",
+  "cota": [
+    {
+      "usadas": 0,
+      "travado": false,
+      "aviso_80": false,
+      "provedor": "bcb",
+      "pct_do_teto": 0,
+      "teto_interno_mes": 200,
+      "limite_mensal_gratis": null
+    },
+    {
+      "usadas": 1,
+      "travado": false,
+      "aviso_80": false,
+      "provedor": "serpapi",
+      "pct_do_teto": 0.4,
+      "teto_interno_mes": 225,
+      "limite_mensal_gratis": 250
+    },
+    {
+      "usadas": 0,
+      "travado": false,
+      "aviso_80": false,
+      "provedor": "travelpayouts",
+      "pct_do_teto": 0,
+      "teto_interno_mes": 6000,
+      "limite_mensal_gratis": null
+    }
+  ],
+  "falhas": [
+    {
+      "fonte": "aviasales_dates",
+      "desatualizada": false,
+      "falhas_seguidas": 0,
+      "ultima_coleta_boa": "2027-04-10T08:00:00+00:00"
+    },
+    {
+      "fonte": "bcb_ptax",
+      "desatualizada": false,
+      "falhas_seguidas": 0,
+      "ultima_coleta_boa": null
+    },
+    {
+      "fonte": "serpapi_calendar",
+      "desatualizada": false,
+      "falhas_seguidas": 0,
+      "ultima_coleta_boa": null
+    },
+    {
+      "fonte": "serpapi_flights",
+      "desatualizada": false,
+      "falhas_seguidas": 0,
+      "ultima_coleta_boa": "2027-04-10T08:00:00+00:00"
+    }
+  ],
+  "horas": {
+    "ultima_busca": "10/04 05:00",
+    "horas_com_busca": 1,
+    "horas_esperadas": 24
+  },
+  "painel_segredo": "TOKEN-FALSO",
+  "painel_vence_em_dias": 52
+}

@@ -1544,7 +1544,7 @@ teste('47 e 49 — W1: o 02_ler_fila lê detalhes_recentes e agora; o 03 os pass
 
 // ================================================================== W2 (passo 7): resumos às 7h, 12h e 19h
 
-const W2_ARQ = path.join(SRC, '..', 'Voos_Italia_Resumo.json');
+const W2_ARQ = path.join(SRC, '..', 'v13', 'Voos_Italia_Resumo.json'); // v13 congelada para reversão; a v14 tem os testes em v14/
 const W2 = JSON.parse(fs.readFileSync(W2_ARQ, 'utf8'));
 const noW2 = (nome) => W2.nodes.find((n) => n.name === nome);
 // Roda um Code node do W2 como o n8n roda; $now só para o 02.
