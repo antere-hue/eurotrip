@@ -328,11 +328,11 @@ liga('07f_lote_final', '08_gravar_buscas');
 desliga('08b_ligar_ofertas', '09_gravar_ofertas');
 liga('08b_ligar_ofertas', '08c_gravar_cambio');
 liga('08c_gravar_cambio', '09_gravar_ofertas');
-desliga('11_gravar_2_bilhetes', '12_ha_alerta_imediato');
-liga('11_gravar_2_bilhetes', '11e_sincronizar_ancoras');
+// troca no mesmo lugar (o 12 era o primeiro da lista, antes do 11b): o 11e entra onde estava o 12
+for (const c of lig['11_gravar_2_bilhetes'].main[0]) if (c.node === '12_ha_alerta_imediato') c.node = '11e_sincronizar_ancoras';
 liga('11e_sincronizar_ancoras', '11d_ler_variacao');
 liga('11d_ler_variacao', '12_ha_alerta_imediato');
-// O 11b (SerpApi falhou) continua saindo do 11; com executionOrder v1 ele roda depois do ramo de cima.
+// O 11b (SerpApi falhou) continua saindo do 11; com executionOrder v1 o ramo mais alto no canvas (11e, y menor) roda antes.
 
 // ------------------------------------------------------------------ notas e descrição
 const nota = (nome, texto) => { acha(nome).parameters.content = texto; };
