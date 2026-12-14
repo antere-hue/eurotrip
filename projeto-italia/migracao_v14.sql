@@ -5,6 +5,7 @@
 -- até a troca. Tudo numa transação: ou entra inteiro, ou nada muda.
 --
 -- Não há segredo nem dado pessoal aqui. Token e telefones continuam fora do repositório.
+-- Sem cifrão seguido de aspa, & ou dígito: o nó Postgres do n8n passa a consulta por um replace do JavaScript.
 
 begin;
 
@@ -128,8 +129,8 @@ alter table voos.ofertas add constraint ofertas_cambio_status_ck check (cambio_s
 alter table voos.ofertas add constraint ofertas_aero_sp_ck check (aeroporto_ida_origem is null or aeroporto_ida_origem in ('GRU','VCP','CGH'));
 alter table voos.ofertas add constraint ofertas_aero_volta_sp_ck check (aeroporto_volta_destino is null or aeroporto_volta_destino in ('GRU','VCP','CGH'));
 alter table voos.ofertas add constraint ofertas_aero_iata_ck check (
-  coalesce(aeroporto_ida_origem,'AAA') ~ '^[A-Z]{3}$' and coalesce(aeroporto_ida_destino,'AAA') ~ '^[A-Z]{3}$' and
-  coalesce(aeroporto_volta_origem,'AAA') ~ '^[A-Z]{3}$' and coalesce(aeroporto_volta_destino,'AAA') ~ '^[A-Z]{3}$');
+  coalesce(aeroporto_ida_origem,'AAA') similar to '[A-Z]{3}' and coalesce(aeroporto_ida_destino,'AAA') similar to '[A-Z]{3}' and
+  coalesce(aeroporto_volta_origem,'AAA') similar to '[A-Z]{3}' and coalesce(aeroporto_volta_destino,'AAA') similar to '[A-Z]{3}');
 
 -- 3b. Enquanto o W1 grava no formato da v13, um gatilho completa os campos novos na inserção:
 --     fonte pela busca, confirmação pela coluna antiga, aeroportos pela rota e câmbio do dia, se já houver.
@@ -181,8 +182,8 @@ create table voos.confirmacoes (
   data_ida                date        not null,
   data_volta              date        not null,
   aeroporto_ida_origem    text        not null check (aeroporto_ida_origem in ('GRU','VCP','CGH')),
-  aeroporto_ida_destino   text        not null check (aeroporto_ida_destino ~ '^[A-Z]{3}$'),
-  aeroporto_volta_origem  text        not null check (aeroporto_volta_origem ~ '^[A-Z]{3}$'),
+  aeroporto_ida_destino   text        not null check (aeroporto_ida_destino similar to '[A-Z]{3}'),
+  aeroporto_volta_origem  text        not null check (aeroporto_volta_origem similar to '[A-Z]{3}'),
   aeroporto_volta_destino text        not null check (aeroporto_volta_destino in ('GRU','VCP','CGH')),
   bilhetes                smallint    not null default 1 check (bilhetes in (1,2)),
   retorno_separado        boolean     not null default false,
