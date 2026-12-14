@@ -848,6 +848,21 @@ está em `projeto-italia/PLANO-V14.md` e espera aprovação.
 - `node workflows/src/v14/demo.js`: um 🟢, um 🟡, um 🔴 e a exceção da observação com dados simulados.
 - Consulta só leitura no banco: nenhum preço coletado até hoje ficou abaixo de R$ 10.000.
 
+### Passo 10 em produção (14/12/2026, aprovado pelo Rodrigo com "ok")
+
+| Etapa | O que | Versão no ar | Rollback |
+|---|---|---|---|
+| 1 | `migracao_v14.sql` + `migracao_v14b.sql` (`ofertas.fonte` passou a `fonte_coleta`) | — | só acrescenta; v14b é renomeação |
+| 2 | W1 coleta v14 (47 nós), 01h29 | `e9a487b1` | snapshot `mws_YwjupchbXeuf` ou `workflows/v13/Voos_Italia_Coleta.json` |
+| 3 | W2 resumo só às 7h, 01h42 | `982fd83b` | snapshot `mws_JjHQ6pG32B2i` ou `workflows/v13/Voos_Italia_Resumo.json` |
+| 4 | W3 painel v14 (23 nós: abas mapa e saúde de fontes, câmbio, registro de acesso `02e`, leitura `04j`), 01h57 | `eb73a37b` | snapshot `mws_hLBZrytK48C1` ou `workflows/v13/Voos_Italia_Painel_GET.json` |
+
+Conferência de cada gravação: md5 por nó (só as chaves do nó do repositório) e das conexões igual ao
+arquivo do repositório, `active` true, `versionId = activeVersionId`, credenciais e settings sem mudança.
+Antes do W3, as consultas 04a, 04b, 04e e 04j rodaram só leitura no banco de produção sem erro.
+Testes: `v14/test.js` 28/28, `v14/test_w2.js` 11/11, `v14/test_w3.js` 11/11, `test.js` (v13) 118/118.
+Não testado ao vivo: a chamada PTAX (`olinda.bcb.gov.br`) e o webhook do painel (host fora da rede da sessão).
+
 ## Repositório
 
 Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
