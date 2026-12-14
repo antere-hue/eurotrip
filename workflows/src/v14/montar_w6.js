@@ -53,20 +53,25 @@ const agora = new Date().toISOString();
 if (ent.metodo !== 'POST') return [{ json: { acao: 'formulario', status: 200, html: ConfirmacaoForm.form(cfg, agora, null, []) } }];
 const v = ConfirmacaoForm.validar(ent.corpo, cfg, agora);
 if (!v.ok) return [{ json: { acao: 'formulario', status: 422, html: ConfirmacaoForm.form(cfg, agora, ent.corpo, v.erros) } }];
-return [{ json: { acao: 'gravar', linha: v.linha, avisos: v.avisos } }];`,
+// As duas páginas de resultado já saem prontas daqui (o nº do registro entra no 05b), para o 05b não repetir o módulo.
+return [{ json: { acao: 'gravar', linha: v.linha, avisos: v.avisos,
+  html_ok: ConfirmacaoForm.registrado('__ID__', v.linha, v.avisos), html_falhou: ConfirmacaoForm.falhou() } }];`,
 
-  '05b_pagina': `const d = $('03_decidir').first().json;
+  '05b_pagina': `// O 03_decidir já montou as duas páginas; aqui só entra o nº que o banco devolveu.
+const d = $('03_decidir').first().json;
 const r = $input.first().json;
-if (r && r.id) return [{ json: { status: 200, html: ConfirmacaoForm.registrado(r.id, d.linha, d.avisos) } }];
-return [{ json: { status: 503, html: ConfirmacaoForm.falhou() } }];`,
+const id = r && Number(r.id) > 0 ? String(Number(r.id)) : null;
+if (id) return [{ json: { status: 200, html: d.html_ok.split('__ID__').join(id) } }];
+return [{ json: { status: 503, html: d.html_falhou } }];`,
 };
 const MODULOS = {
   '00_config': ['config.js', 'v14/config_extra.js'],
   '03_decidir': ['painel_token.js', 'v14/confirmacao.js'],
-  '05b_pagina': ['v14/confirmacao.js'],
+  '05b_pagina': [],
 };
 function codigo(no) {
   const mods = MODULOS[no];
+  if (!mods.length) return PROPRIO[no] + '\n';
   return mods.map(ler).join('') + '\n// ---- código do node ' + no + ' (W6). Acima: ' + mods.join(', ') + ' inteiros, sem mudança. ----\n' + PROPRIO[no] + '\n';
 }
 
