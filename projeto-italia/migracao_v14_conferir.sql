@@ -10,7 +10,7 @@ select count(*) as buscas, md5(string_agg(id || ':' || fonte || ':' || status, '
 -- B. Só depois: todo registro migrado tem carimbo, fonte, confirmação e câmbio sinalizado
 select formato_versao, cambio_status, count(*) as n,
        count(*) filter (where coletado_em is null)         as sem_carimbo,
-       count(*) filter (where fonte is null)               as sem_fonte,
+       count(*) filter (where fonte_coleta is null)        as sem_fonte,
        count(*) filter (where perna = 'rt' and (aeroporto_ida_origem is null or aeroporto_volta_origem is null)) as rt_sem_aeroporto
 from voos.ofertas group by 1,2 order by 1,2;
 
