@@ -28,31 +28,14 @@ function envelope(id, provedor, normalizarV13) {
   };
 }
 
-// PTAX: https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(...)
-// Resposta: { value: [{ cotacaoCompra, cotacaoVenda, dataHoraCotacao, tipoBoletim }] }.
+// PTAX: o mesmo módulo que vai colado no W1 (ptax.js), no contrato comum.
+const Ptax = require('./ptax.js');
 const bcbPtax = {
   id: 'bcb_ptax', provedor: 'bcb', custo_zero: true,
-  montarRequisicoes(plano) {
-    // Pede os últimos 7 dias corridos: cobre fim de semana e feriado com o último boletim.
-    const fim = plano.hoje; const ini = new Date(Date.parse(fim) - 7 * 86400000).toISOString().slice(0, 10);
-    const mdY = (d) => d.slice(5, 7) + '-' + d.slice(8, 10) + '-' + d.slice(0, 4);
-    return ['USD', 'EUR'].map((m) => ({
-      modo: 'cambio', rota: m + '/BRL', perna: 'na', moeda: m, hoje: fim,
-      url: 'https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)',
-      query: { '@moeda': "'" + m + "'", '@dataInicial': "'" + mdY(ini) + "'", '@dataFinalCotacao': "'" + mdY(fim) + "'", '$format': 'json', '$filter': "tipoBoletim eq 'Fechamento'" },
-    }));
-  },
-  normalizar(resposta, req, cfg, agora) {
-    const v = resposta && Array.isArray(resposta.value) ? resposta.value : null;
-    if (!v) return { status: 'erro', erro_detalhe: 'resposta sem value', cambio: null };
-    const fech = v.filter((x) => (x.tipoBoletim || 'Fechamento') === 'Fechamento' && Number(x.cotacaoVenda) > 0)
-      .sort((a, b) => String(a.dataHoraCotacao).localeCompare(String(b.dataHoraCotacao)));
-    if (!fech.length) return { status: 'sem_tarifa', erro_detalhe: 'sem boletim no período', cambio: null };
-    const u = fech[fech.length - 1];
-    const boletim = String(u.dataHoraCotacao).slice(0, 10);
-    return { status: 'ok', erro_detalhe: null, ofertas: [], cambio: {
-      moeda: req.moeda, cotacao_venda: Number(u.cotacaoVenda), boletim_de: boletim,
-      status: boletim === req.hoje ? 'ok' : 'boletim_anterior' } };
+  montarRequisicoes(plano) { return Ptax.requisicoes(plano.hoje); },
+  normalizar(resposta, req) {
+    const r = Ptax.normalizar(resposta, req);
+    return r.cambio ? Object.assign(r, { ofertas: [], cambio: { moeda: r.cambio.moeda, cotacao_venda: r.cambio.cotacao_venda, boletim_de: r.cambio.boletim_de, status: r.cambio.status } }) : r;
   },
 };
 

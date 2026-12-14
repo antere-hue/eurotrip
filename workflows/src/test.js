@@ -591,7 +591,7 @@ const DOIS_ALERTAS = [{ rota: 'GRU⇄FCO', texto: 'alerta 1' }, { rota: 'GRU⇄F
 
 teste('A2 — passo 8: ENVIAR_ALERTAS ligado no config.js (e portanto no 00_config do W1)', () => {
   assert.strictEqual(CFG.ENVIAR_ALERTAS, true);
-  const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'Voos_Italia_Coleta.json'), 'utf8')).nodes.find((n) => n.name === '00_config').parameters.jsCode;
+  const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'v13', 'Voos_Italia_Coleta.json'), 'utf8')).nodes.find((n) => n.name === '00_config').parameters.jsCode;
   assert.ok(/\n  ENVIAR_ALERTAS: true,\n/.test(c), 'o 00_config do W1 não ligou');
 });
 
@@ -719,7 +719,7 @@ teste('5.6 — 2 bilhetes: confirmada só com as duas pernas detalhadas; escalas
 
 // ================================================================== W1: os Code nodes do JSON, rodados com banco e APIs simulados
 
-const W1_ARQ = path.join(SRC, '..', 'Voos_Italia_Coleta.json');
+const W1_ARQ = path.join(SRC, '..', 'v13', 'Voos_Italia_Coleta.json'); // v13 congelada para reversão; a v14 tem os testes em v14/
 const W1 = fs.existsSync(W1_ARQ) ? JSON.parse(fs.readFileSync(W1_ARQ, 'utf8')) : null;
 const noW1 = (nome) => W1.nodes.find((n) => n.name === nome);
 
