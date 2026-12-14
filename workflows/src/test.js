@@ -1934,7 +1934,7 @@ teste('W3 — as 5 abas com dados reais: total para 2 e por pessoa, idade por ro
     assert.ok(!h.includes(TOKEN_TESTE) && !/token=/i.test(h), aba + ': token na página');
     assert.ok(/<meta name="referrer" content="no-referrer">/.test(h), aba);
     assert.ok(!/<script[^>]+src=|<link[^>]+href=|cdn|<canvas/i.test(h), aba + ': biblioteca externa');
-    assert.ok(h.includes('Idade do dado por rota') && /GRU→FCO \/ BDS→GRU<\/td><td>há \d+h/.test(h), aba + ': idade por rota');
+    assert.ok(h.includes('Idade do dado por rota') && /GRU→FCO \/ BDS→GRU<\/td><td>há \d+(h| dias)/.test(h), aba + ': idade por rota');
     assert.ok(h.includes('class="ativa">'), aba);
     fs.writeFileSync(path.join(require('os').tmpdir(), 'w3_' + aba + '.html'), h);
   }

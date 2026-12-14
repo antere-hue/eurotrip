@@ -6,7 +6,8 @@
 //   00_config              config.js + v14/config_extra.js
 //   03_ler_ofertas_janela  melhor preço de cada rota nas âncoras (24 h, o mais fresco primeiro), confirmações das
 //                          últimas 6 h, série diária das âncoras e variação em 24 h
-//   04_ler_referencias     cota por fonte, fontes desatualizadas, horas com busca, token do painel
+//   04_ler_referencias     cota por fonte, fontes desatualizadas, horas com busca, token do painel e o do formulário
+//                          de confirmação (W6, etapa 5); o SQL_EXTRAS exportado para o W3 fica sem este último
 //   05_ranking_veredito    veredito v14 por rota e texto do resumo (AlertasV14.resumo07)
 //   06_vale_enviar         o resumo sai todo dia; aviso a quem opera se o coletor parou. Sem estado.
 //   notas                  texto novo
@@ -92,6 +93,12 @@ if (r.painel_segredo) {
   extras.push('📊 Painel (link pessoal, só leitura, não repasse): https://raregoat-n8n.cloudfy.live/webhook/voos-italia?token=' + encodeURIComponent(r.painel_segredo));
   if (r.painel_vence_em_dias !== null && r.painel_vence_em_dias !== undefined && Number(r.painel_vence_em_dias) <= cfg.token_aviso_vencimento_dias) {
     extras.push('🔑 O link do painel vence em ' + r.painel_vence_em_dias + ' dia(s).');
+  }
+}
+if (r.confirmacao_segredo) {
+  extras.push('✍️ Confirmar preço depois de simular a compra (link pessoal de escrita, não repasse): https://raregoat-n8n.cloudfy.live/webhook/voos-italia-confirmar?token=' + encodeURIComponent(r.confirmacao_segredo));
+  if (r.confirmacao_vence_em_dias !== null && r.confirmacao_vence_em_dias !== undefined && Number(r.confirmacao_vence_em_dias) <= cfg.token_aviso_vencimento_dias) {
+    extras.push('🔑 O link de confirmação vence em ' + r.confirmacao_vence_em_dias + ' dia(s).');
   }
 }
 return [{ json: { data: o.hoje, texto: AlertasV14.resumo07(linhas, extras), linhas, detalhe, horas: r.horas || {} } }];`,
@@ -206,7 +213,19 @@ from t;`;
 acha('01_agendamento_resumo').parameters.rule.interval[0].expression = '0 7 * * *';
 for (const n of Object.keys(PROPRIO)) acha(n).parameters.jsCode = codigo(n);
 acha('03_ler_ofertas_janela').parameters.query = SQL_ROTAS;
-acha('04_ler_referencias').parameters.query = SQL_EXTRAS;
+// Etapa 5 (D1, 14/12/2026): o 04 do W2 também lê o token de escrita do formulário de confirmação (W6). O SQL_EXTRAS
+// exportado continua sem ele, porque o 04a do painel (W3) é montado a partir dele e não deve ver nenhum token.
+const SQL_EXTRAS_W2 = SQL_EXTRAS.replace(/\n-- até o fim da janela e o token vigente do painel \(com os dias até vencer\)\./,
+  '\n-- até o fim da janela, o token vigente do painel e o do formulário de confirmação (com os dias até vencer).')
+  .replace(/ as painel_vence_em_dias\nfrom t;$/, ` as painel_vence_em_dias,
+  (select v.segredo from voos.painel_tokens v where v.servico = 'voos_italia_confirmacao' and v.revogado_em is null
+     and (v.valido_ate is null or v.valido_ate > t.f) order by v.valido_ate desc nulls last limit 1) as confirmacao_segredo,
+  (select floor(extract(epoch from (v.valido_ate - t.f)) / 86400)::int from voos.painel_tokens v
+    where v.servico = 'voos_italia_confirmacao' and v.revogado_em is null and v.valido_ate > t.f
+    order by v.valido_ate desc limit 1) as confirmacao_vence_em_dias
+from t;`);
+if (SQL_EXTRAS_W2 === SQL_EXTRAS || SQL_EXTRAS_W2.indexOf('confirmacao_segredo') < 0) throw new Error('SQL_EXTRAS_W2 não montou');
+acha('04_ler_referencias').parameters.query = SQL_EXTRAS_W2;
 
 const nota = (nome, texto) => { acha(nome).parameters.content = texto; };
 nota('Titulo', `## Voos_Italia_Resumo (W2) · v14, viagem Itália Out/2027
@@ -242,4 +261,4 @@ if (require.main === module) {
   fs.writeFileSync(SAIDA, JSON.stringify(wf, null, 2) + '\n');
   console.log('gravado ' + path.relative(process.cwd(), SAIDA) + ' com ' + nos.length + ' nodes');
 }
-module.exports = { wf, MODULOS, codigo, PROPRIO, SQL_ROTAS, SQL_EXTRAS };
+module.exports = { wf, MODULOS, codigo, PROPRIO, SQL_ROTAS, SQL_EXTRAS, SQL_EXTRAS_W2 };
