@@ -833,6 +833,21 @@ serve. Código no `painel.js` e no `05_montar_html`, commit 6fcb189; runner 118 
 
 **Passo 9 concluído em 12/12/2026.**
 
+## Passo 10 — novas regras (v14), preparação local (14/12/2026)
+
+Pedido do Rodrigo de 14/12/2026: 10 alterações e a regra de custo zero. **Nada gravado em produção**; o plano
+está em `projeto-italia/PLANO-V14.md` e espera aprovação.
+
+- `projeto-italia/migracao_v14.sql`: só acrescenta (fontes, câmbio, confirmações, âncoras, range, acessos,
+  custos dos roteiros, 8 views novas; colunas novas em `ofertas`). Aplicada num Postgres 16 local com dados
+  sintéticos: impressão md5 de `ofertas` e `buscas` igual antes e depois; 2.490 ofertas migradas com carimbo,
+  fonte e aeroportos, câmbio `retroativo_nulo`. As 7 views da v7 continuam.
+- `workflows/src/v14/`: veredito por mediana e P25, fontes com interface comum, câmbio PTAX, âncoras e plano
+  das 7 buscas, alertas, custo dos roteiros, acesso ao painel e peças do HTML. `node workflows/src/v14/test.js`:
+  28 de 28. `node workflows/src/test.js` (v13): 118 de 118, sem mudança.
+- `node workflows/src/v14/demo.js`: um 🟢, um 🟡, um 🔴 e a exceção da observação com dados simulados.
+- Consulta só leitura no banco: nenhum preço coletado até hoje ficou abaixo de R$ 10.000.
+
 ## Repositório
 
 Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
