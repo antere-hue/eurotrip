@@ -525,7 +525,7 @@ Parâmetro **`?token=`**. Paleta: `#3A34D6`, `#12786B`, `#D9822B`, `#DC2626`, `#
 
 ### 7.7 Verificação externa
 
-A instância já tem a credencial `UptimeRobot`. Um monitor apontando para a aba `saude` avisa por fora quando o n8n cai — é o único alerta que funciona com o n8n fora do ar. Nada é configurado sem o OK do Rodrigo.
+A conta UptimeRobot já tem o monitor `raregoat-n8n.cloudfy.live`, que verifica o `/healthz` do n8n a cada 5 minutos e avisa por fora quando ele cai — é o único alerta que funciona com o n8n fora do ar. **O alvo é o `/healthz`, não a aba `saude`** (21/12/2026): o link do painel levaria o token a um serviço externo, cada verificação gravaria uma linha em `voos.painel_acessos` e o vencimento do token pareceria uma queda. Nada é configurado sem o OK do Rodrigo.
 
 ---
 
