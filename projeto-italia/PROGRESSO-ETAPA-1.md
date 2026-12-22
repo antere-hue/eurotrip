@@ -23,7 +23,7 @@ Atualizado em 09/12/2026.
 | 7 | Construir o W2 inativo | **Concluído em 09/12/2026** (W1 ajustado pelas decisões 47 a 49, W2 inativo, `saveDataSuccessExecution` do W1 em `none`, nota do W4) |
 | 8 | Ativar o W2, desativar o monitor antigo | **Concluído 12/12/2026** |
 | 9 | Inserir o token e construir o W3 | **Concluído 12/12/2026** |
-| 10 | Verificação externa (UptimeRobot) | **Conferido em 21/12/2026**: o monitor já existia e estava certo; falta o Rodrigo confirmar que o e-mail de teste chegou |
+| 10 | Verificação externa (UptimeRobot) | **Concluído em 21/12/2026**: o monitor já existia e estava certo, e o e-mail de teste chegou |
 | 11 | Esperar 14 dias de histórico | Não começado |
 
 ## Passo 1 — schema aplicado
@@ -876,8 +876,9 @@ UptimeRobot nem no n8n.
   avisa o Rodrigo por e-mail (queda e volta).
 - Conta no plano gratuito (Free 50, 9 de 50 monitores em uso), sem forma de pagamento cadastrada.
 - 0 quedas nos últimos 30 dias. Últimos incidentes: 03/11/2026 01h58 (tempo esgotado, 5 min) e 21/10/2026 23h20 (404, 1h06).
-- Teste: "Test Notification" enviado às 22h11, só para o Rodrigo, e aceito pelo UptimeRobot. **O recebimento depende da
-  confirmação dele.** Não foi preciso criar monitor temporário.
+- Teste: "Test Notification" enviado às 22h11, só para o Rodrigo, e aceito pelo UptimeRobot. **O e-mail chegou**
+  (imagem enviada por ele). O teste reaproveita os dados do incidente de 03/11 e por isso mostra "1172 horas"; no painel,
+  esse incidente durou 5min31s. Não foi preciso criar monitor temporário.
 - A aba `saude` não é usada como alvo: o link levaria o token do painel a um serviço externo, geraria 288 registros por
   dia em `voos.painel_acessos` e acusaria queda falsa quando o token vencesse (7.7).
 - Limite: o `/healthz` só diz que o n8n responde. Coletor parado segue na conferência das 7h, e falha de workflow no W4.
