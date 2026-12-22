@@ -1,0 +1,205 @@
+{
+  "_sintetico": true,
+  "_nota": "Saída do 04 da aba saude (W3 v14) num Postgres 16 local com dados sintéticos (resumo de 10/04/2027).",
+  "ok": true,
+  "cota": {
+    "mes": "2027-04-01T00:00:00",
+    "pct": 0.4,
+    "travado": false,
+    "aviso_80": false,
+    "serpapi_trava": 225,
+    "serpapi_limite": 250,
+    "serpapi_usadas": 1
+  },
+  "execucoes": [
+    {
+      "n": 1,
+      "dia": "2027-04-10",
+      "modo": "calendario",
+      "fonte": "aviasales_dates",
+      "status": "ok",
+      "n_retry": 0
+    },
+    {
+      "n": 1,
+      "dia": "2027-04-10",
+      "modo": "detalhe",
+      "fonte": "serpapi_flights",
+      "status": "ok",
+      "n_retry": 0
+    },
+    {
+      "n": 1,
+      "dia": "2026-12-14",
+      "modo": "detalhe",
+      "fonte": "serpapi_flights",
+      "status": "ok",
+      "n_retry": 0
+    }
+  ],
+  "erros": [],
+  "invalidas": [],
+  "cobertura": [
+    {
+      "rota": "GRU→FCO / BDS→GRU",
+      "ultima_coleta": "2026-12-14T04:47:10Z",
+      "primeira_coleta": "2026-12-14",
+      "dias_de_historico": 1
+    },
+    {
+      "rota": "GRU→FCO / BRI→GRU",
+      "ultima_coleta": "2026-12-14T04:47:10Z",
+      "primeira_coleta": "2026-12-14",
+      "dias_de_historico": 1
+    },
+    {
+      "rota": "GRU→FCO / NAP→GRU",
+      "ultima_coleta": "2026-12-14T04:47:10Z",
+      "primeira_coleta": "2026-12-14",
+      "dias_de_historico": 1
+    },
+    {
+      "rota": "GRU⇄FCO",
+      "ultima_coleta": "2026-12-14T04:47:10Z",
+      "primeira_coleta": "2026-12-14",
+      "dias_de_historico": 1
+    }
+  ],
+  "horas": {
+    "ultima_busca": "2027-04-10T08:00:00Z",
+    "horas_com_busca": 2,
+    "horas_esperadas": 24
+  },
+  "horas_sem_coleta": [
+    "13/12 02h",
+    "13/12 03h",
+    "13/12 04h",
+    "13/12 05h",
+    "13/12 06h",
+    "13/12 07h",
+    "13/12 08h",
+    "13/12 09h",
+    "13/12 10h",
+    "13/12 11h",
+    "13/12 12h",
+    "13/12 13h",
+    "13/12 14h",
+    "13/12 15h",
+    "13/12 16h",
+    "13/12 17h",
+    "13/12 18h",
+    "13/12 19h",
+    "13/12 20h",
+    "13/12 21h",
+    "13/12 22h",
+    "13/12 23h",
+    "14/12 00h"
+  ],
+  "saude_fontes": [
+    {
+      "falha": 0,
+      "fonte": "aviasales_dates",
+      "sucesso": 1,
+      "chamadas": 1,
+      "ultimo_sucesso": "2027-04-10T08:00:00+00:00",
+      "taxa_sucesso_pct": 100
+    },
+    {
+      "falha": 0,
+      "fonte": "bcb_ptax",
+      "sucesso": 0,
+      "chamadas": 0,
+      "ultimo_sucesso": null,
+      "taxa_sucesso_pct": null
+    },
+    {
+      "falha": 0,
+      "fonte": "serpapi_calendar",
+      "sucesso": 0,
+      "chamadas": 0,
+      "ultimo_sucesso": null,
+      "taxa_sucesso_pct": null
+    },
+    {
+      "falha": 0,
+      "fonte": "serpapi_flights",
+      "sucesso": 2,
+      "chamadas": 2,
+      "ultimo_sucesso": "2027-04-10T08:00:00+00:00",
+      "taxa_sucesso_pct": 100
+    }
+  ],
+  "falhas": [
+    {
+      "fonte": "aviasales_dates",
+      "desatualizada": false,
+      "falhas_seguidas": 0,
+      "ultima_coleta_boa": "2027-04-10T08:00:00+00:00"
+    },
+    {
+      "fonte": "bcb_ptax",
+      "desatualizada": false,
+      "falhas_seguidas": 0,
+      "ultima_coleta_boa": null
+    },
+    {
+      "fonte": "serpapi_calendar",
+      "desatualizada": false,
+      "falhas_seguidas": 0,
+      "ultima_coleta_boa": null
+    },
+    {
+      "fonte": "serpapi_flights",
+      "desatualizada": false,
+      "falhas_seguidas": 0,
+      "ultima_coleta_boa": "2027-04-10T08:00:00+00:00"
+    }
+  ],
+  "cota_fontes": [
+    {
+      "usadas": 0,
+      "travado": false,
+      "aviso_80": false,
+      "provedor": "bcb",
+      "pct_do_teto": 0,
+      "teto_interno_mes": 200,
+      "limite_mensal_gratis": null
+    },
+    {
+      "usadas": 1,
+      "travado": false,
+      "aviso_80": false,
+      "provedor": "serpapi",
+      "pct_do_teto": 0.4,
+      "teto_interno_mes": 225,
+      "limite_mensal_gratis": 250
+    },
+    {
+      "usadas": 0,
+      "travado": false,
+      "aviso_80": false,
+      "provedor": "travelpayouts",
+      "pct_do_teto": 0,
+      "teto_interno_mes": 6000,
+      "limite_mensal_gratis": null
+    }
+  ],
+  "acessos": [
+    {
+      "n": 1,
+      "dia": "2026-12-14",
+      "resultado": "negado"
+    },
+    {
+      "n": 1,
+      "dia": "2026-12-14",
+      "resultado": "ok"
+    }
+  ],
+  "ultima_por_rota": {
+    "GRU⇄FCO": "2026-12-14T04:47:10Z",
+    "GRU→FCO / BDS→GRU": "2026-12-14T04:47:10Z",
+    "GRU→FCO / BRI→GRU": "2026-12-14T04:47:10Z",
+    "GRU→FCO / NAP→GRU": "2026-12-14T04:47:10Z"
+  }
+}

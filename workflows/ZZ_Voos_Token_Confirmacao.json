@@ -1,0 +1,107 @@
+{
+  "name": "ZZ_Voos_Token_Confirmacao",
+  "nodes": [
+    {
+      "id": "00e40054-cb48-4c3a-833d-90412f5ee241",
+      "name": "Início manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "f6902dba-6210-4aae-82b7-5cf28ec62c3e",
+      "name": "01 Inserir token",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- ZZ_Voos_Token_Confirmacao (etapa 5 da v14): grava o token de escrita do formulário de confirmação (W6)\n-- em voos.painel_tokens, separado do token do painel. O segredo é gerado dentro do banco (gen_random_uuid) e não volta\n-- na saída: a resposta é só a contagem. Trava: só grava se não houver token vigente deste serviço.\nwith i as (\n  insert into voos.painel_tokens (servico, segredo, valido_ate)\n  select 'voos_italia_confirmacao', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''), now() + interval '90 days'\n  where not exists (\n    select 1 from voos.painel_tokens v\n    where v.servico = 'voos_italia_confirmacao' and v.revogado_em is null and (v.valido_ate is null or v.valido_ate > now())\n  )\n  returning id\n)\nselect count(*)::int as inseridos from i;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      }
+    },
+    {
+      "id": "b62b9581-ece8-4e19-8ac2-0234ab5f593f",
+      "name": "02 Conferir",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- Conferência só por contagem: o segredo nunca sai.\nselect servico,\n       count(*) filter (where revogado_em is null and (valido_ate is null or valido_ate > now()))::int as vigentes,\n       min(length(segredo))::int as tamanho_segredo,\n       to_char(max(valido_ate) at time zone 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') as valido_ate\nfrom voos.painel_tokens group by servico order by servico;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      }
+    },
+    {
+      "id": "0c2eaab7-6511-468e-865a-0ca53ccef565",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -300
+      ],
+      "parameters": {
+        "color": 4,
+        "width": 700,
+        "height": 260,
+        "content": "## ZZ_Voos_Token_Confirmacao (temporário)\nGrava o token de escrita do formulário de confirmação (W6) em `voos.painel_tokens` (serviço `voos_italia_confirmacao`), válido por 90 dias. O token do painel não muda.\n\n**O segredo nasce dentro do banco** (`gen_random_uuid`) e não aparece neste texto nem na saída: **01** devolve só quantas linhas gravou, **02** só contagens. Trava: não grava se já houver token vigente.\n\nRoda uma vez, com o clique do Rodrigo, e é arquivado em seguida. O link chega no resumo das 7h (W2)."
+      }
+    }
+  ],
+  "connections": {
+    "Início manual": {
+      "main": [
+        [
+          {
+            "node": "01 Inserir token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "01 Inserir token": {
+      "main": [
+        [
+          {
+            "node": "02 Conferir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "availableInMCP": true
+  }
+}

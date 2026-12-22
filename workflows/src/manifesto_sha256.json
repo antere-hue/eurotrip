@@ -24,35 +24,35 @@
     {
       "workflow": "Voos_Italia_Resumo",
       "id": "tXocpPjqOa9GKJlP",
-      "arquivo_json": "Voos_Italia_Resumo.json",
+      "arquivo_json": "v13/Voos_Italia_Resumo.json",
       "no": "05_ranking_veredito",
       "situacao": "no JSON desde o passo 7"
     },
     {
       "workflow": "Voos_Italia_Coleta",
       "id": "5yXBvFrm6PBBm77w",
-      "arquivo_json": "Voos_Italia_Coleta.json",
+      "arquivo_json": "v13/Voos_Italia_Coleta.json",
       "no": "03_planejar_slot",
       "situacao": "no JSON desde o passo 5"
     },
     {
       "workflow": "Voos_Italia_Coleta",
       "id": "5yXBvFrm6PBBm77w",
-      "arquivo_json": "Voos_Italia_Coleta.json",
+      "arquivo_json": "v13/Voos_Italia_Coleta.json",
       "no": "07_juntar",
       "situacao": "no JSON desde o passo 5"
     },
     {
       "workflow": "Voos_Italia_Coleta",
       "id": "5yXBvFrm6PBBm77w",
-      "arquivo_json": "Voos_Italia_Coleta.json",
+      "arquivo_json": "v13/Voos_Italia_Coleta.json",
       "no": "10_montar_2_bilhetes",
       "situacao": "no JSON desde o passo 5"
     },
     {
       "workflow": "Voos_Italia_Coleta",
       "id": "5yXBvFrm6PBBm77w",
-      "arquivo_json": "Voos_Italia_Coleta.json",
+      "arquivo_json": "v13/Voos_Italia_Coleta.json",
       "no": "12_ha_alerta_imediato",
       "situacao": "no JSON desde o passo 5"
     }
@@ -68,7 +68,7 @@
   "w1_code_nodes": {
     "workflow": "Voos_Italia_Coleta",
     "id": "5yXBvFrm6PBBm77w",
-    "arquivo_json": "Voos_Italia_Coleta.json",
+    "arquivo_json": "v13/Voos_Italia_Coleta.json",
     "_nota": "Cada Code node do W1 começa com o texto inteiro destes módulos, nesta ordem, sem separador entre eles; depois vem o código do node. O runner reconstrói o começo a partir dos arquivos e compara com o JSON.",
     "nos": [
       {
@@ -244,7 +244,7 @@
   "w2_code_nodes": {
     "workflow": "Voos_Italia_Resumo",
     "id": "tXocpPjqOa9GKJlP",
-    "arquivo_json": "Voos_Italia_Resumo.json",
+    "arquivo_json": "v13/Voos_Italia_Resumo.json",
     "_nota": "Como no W1: cada Code node do W2 começa com o texto inteiro destes módulos, nesta ordem; depois vem o código do node.",
     "nos": [
       {
@@ -304,7 +304,7 @@
   "w3_code_nodes": {
     "workflow": "Voos_Italia_Painel_GET",
     "id": "0jlXX3Mn1nJzJyGu",
-    "arquivo_json": "Voos_Italia_Painel_GET.json",
+    "arquivo_json": "v13/Voos_Italia_Painel_GET.json",
     "_nota": "Como no W1 e no W2: cada Code node do W3 começa com o texto inteiro destes módulos, nesta ordem; depois vem o código do node.",
     "nos": [
       {

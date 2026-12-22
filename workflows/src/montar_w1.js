@@ -12,7 +12,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const SRC = __dirname;
-const SAIDA = path.join(SRC, '..', 'Voos_Italia_Coleta.json');
+const SAIDA = path.join(SRC, '..', 'v13', 'Voos_Italia_Coleta.json'); // v13 congelada (reversão); a v14 é montada por v14/montar_w1_v14.js
 const MANIFESTO = path.join(SRC, 'manifesto_sha256.json');
 const sha256 = (t) => crypto.createHash('sha256').update(t).digest('hex');
 const ler = (n) => fs.readFileSync(path.join(SRC, n), 'utf8');
@@ -633,14 +633,14 @@ const manifesto = JSON.parse(fs.readFileSync(MANIFESTO, 'utf8'));
 manifesto.w1_code_nodes = {
   workflow: 'Voos_Italia_Coleta',
   id: '5yXBvFrm6PBBm77w',
-  arquivo_json: 'Voos_Italia_Coleta.json',
+  arquivo_json: 'v13/Voos_Italia_Coleta.json',
   _nota: 'Cada Code node do W1 começa com o texto inteiro destes módulos, nesta ordem, sem separador entre eles; depois vem o código do node. O runner reconstrói o começo a partir dos arquivos e compara com o JSON.',
   nos: Object.keys(MODULOS).map((n) => ({ no: n, modulos: MODULOS[n].map((m) => ({ arquivo: m, sha256: sha256(ler(m)) })) })),
 };
 for (const m of new Set([].concat(...Object.values(MODULOS)))) manifesto.arquivos[m] = sha256(ler(m));
 manifesto.copias_nos_nodes = manifesto.copias_nos_nodes.filter((c) => c.workflow !== 'Voos_Italia_Coleta');
 for (const n of Object.keys(MODULOS).filter((n) => MODULOS[n][0] === 'veredito.js')) {
-  manifesto.copias_nos_nodes.push({ workflow: 'Voos_Italia_Coleta', id: '5yXBvFrm6PBBm77w', arquivo_json: 'Voos_Italia_Coleta.json', no: n, situacao: 'no JSON desde o passo 5' });
+  manifesto.copias_nos_nodes.push({ workflow: 'Voos_Italia_Coleta', id: '5yXBvFrm6PBBm77w', arquivo_json: 'v13/Voos_Italia_Coleta.json', no: n, situacao: 'no JSON desde o passo 5' });
 }
 manifesto._nota = 'Manifesto do teste 22 (seções 8.5 e 10.1 da especificação v13). arquivos: o sha256 de cada módulo que vai colado em Code node. copias_nos_nodes: os nodes que começam com o veredito.js (W1 e W2). w1_code_nodes e w2_code_nodes: os módulos de cada Code node, na ordem.';
 

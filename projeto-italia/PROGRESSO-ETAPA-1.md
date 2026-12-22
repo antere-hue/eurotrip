@@ -833,6 +833,40 @@ serve. Código no `painel.js` e no `05_montar_html`, commit 6fcb189; runner 118 
 
 **Passo 9 concluído em 12/12/2026.**
 
+## Passo 10 — novas regras (v14), preparação local (14/12/2026)
+
+Pedido do Rodrigo de 14/12/2026: 10 alterações e a regra de custo zero. **Nada gravado em produção**; o plano
+está em `projeto-italia/PLANO-V14.md` e espera aprovação.
+
+- `projeto-italia/migracao_v14.sql`: só acrescenta (fontes, câmbio, confirmações, âncoras, range, acessos,
+  custos dos roteiros, 8 views novas; colunas novas em `ofertas`). Aplicada num Postgres 16 local com dados
+  sintéticos: impressão md5 de `ofertas` e `buscas` igual antes e depois; 2.490 ofertas migradas com carimbo,
+  fonte e aeroportos, câmbio `retroativo_nulo`. As 7 views da v7 continuam.
+- `workflows/src/v14/`: veredito por mediana e P25, fontes com interface comum, câmbio PTAX, âncoras e plano
+  das 7 buscas, alertas, custo dos roteiros, acesso ao painel e peças do HTML. `node workflows/src/v14/test.js`:
+  28 de 28. `node workflows/src/test.js` (v13): 118 de 118, sem mudança.
+- `node workflows/src/v14/demo.js`: um 🟢, um 🟡, um 🔴 e a exceção da observação com dados simulados.
+- Consulta só leitura no banco: nenhum preço coletado até hoje ficou abaixo de R$ 10.000.
+
+### Passo 10 em produção (14/12/2026, aprovado pelo Rodrigo com "ok")
+
+| Etapa | O que | Versão no ar | Rollback |
+|---|---|---|---|
+| 1 | `migracao_v14.sql` + `migracao_v14b.sql` (`ofertas.fonte` passou a `fonte_coleta`) | — | só acrescenta; v14b é renomeação |
+| 2 | W1 coleta v14 (47 nós), 01h29 | `e9a487b1` | snapshot `mws_YwjupchbXeuf` ou `workflows/v13/Voos_Italia_Coleta.json` |
+| 3 | W2 resumo só às 7h, 01h42 | `982fd83b` | snapshot `mws_JjHQ6pG32B2i` ou `workflows/v13/Voos_Italia_Resumo.json` |
+| 4 | W3 painel v14 (23 nós: abas mapa e saúde de fontes, câmbio, registro de acesso `02e`, leitura `04j`), 01h57 | `eb73a37b` | snapshot `mws_hLBZrytK48C1` ou `workflows/v13/Voos_Italia_Painel_GET.json` |
+| 5a | W6 `Voos_Italia_Confirmacao` (`c3mfLgvMriYfbQr4`, 11 nós, novo, tag VIAGEM): formulário de simulação de compra, grava em `voos.confirmacoes` | `6c62e350` | desativar o W6 (nada mais depende dele) |
+| 5b | ZZ_Voos_Token_Confirmacao (`NZzyRgI51UByeZDI`): rodou uma vez (execução 189632), criou 1 token `voos_italia_confirmacao` válido até 14/03/2027, conferido só por contagem; arquivado | — | revogar o token (`revogado_em`) |
+| 5c | W2: `04_ler_referencias` lê também o token do formulário; `05_ranking_veredito` põe o link no rodapé (e o aviso de vencimento a 7 dias), 07h14 | `ab03c685` | snapshot `mws_ZtiB3H1J7b1R` ou o W2 da etapa 3 (`982fd83b`) |
+
+Conferência de cada gravação: md5 por nó (só as chaves do nó do repositório) e das conexões igual ao
+arquivo do repositório, `active` true, `versionId = activeVersionId`, credenciais e settings sem mudança.
+Antes do W3, as consultas 04a, 04b, 04e e 04j rodaram só leitura no banco de produção sem erro.
+Testes: `v14/test.js` 28/28, `v14/test_w1.js` 12/12, `v14/test_w2.js` 11/11, `v14/test_w3.js` 11/11, `v14/test_w6.js` 10/10, `test.js` (v13) 118/118.
+Antes do W2 da etapa 5, a consulta nova do 04 rodou só leitura em produção (com o token trocado por `is not null`).
+Não testado ao vivo: a chamada PTAX (`olinda.bcb.gov.br`) e os webhooks do painel e do formulário (host fora da rede da sessão).
+
 ## Repositório
 
 Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.

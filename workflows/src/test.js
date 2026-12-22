@@ -591,7 +591,7 @@ const DOIS_ALERTAS = [{ rota: 'GRU⇄FCO', texto: 'alerta 1' }, { rota: 'GRU⇄F
 
 teste('A2 — passo 8: ENVIAR_ALERTAS ligado no config.js (e portanto no 00_config do W1)', () => {
   assert.strictEqual(CFG.ENVIAR_ALERTAS, true);
-  const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'Voos_Italia_Coleta.json'), 'utf8')).nodes.find((n) => n.name === '00_config').parameters.jsCode;
+  const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'v13', 'Voos_Italia_Coleta.json'), 'utf8')).nodes.find((n) => n.name === '00_config').parameters.jsCode;
   assert.ok(/\n  ENVIAR_ALERTAS: true,\n/.test(c), 'o 00_config do W1 não ligou');
 });
 
@@ -719,7 +719,7 @@ teste('5.6 — 2 bilhetes: confirmada só com as duas pernas detalhadas; escalas
 
 // ================================================================== W1: os Code nodes do JSON, rodados com banco e APIs simulados
 
-const W1_ARQ = path.join(SRC, '..', 'Voos_Italia_Coleta.json');
+const W1_ARQ = path.join(SRC, '..', 'v13', 'Voos_Italia_Coleta.json'); // v13 congelada para reversão; a v14 tem os testes em v14/
 const W1 = fs.existsSync(W1_ARQ) ? JSON.parse(fs.readFileSync(W1_ARQ, 'utf8')) : null;
 const noW1 = (nome) => W1.nodes.find((n) => n.name === nome);
 
@@ -1544,7 +1544,7 @@ teste('47 e 49 — W1: o 02_ler_fila lê detalhes_recentes e agora; o 03 os pass
 
 // ================================================================== W2 (passo 7): resumos às 7h, 12h e 19h
 
-const W2_ARQ = path.join(SRC, '..', 'Voos_Italia_Resumo.json');
+const W2_ARQ = path.join(SRC, '..', 'v13', 'Voos_Italia_Resumo.json'); // v13 congelada para reversão; a v14 tem os testes em v14/
 const W2 = JSON.parse(fs.readFileSync(W2_ARQ, 'utf8'));
 const noW2 = (nome) => W2.nodes.find((n) => n.name === nome);
 // Roda um Code node do W2 como o n8n roda; $now só para o 02.
@@ -1804,7 +1804,7 @@ teste('W2 real 11/12 — as 3 janelas lidas do banco com as 48h: as voltas pelo 
 
 // ================================================================== W3: o painel (passo 9, seções 7.1, 7.5 e 7.6)
 
-const W3_ARQ = path.join(SRC, '..', 'Voos_Italia_Painel_GET.json');
+const W3_ARQ = path.join(SRC, '..', 'v13', 'Voos_Italia_Painel_GET.json'); // v13 congelada para reversão; a v14 tem os testes em v14/
 const W3 = JSON.parse(fs.readFileSync(W3_ARQ, 'utf8'));
 const noW3 = (nome) => W3.nodes.find((n) => n.name === nome);
 const Painel = require(path.join(SRC, 'painel.js'));
@@ -1934,7 +1934,7 @@ teste('W3 — as 5 abas com dados reais: total para 2 e por pessoa, idade por ro
     assert.ok(!h.includes(TOKEN_TESTE) && !/token=/i.test(h), aba + ': token na página');
     assert.ok(/<meta name="referrer" content="no-referrer">/.test(h), aba);
     assert.ok(!/<script[^>]+src=|<link[^>]+href=|cdn|<canvas/i.test(h), aba + ': biblioteca externa');
-    assert.ok(h.includes('Idade do dado por rota') && /GRU→FCO \/ BDS→GRU<\/td><td>há \d+h/.test(h), aba + ': idade por rota');
+    assert.ok(h.includes('Idade do dado por rota') && /GRU→FCO \/ BDS→GRU<\/td><td>há \d+(h| dias)/.test(h), aba + ': idade por rota');
     assert.ok(h.includes('class="ativa">'), aba);
     fs.writeFileSync(path.join(require('os').tmpdir(), 'w3_' + aba + '.html'), h);
   }

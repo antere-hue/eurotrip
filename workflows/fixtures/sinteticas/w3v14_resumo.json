@@ -1,0 +1,746 @@
+{
+  "_sintetico": true,
+  "_nota": "Saída do 04 da aba resumo (W3 v14) num Postgres 16 local com dados sintéticos (resumo de 10/04/2027).",
+  "ok": true,
+  "fim_utc": "2027-04-10T11:00:00Z",
+  "hoje": "2027-04-10",
+  "rotas": [
+    "GRU→FCO / BDS→GRU",
+    "GRU→FCO / BRI→GRU",
+    "GRU→FCO / NAP→GRU",
+    "GRU⇄FCO"
+  ],
+  "candidatas": [
+    {
+      "id": 536,
+      "cias": null,
+      "rota": "GRU→FCO / BRI→GRU",
+      "fonte": "aviasales_dates",
+      "perna": "rt",
+      "noites": 10,
+      "valido": true,
+      "escalas": null,
+      "bilhetes": 2,
+      "data_ida": "2027-10-11",
+      "unico_min": 15000,
+      "data_volta": "2027-10-21",
+      "coletado_em": "2027-04-10T07:00:00Z",
+      "confirmacao": "vitrine",
+      "duracao_min": null,
+      "preco_total": 13000,
+      "pernoite_conexao": null,
+      "retorno_separado": false,
+      "bagagem_despachada": "incluida",
+      "espera_conexao_min": null,
+      "aeroporto_ida_origem": "GRU",
+      "conexao_separada_min": null,
+      "aeroporto_ida_destino": "FCO",
+      "aeroporto_volta_origem": "BRI",
+      "aeroporto_volta_destino": "GRU"
+    },
+    {
+      "id": 537,
+      "cias": null,
+      "rota": "GRU→FCO / BRI→GRU",
+      "fonte": "serpapi_flights",
+      "perna": "rt",
+      "noites": 10,
+      "valido": true,
+      "escalas": null,
+      "bilhetes": 1,
+      "data_ida": "2027-10-11",
+      "unico_min": 15000,
+      "data_volta": "2027-10-21",
+      "coletado_em": "2027-04-10T07:00:00Z",
+      "confirmacao": "vitrine",
+      "duracao_min": null,
+      "preco_total": 15000,
+      "pernoite_conexao": null,
+      "retorno_separado": false,
+      "bagagem_despachada": "incluida",
+      "espera_conexao_min": null,
+      "aeroporto_ida_origem": "GRU",
+      "conexao_separada_min": null,
+      "aeroporto_ida_destino": "FCO",
+      "aeroporto_volta_origem": "BRI",
+      "aeroporto_volta_destino": "GRU"
+    },
+    {
+      "id": 535,
+      "cias": null,
+      "rota": "GRU→FCO / NAP→GRU",
+      "fonte": "aviasales_dates",
+      "perna": "rt",
+      "noites": 10,
+      "valido": true,
+      "escalas": null,
+      "bilhetes": 1,
+      "data_ida": "2027-10-11",
+      "unico_min": 11500,
+      "data_volta": "2027-10-21",
+      "coletado_em": "2027-04-10T01:00:00Z",
+      "confirmacao": "vitrine",
+      "duracao_min": null,
+      "preco_total": 11500,
+      "pernoite_conexao": null,
+      "retorno_separado": false,
+      "bagagem_despachada": "incluida",
+      "espera_conexao_min": null,
+      "aeroporto_ida_origem": "GRU",
+      "conexao_separada_min": null,
+      "aeroporto_ida_destino": "FCO",
+      "aeroporto_volta_origem": "NAP",
+      "aeroporto_volta_destino": "GRU"
+    },
+    {
+      "id": 533,
+      "cias": null,
+      "rota": "GRU⇄FCO",
+      "fonte": "serpapi_flights",
+      "perna": "rt",
+      "noites": 10,
+      "valido": true,
+      "escalas": null,
+      "bilhetes": 1,
+      "data_ida": "2027-10-11",
+      "unico_min": 9000,
+      "data_volta": "2027-10-21",
+      "coletado_em": "2027-04-10T06:00:00Z",
+      "confirmacao": "vitrine",
+      "duracao_min": null,
+      "preco_total": 9950,
+      "pernoite_conexao": null,
+      "retorno_separado": false,
+      "bagagem_despachada": "incluida",
+      "espera_conexao_min": null,
+      "aeroporto_ida_origem": "GRU",
+      "conexao_separada_min": null,
+      "aeroporto_ida_destino": "FCO",
+      "aeroporto_volta_origem": "FCO",
+      "aeroporto_volta_destino": "GRU"
+    },
+    {
+      "id": 534,
+      "cias": null,
+      "rota": "GRU⇄FCO",
+      "fonte": "serpapi_flights",
+      "perna": "rt",
+      "noites": 10,
+      "valido": true,
+      "escalas": null,
+      "bilhetes": 1,
+      "data_ida": "2027-10-11",
+      "unico_min": 9000,
+      "data_volta": "2027-10-21",
+      "coletado_em": "2027-04-10T02:00:00Z",
+      "confirmacao": "vitrine",
+      "duracao_min": null,
+      "preco_total": 9000,
+      "pernoite_conexao": null,
+      "retorno_separado": false,
+      "bagagem_despachada": "incluida",
+      "espera_conexao_min": null,
+      "aeroporto_ida_origem": "GRU",
+      "conexao_separada_min": null,
+      "aeroporto_ida_destino": "FCO",
+      "aeroporto_volta_origem": "FCO",
+      "aeroporto_volta_destino": "GRU"
+    }
+  ],
+  "confirmacoes": [
+    {
+      "id": 8,
+      "onde": "ITA Airways",
+      "rota": "GRU⇄FCO",
+      "noites": 10,
+      "bilhetes": 1,
+      "data_ida": "2027-10-11",
+      "unico_min": 9000,
+      "data_volta": "2027-10-21",
+      "coletado_em": "2027-04-10T09:00:00Z",
+      "passageiros": 2,
+      "preco_total": 9900,
+      "inclui_taxas": true,
+      "bagagem_23kg_pp": true,
+      "retorno_separado": false,
+      "aeroporto_ida_origem": "GRU",
+      "conexao_separada_min": null,
+      "aeroporto_ida_destino": "FCO",
+      "aeroporto_volta_origem": "FCO",
+      "aeroporto_volta_destino": "GRU"
+    }
+  ],
+  "serie": [
+    {
+      "dia": "2027-03-21",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16020
+    },
+    {
+      "dia": "2027-03-22",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16419
+    },
+    {
+      "dia": "2027-03-23",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16318
+    },
+    {
+      "dia": "2027-03-24",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16217
+    },
+    {
+      "dia": "2027-03-25",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16116
+    },
+    {
+      "dia": "2027-03-26",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16015
+    },
+    {
+      "dia": "2027-03-27",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16414
+    },
+    {
+      "dia": "2027-03-28",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16313
+    },
+    {
+      "dia": "2027-03-29",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16212
+    },
+    {
+      "dia": "2027-03-30",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16111
+    },
+    {
+      "dia": "2027-03-31",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16010
+    },
+    {
+      "dia": "2027-04-01",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16409
+    },
+    {
+      "dia": "2027-04-02",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16308
+    },
+    {
+      "dia": "2027-04-03",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16207
+    },
+    {
+      "dia": "2027-04-04",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16106
+    },
+    {
+      "dia": "2027-04-05",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16005
+    },
+    {
+      "dia": "2027-04-06",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16404
+    },
+    {
+      "dia": "2027-04-07",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16303
+    },
+    {
+      "dia": "2027-04-08",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16202
+    },
+    {
+      "dia": "2027-04-09",
+      "rota": "GRU→FCO / BDS→GRU",
+      "preco_min": 16101
+    },
+    {
+      "dia": "2027-03-21",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14020
+    },
+    {
+      "dia": "2027-03-22",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14419
+    },
+    {
+      "dia": "2027-03-23",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14318
+    },
+    {
+      "dia": "2027-03-24",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14217
+    },
+    {
+      "dia": "2027-03-25",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14116
+    },
+    {
+      "dia": "2027-03-26",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14015
+    },
+    {
+      "dia": "2027-03-27",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14414
+    },
+    {
+      "dia": "2027-03-28",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14313
+    },
+    {
+      "dia": "2027-03-29",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14212
+    },
+    {
+      "dia": "2027-03-30",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14111
+    },
+    {
+      "dia": "2027-03-31",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14010
+    },
+    {
+      "dia": "2027-04-01",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14409
+    },
+    {
+      "dia": "2027-04-02",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14308
+    },
+    {
+      "dia": "2027-04-03",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14207
+    },
+    {
+      "dia": "2027-04-04",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14106
+    },
+    {
+      "dia": "2027-04-05",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14005
+    },
+    {
+      "dia": "2027-04-06",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14404
+    },
+    {
+      "dia": "2027-04-07",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14303
+    },
+    {
+      "dia": "2027-04-08",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14202
+    },
+    {
+      "dia": "2027-04-09",
+      "rota": "GRU→FCO / BRI→GRU",
+      "preco_min": 14101
+    },
+    {
+      "dia": "2027-03-21",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12020
+    },
+    {
+      "dia": "2027-03-22",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12419
+    },
+    {
+      "dia": "2027-03-23",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12318
+    },
+    {
+      "dia": "2027-03-24",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12217
+    },
+    {
+      "dia": "2027-03-25",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12116
+    },
+    {
+      "dia": "2027-03-26",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12015
+    },
+    {
+      "dia": "2027-03-27",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12414
+    },
+    {
+      "dia": "2027-03-28",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12313
+    },
+    {
+      "dia": "2027-03-29",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12212
+    },
+    {
+      "dia": "2027-03-30",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12111
+    },
+    {
+      "dia": "2027-03-31",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12010
+    },
+    {
+      "dia": "2027-04-01",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12409
+    },
+    {
+      "dia": "2027-04-02",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12308
+    },
+    {
+      "dia": "2027-04-03",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12207
+    },
+    {
+      "dia": "2027-04-04",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12106
+    },
+    {
+      "dia": "2027-04-05",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12005
+    },
+    {
+      "dia": "2027-04-06",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12404
+    },
+    {
+      "dia": "2027-04-07",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12303
+    },
+    {
+      "dia": "2027-04-08",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 12202
+    },
+    {
+      "dia": "2027-04-09",
+      "rota": "GRU→FCO / NAP→GRU",
+      "preco_min": 11500
+    },
+    {
+      "dia": "2026-12-14",
+      "rota": "GRU⇄FCO",
+      "preco_min": 11111
+    },
+    {
+      "dia": "2027-03-21",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10020
+    },
+    {
+      "dia": "2027-03-22",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10419
+    },
+    {
+      "dia": "2027-03-23",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10318
+    },
+    {
+      "dia": "2027-03-24",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10217
+    },
+    {
+      "dia": "2027-03-25",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10116
+    },
+    {
+      "dia": "2027-03-26",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10015
+    },
+    {
+      "dia": "2027-03-27",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10414
+    },
+    {
+      "dia": "2027-03-28",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10313
+    },
+    {
+      "dia": "2027-03-29",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10212
+    },
+    {
+      "dia": "2027-03-30",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10111
+    },
+    {
+      "dia": "2027-03-31",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10010
+    },
+    {
+      "dia": "2027-04-01",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10409
+    },
+    {
+      "dia": "2027-04-02",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10308
+    },
+    {
+      "dia": "2027-04-03",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10207
+    },
+    {
+      "dia": "2027-04-04",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10106
+    },
+    {
+      "dia": "2027-04-05",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10005
+    },
+    {
+      "dia": "2027-04-06",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10404
+    },
+    {
+      "dia": "2027-04-07",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10303
+    },
+    {
+      "dia": "2027-04-08",
+      "rota": "GRU⇄FCO",
+      "preco_min": 10202
+    },
+    {
+      "dia": "2027-04-09",
+      "rota": "GRU⇄FCO",
+      "preco_min": 9000
+    }
+  ],
+  "variacao": {
+    "GRU⇄FCO": {
+      "melhor_24h": 9000,
+      "melhor_24h_antes": 10101
+    },
+    "GRU→FCO / BDS→GRU": {
+      "melhor_24h": null,
+      "melhor_24h_antes": 16101
+    },
+    "GRU→FCO / BRI→GRU": {
+      "melhor_24h": 13000,
+      "melhor_24h_antes": 14101
+    },
+    "GRU→FCO / NAP→GRU": {
+      "melhor_24h": 11500,
+      "melhor_24h_antes": 12101
+    }
+  },
+  "cota": [
+    {
+      "usadas": 0,
+      "travado": false,
+      "aviso_80": false,
+      "provedor": "bcb",
+      "pct_do_teto": 0,
+      "teto_interno_mes": 200,
+      "limite_mensal_gratis": null
+    },
+    {
+      "usadas": 1,
+      "travado": false,
+      "aviso_80": false,
+      "provedor": "serpapi",
+      "pct_do_teto": 0.4,
+      "teto_interno_mes": 225,
+      "limite_mensal_gratis": 250
+    },
+    {
+      "usadas": 0,
+      "travado": false,
+      "aviso_80": false,
+      "provedor": "travelpayouts",
+      "pct_do_teto": 0,
+      "teto_interno_mes": 6000,
+      "limite_mensal_gratis": null
+    }
+  ],
+  "falhas": [
+    {
+      "fonte": "aviasales_dates",
+      "desatualizada": false,
+      "falhas_seguidas": 0,
+      "ultima_coleta_boa": "2027-04-10T08:00:00+00:00"
+    },
+    {
+      "fonte": "bcb_ptax",
+      "desatualizada": false,
+      "falhas_seguidas": 0,
+      "ultima_coleta_boa": null
+    },
+    {
+      "fonte": "serpapi_calendar",
+      "desatualizada": false,
+      "falhas_seguidas": 0,
+      "ultima_coleta_boa": null
+    },
+    {
+      "fonte": "serpapi_flights",
+      "desatualizada": false,
+      "falhas_seguidas": 0,
+      "ultima_coleta_boa": "2027-04-10T08:00:00+00:00"
+    }
+  ],
+  "horas": {
+    "ultima_busca": "10/04 05:00",
+    "horas_com_busca": 1,
+    "horas_esperadas": 24
+  },
+  "painel_segredo": null,
+  "painel_vence_em_dias": 4,
+  "estatisticas": [
+    {
+      "p25": null,
+      "rota": "GRU→FCO / BDS→GRU",
+      "mediana": null,
+      "menor_ja_visto": 9000,
+      "minimo_ancoras": null,
+      "dias_historico_valido": 0
+    },
+    {
+      "p25": null,
+      "rota": "GRU→FCO / BRI→GRU",
+      "mediana": null,
+      "menor_ja_visto": 13000,
+      "minimo_ancoras": null,
+      "dias_historico_valido": 0
+    },
+    {
+      "p25": null,
+      "rota": "GRU→FCO / NAP→GRU",
+      "mediana": null,
+      "menor_ja_visto": 11500,
+      "minimo_ancoras": null,
+      "dias_historico_valido": 0
+    },
+    {
+      "p25": null,
+      "rota": "GRU⇄FCO",
+      "mediana": null,
+      "menor_ja_visto": 9000,
+      "minimo_ancoras": null,
+      "dias_historico_valido": 0
+    }
+  ],
+  "custos": [
+    {
+      "item": "Trem Roma → Florença",
+      "roteiro": "roma_veneza_florenca",
+      "aeroporto": null,
+      "valor_eur_2": 80
+    },
+    {
+      "item": "Trem Florença → Veneza",
+      "roteiro": "roma_veneza_florenca",
+      "aeroporto": null,
+      "valor_eur_2": 70
+    },
+    {
+      "item": "Trem Veneza → Roma",
+      "roteiro": "roma_veneza_florenca",
+      "aeroporto": null,
+      "valor_eur_2": 110
+    },
+    {
+      "item": "Deslocamento até o aeroporto de volta",
+      "roteiro": "roma_sul",
+      "aeroporto": "FCO",
+      "valor_eur_2": 0
+    },
+    {
+      "item": "Deslocamento até o aeroporto de volta",
+      "roteiro": "roma_sul",
+      "aeroporto": "NAP",
+      "valor_eur_2": 60
+    },
+    {
+      "item": "Deslocamento até o aeroporto de volta",
+      "roteiro": "roma_sul",
+      "aeroporto": "BRI",
+      "valor_eur_2": 110
+    },
+    {
+      "item": "Deslocamento até o aeroporto de volta",
+      "roteiro": "roma_sul",
+      "aeroporto": "BDS",
+      "valor_eur_2": 120
+    }
+  ],
+  "eur_brl": 6.3,
+  "promovidas": [],
+  "ultima_por_rota": {
+    "GRU⇄FCO": "2027-04-10T06:00:00Z",
+    "GRU→FCO / BDS→GRU": "2027-04-10T07:00:00Z",
+    "GRU→FCO / BRI→GRU": "2027-04-10T07:00:00Z",
+    "GRU→FCO / NAP→GRU": "2027-04-10T01:00:00Z"
+  }
+}
