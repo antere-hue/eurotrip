@@ -7,13 +7,15 @@
 //   - Mapa de calor: saída × noites do range, com clique e filtro (PainelV14.mapaCalor);
 //   - Saúde: a da v13 mais fontes (7 dias), cota por provedor e acessos ao painel;
 //   - em toda aba: a faixa de aviso do link e o aviso de vencimento do token.
-// Precisa de Painel, VereditoV14, AlertasV14, Roteiros, Cambio, PainelV14 e ResumoV14 colados antes. Sem require.
+// Precisa de Painel, VereditoV14, AlertasV14, Roteiros, Cambio, PainelV14, LinkOferta e ResumoV14 colados antes. Sem require.
 // O painel continua só leitura: a edição de custos e o filtro rodam só no navegador.
 
 const PainelPaginaV14 = (function () {
   const ABAS = ['resumo', 'grafico', 'mapa', 'quando-comprar', 'fontes', 'saude'];
   const NOME = { resumo: 'Resumo', grafico: 'Gráfico', mapa: 'Mapa de calor', 'quando-comprar': 'Quando comprar', fontes: 'Fontes', saude: 'Saúde' };
   const FAIXA = 'Este endereço contém sua chave de acesso. Não encaminhe nem publique o link.';
+  const ESTILO = 'a.abrir{display:inline-block;margin:4px 8px 4px 0;padding:8px 14px;border-radius:8px;background:#3A34D6;color:#fff;text-decoration:none;font-weight:600}' +
+    '.detalhe{margin-top:10px}.detalhe .links{margin-top:6px}.detalhe small{display:block}';
   const esc = Painel.esc;
   const reais = (v) => (v === null || v === undefined || isNaN(Number(v)) ? '—' : 'R$ ' + Math.round(Number(v)).toLocaleString('pt-BR'));
   const moeda = (v, s) => (v === null || v === undefined ? '—' : s + ' ' + Math.round(Number(v)).toLocaleString('pt-BR'));
@@ -39,7 +41,13 @@ const PainelPaginaV14 = (function () {
     return m.slice(m.lastIndexOf('<section>'));
   }
   function trocarMoldura(html, atual, corpo) {
-    return html.replace(/<nav>[\s\S]*?<\/nav>/, () => nav(atual)).replace(/<main>[\s\S]*<\/main>/, () => '<main>' + corpo + '</main>');
+    return html.replace('</style>', () => ESTILO + '</style>').replace(/<nav>[\s\S]*?<\/nav>/, () => nav(atual)).replace(/<main>[\s\S]*<\/main>/, () => '<main>' + corpo + '</main>');
+  }
+
+  // O texto do resumo em HTML: negrito, e cada "🔗 nome: endereço" vira um botão. O endereço já saiu do LinkOferta.
+  function textoComLinks(t) {
+    return esc(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>')
+      .replace(/🔗 ([^:\n]+): (https:\/\/[^\s<]+)/g, '<a class="abrir" href="$2" rel="noreferrer noopener" target="_blank">$1</a>');
   }
 
   function abaResumo(d, cfg) {
@@ -57,7 +65,7 @@ const PainelPaginaV14 = (function () {
     for (const l of r.linhas) if (l.preco_total !== null && l.preco_total !== undefined) melhor[l.rota] = l.preco_total;
     const eur = d.eur_brl === null || d.eur_brl === undefined ? null : Number(d.eur_brl);
     const roteiros = Roteiros.comparar(melhor, d.custos || [], eur, cfg.rotas_retorno);
-    return '<section><h2>Melhor por rota agora (datas âncora)</h2><div class="whats">' + esc(r.texto).replace(/\*([^*\n]+)\*/g, '<b>$1</b>') + '</div></section>' +
+    return '<section><h2>Melhor por rota agora (datas âncora)</h2><div class="whats">' + textoComLinks(r.texto) + '</div></section>' +
       '<section><h2>Estatística por rota (só âncoras, sem o dia de hoje)</h2><p class="nota">🟢 só com preço confirmado na tela de pagamento, até ' + esc(reais(cfg.teto_total)) +
       ', no P25 ou abaixo e com ' + cfg.dias_minimos_historico + ' dias de histórico. 🔴 acima do teto ou da mediana.</p>' + PainelV14.tabelaEstatisticas(est, desat, novas) + '</section>' +
       '<section><h2>Custo total de cada roteiro</h2><p class="nota">O veredito e o teto valem só para a passagem. Trens e deslocamento entram ao lado, para decidir.</p>' +
@@ -85,8 +93,8 @@ const PainelPaginaV14 = (function () {
 
   function abaMapa(d) {
     const L = d.range || { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 11 };
-    const cel = (d.mapa || []).map((c) => Object.assign({}, c, { data_ida: String(c.data_ida).slice(0, 10) }));
-    return '<section><h2>Mapa de calor: saída × noites (últimos 7 dias)</h2><p class="nota">Menor preço válido de cada combinação. Contorno escuro = data âncora (só elas entram no veredito). Verde é mais barato, vermelho mais caro. O filtro só estreita dentro do range.</p>' +
+    const cel = (d.mapa || []).map((c) => Object.assign({}, c, { data_ida: String(c.data_ida).slice(0, 10), voo: LinkOferta.voo(c), links: LinkOferta.links(c) }));
+    return '<section><h2>Mapa de calor: saída × noites (últimos 7 dias)</h2><p class="nota">Menor preço válido de cada combinação. Contorno escuro = data âncora (só elas entram no veredito). Verde é mais barato, vermelho mais caro. O filtro só estreita dentro do range. Toque numa célula para ver o detalhe e abrir a passagem.</p>' +
       PainelV14.mapaCalor(cel, L) + '</section>';
   }
 
