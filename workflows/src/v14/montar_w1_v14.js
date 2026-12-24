@@ -2,7 +2,7 @@
 // mudanças das regras de 14/12/2026. Uso: node workflows/src/v14/montar_w1_v14.js
 //
 // O que muda em relação à v13 (nó a nó):
-//   00_config            config.js + v14/config_extra.js
+//   00_config            config.js + v14/config_extra.js + v14/config_dias.js (viagens de até 15 dias, 24/12/2026)
 //   02_ler_fila, 02f     a mesma consulta, mais range, âncoras promovidas, cota por fonte, câmbio do dia, falhas
 //                        seguidas, estatística por rota e confirmações da última hora
 //   03_planejar_slot     PlanejamentoV14 (âncoras, 7 buscas até 06:00, varredura de domingo) no lugar do Planejamento
@@ -51,7 +51,7 @@ const linhaFila = () => {
 const cfg = $('00_config').first().json;`;
 
 const PROPRIO = {
-  '00_config': `return [{ json: Object.assign({}, CONFIG_PADRAO, CONFIG_V14_EXTRA) }];`,
+  '00_config': `return [{ json: Object.assign({}, CONFIG_PADRAO, CONFIG_V14_EXTRA, CONFIG_DIAS) }];`,
 
   '03_planejar_slot': `${AJUDA}
 const f = linhaFila();
@@ -152,7 +152,7 @@ return [{ json: { dia: p.data, alertas, avisos_cota_tipos: tipos, avisos_cota: a
 };
 
 const MODULOS = {
-  '00_config': ['config.js', 'v14/config_extra.js'],
+  '00_config': ['config.js', 'v14/config_extra.js', 'v14/config_dias.js'],
   '03_planejar_slot': ['cota.js', 'alvo_detalhe.js', 'v14/ancoras.js', 'v14/planejamento_v14.js'],
   '07b_pedidos_ptax': ['v14/ptax.js'],
   '07e_normalizar_ptax': ['buscas.js', 'aviso_erro.js', 'v14/ptax.js'],
@@ -339,7 +339,7 @@ const nota = (nome, texto) => { acha(nome).parameters.content = texto; };
 nota('Titulo', `## Voos_Italia_Coleta (W1) · v14, viagem Itália Out/2027
 Coletor de preços. Roda **de hora em hora** (\`0 * * * *\`, hora de São Paulo). Regras: \`projeto-italia/PLANO-V14.md\` (14/12/2026).
 
-- **SerpApi** em 7 horas do dia, todas até 06:00: calendário das âncoras, uma perna em rodízio e o detalhe das 4 rotas na âncora do dia (Sul em \`type=3\`). Domingo: varredura do mapa de calor. **Aviasales** em todas as horas. **PTAX** do Banco Central uma vez por dia.
+- **SerpApi** em 7 horas do dia, todas até 06:00: calendário das âncoras, uma perna em rodízio e o detalhe das 4 rotas na âncora do dia (Sul em \`type=3\`). Dia sim, dia não, às 06:00, o calendário de viagens de 15 dias. Domingo: varredura do mapa de calor. **Aviasales** em todas as horas. **PTAX** do Banco Central uma vez por dia.
 - Grava **toda** busca em \`voos.buscas\` (inclusive as que falharam) e as ofertas em \`voos.ofertas\`, com carimbo, aeroportos exatos e câmbio.
 - Alerta imediato só em dois casos: 🟢 de uma confirmação feita na tela de pagamento, ou queda de 10% em 24h na melhor rota. Avisa quem opera quando uma fonte chega a 80% da cota ou falha 3 coletas seguidas.
 - Falhou de verdade? O n8n chama o **Voos_Italia_Erro** (W4).
@@ -347,7 +347,7 @@ Coletor de preços. Roda **de hora em hora** (\`0 * * * *\`, hora de São Paulo)
 **Nunca executar à mão:** cada execução gasta cota da SerpApi. Nenhum telefone, chave ou token neste workflow.
 Os Code nodes são cópias dos arquivos de \`workflows/src/\` e \`workflows/src/v14/\` (eurotrip).`);
 nota('Etapa 1', `### 1 · Hora, configuração, banco e cota
-**01** dispara no minuto 0. **00** guarda os números de regra (\`config.js\` + \`v14/config_extra.js\`). **02** lê do banco, numa consulta só, o que o planejamento precisa, inclusive o range, as âncoras, a cota de cada fonte e as confirmações da última hora. **02a/02b** leem a cota da SerpApi (só os números). **03** decide a busca desta hora pelo plano das âncoras, as chamadas do Aviasales e se falta a PTAX do dia.
+**01** dispara no minuto 0. **00** guarda os números de regra (\`config.js\` + \`v14/config_extra.js\` + \`v14/config_dias.js\`). **02** lê do banco, numa consulta só, o que o planejamento precisa, inclusive o range, as âncoras, a cota de cada fonte e as confirmações da última hora. **02a/02b** leem a cota da SerpApi (só os números). **03** decide a busca desta hora pelo plano das âncoras, as chamadas do Aviasales e se falta a PTAX do dia.
 
 **Se falhar:** banco fora → espera 20 s (**02e**) e tenta de novo (**02f**); fora de novo → **02g** para com erro e o W4 avisa.`);
 nota('Etapa 3', `### 3 · Aviasales, junção e câmbio (todas as horas)

@@ -25,7 +25,7 @@ function rodar(nome, s, entrada, sd) {
 }
 const j0 = (its) => its[0].json;
 
-const RANGE = { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 11 };
+const RANGE = { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 15 };
 const EST = { 'GRU⇄FCO': { mediana: 10812, p25: 10376, minimo: 10273, menor_ja_visto: 10273, dias_historico_valido: 20 } };
 const COTA_FONTES = {
   serpapi: { usadas: 100, travado: false, aviso_80: false, teto: 225, limite: 250 },
@@ -128,7 +128,7 @@ teste('PTAX fora do ar: a busca fica gravada como erro, sem câmbio, e o resto d
   assert.ok(Array.isArray(h.a12.alertas));
 });
 
-teste('sete buscas SerpApi no dia, todas até 06h, nenhuma fora do range (01–21/10, 9–11 noites)', () => {
+teste('sete buscas SerpApi no dia, todas até 06h, nenhuma fora do range (01–21/10, 9–15 noites)', () => {
   let n = 0;
   for (let hr = 0; hr < 24; hr++) {
     const f = fila('2026-12-14', hr, 1, { tem_cambio_hoje: true,
@@ -139,7 +139,7 @@ teste('sete buscas SerpApi no dia, todas até 06h, nenhuma fora do range (01–2
     assert.ok(hr <= 6, 'busca SerpApi às ' + hr + 'h');
     const sp = h.p.plano.serpapi;
     const datas = JSON.stringify(sp);
-    for (const d of datas.match(/2027-\d\d-\d\d/g) || []) assert.ok(d >= '2027-10-01' && d <= '2027-11-01', 'data fora do range: ' + d);
+    for (const d of datas.match(/2027-\d\d-\d\d/g) || []) assert.ok(d >= '2027-10-01' && d <= '2027-11-05', 'data fora do range: ' + d);
   }
   assert.ok(n >= 5 && n <= 7, n + ' buscas SerpApi no dia');
 });

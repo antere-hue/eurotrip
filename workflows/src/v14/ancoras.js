@@ -5,8 +5,10 @@
 //   00:00 calendário ida e volta GRU⇄FCO, noites da âncora (vitrine das 11+ datas de uma vez)
 //   01:00 calendário de só ida, em rodízio: ida GRU→FCO, depois FCO, NAP, BRI e BDS → GRU (somas de 2 bilhetes)
 //   02:00–05:00 detalhe das âncoras: uma data de âncora por dia, as 4 rotas de volta (Sul em type=3, bilhete único)
-//   06:00 detalhe extra: âncora promovida, se houver; senão a âncora mais barata da madrugada
-// Domingo (varredura semanal do mapa de calor, só calendário): ida e volta nas outras noites do range,
+//   06:00 detalhe extra: âncora promovida, se houver; senão a âncora mais barata da madrugada. Dia sim, dia não, o
+//         slot é do calendário GRU⇄FCO de cfg.noites_base_extra (15), se estiver no range
+// Domingo (varredura semanal do mapa de calor, só calendário): ida e volta nas outras noites do range
+// (só as de cfg.noites_varredura, se houver),
 // a perna de ida e as 4 voltas. As âncoras não têm detalhe nesse dia.
 
 const Ancoras = (function () {
@@ -53,7 +55,9 @@ const Ancoras = (function () {
 
     if (diaSemana === cfg.dia_varredura_semanal) {
       const outrasNoites = [];
-      for (let k = range.noites_min; k <= range.noites_max; k++) if (k !== noites) outrasNoites.push(k);
+      for (let k = range.noites_min; k <= range.noites_max; k++) {
+        if (k !== noites && (!cfg.noites_varredura || cfg.noites_varredura.indexOf(k) >= 0)) outrasNoites.push(k);
+      }
       let h = 0;
       cal(h++, 1, { rota: 'GRU⇄FCO', round_trip_days: noites, de: range.ida_de, ate: range.ida_ate, motivo: 'varredura semanal' });
       for (const k of outrasNoites) cal(h++, 1, { rota: 'GRU⇄FCO', round_trip_days: k, de: range.ida_de, ate: range.ida_ate, motivo: 'varredura semanal' });
@@ -74,8 +78,13 @@ const Ancoras = (function () {
       : { rota: rotaPerna, perna, de: soma(range.ida_de, range.noites_min), ate: soma(range.ida_ate, range.noites_max), motivo: 'perna para 2 bilhetes (rodízio)' });
     const dataDoDia = datas[seq % datas.length];
     cfg.rotas.forEach((rota, i) => det(2 + i, { rota, data_ida: dataDoDia, noites }, 'âncora do dia'));
-    const extra = (promovidas || [])[seq % Math.max(1, (promovidas || []).length)];
-    if (extra) det(6, extra, 'âncora promovida');
+    // Viagem mais longa na pesquisa base: reveza o slot das 06:00, sem aumentar as buscas do dia.
+    const longa = cfg.noites_base_extra;
+    const reveza = longa >= range.noites_min && longa <= range.noites_max && longa !== noites;
+    const vez = reveza ? Math.floor(seq / 2) : seq;
+    const extra = (promovidas || [])[vez % Math.max(1, (promovidas || []).length)];
+    if (reveza && seq % 2 === 1) cal(6, 1, { rota: 'GRU⇄FCO', round_trip_days: longa, de: range.ida_de, ate: range.ida_ate, motivo: 'viagem de ' + longa + ' dias (dia sim, dia não)' });
+    else if (extra) det(6, extra, 'âncora promovida');
     else buscas.push({ hora: 6, fonte: 'serpapi_flights', modo: 'detalhe', alvo: 'ancora_mais_barata_da_madrugada', motivo: 'reconfirma a mais barata' });
     return { tipo: 'diario', buscas: buscas.slice(0, cfg.serpapi_buscas_dia), data_ancora_do_dia: dataDoDia };
   }

@@ -903,6 +903,19 @@ UptimeRobot nem no n8n.
   com link salvo, 63 de 63 células do mapa com os dados para montar o link.
 - Falta ver ao vivo: o painel aberto no navegador e o resumo das 7h de 25/12.
 
+## Formulário mais fácil e viagens de 15 dias (24/12/2026): **pronto e testado, falta gravar**
+
+- Pedido do Rodrigo: explicação sempre no topo do formulário, legenda dos aeroportos, volta de até 20 dias e viagens de
+  15 dias na pesquisa base. "Dias" aqui é data da volta menos data da ida (a coluna `noites`).
+- **W6:** muda 00, 03 e a nota do título. Explicação e legenda no topo, também na página de erro; listas com o nome da
+  cidade; volta de 9 a 20 dias depois da ida.
+- **W1:** muda 00, 03 e as notas `Titulo` e `Etapa 1`. A coleta aceita de 9 a 15 noites. Calendário GRU⇄FCO de 15 noites
+  às 06:00, dia sim, dia não (reveza com a reconfirmação da âncora mais barata), e todo domingo (no lugar da volta por
+  BRI, que segue no rodízio diário). Continuam 7 buscas por dia, 217 no mês.
+- As de 12 a 14 noites só aparecem na soma de 2 bilhetes, sem busca extra. Âncoras, veredito e resumo das 7h: 10 noites.
+- **Banco:** `migracao_v14c.sql` (testada em Postgres 16 local; `migracao_v14c_desfazer.sql` desfaz), pelo
+  `ZZ_Voos_Dias_15`. Ordem: banco, depois W1. O W6 é independente. W2 e W3 não mudam (o mapa lê o range do banco).
+
 ## Repositório
 
 Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.

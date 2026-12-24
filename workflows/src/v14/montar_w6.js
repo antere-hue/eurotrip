@@ -5,7 +5,7 @@
 //
 // W6, webhook /webhook/voos-italia-confirmar?token=…
 //   01_webhook_get / 01p_webhook_post  GET mostra o formulário; POST (o próprio formulário) grava
-//   00_config        regras (config.js + v14/config_extra.js) e a entrada do webhook
+//   00_config        regras (config.js + v14/config_extra.js + v14/config_dias.js) e a entrada do webhook
 //   02_ler_token     o token vigente do serviço voos_italia_confirmacao (separado do token do painel)
 //   03_decidir       compara o token (painel_token.js) e valida o formulário (v14/confirmacao.js); nada sai com o token
 //   04_qual_acao     negar / formulario / gravar
@@ -41,7 +41,7 @@ const PROPRIO = {
 const e = $input.first().json;
 const corpo = e.body && typeof e.body === 'object' ? e.body : {};
 const metodo = Object.keys(corpo).length ? 'POST' : 'GET';
-return [{ json: Object.assign({}, CONFIG_PADRAO, CONFIG_V14_EXTRA, { _entrada: { metodo, query: e.query || {}, corpo } }) }];`,
+return [{ json: Object.assign({}, CONFIG_PADRAO, CONFIG_V14_EXTRA, CONFIG_DIAS, { _entrada: { metodo, query: e.query || {}, corpo } }) }];`,
 
   '03_decidir': `// Token de escrita separado do painel. Negado: sempre a mesma resposta. Nenhuma saída leva o token.
 const cfg = $('00_config').first().json;
@@ -65,7 +65,7 @@ if (id) return [{ json: { status: 200, html: d.html_ok.split('__ID__').join(id) 
 return [{ json: { status: 503, html: d.html_falhou } }];`,
 };
 const MODULOS = {
-  '00_config': ['config.js', 'v14/config_extra.js'],
+  '00_config': ['config.js', 'v14/config_extra.js', 'v14/config_dias.js'],
   '03_decidir': ['painel_token.js', 'v14/confirmacao.js'],
   '05b_pagina': [],
 };
@@ -121,7 +121,7 @@ Formulário de confirmação de preço (decisão D1 de 14/12/2026, \`projeto-ita
 
 - **GET** \`/webhook/${CAMINHO}?token=…\` mostra o formulário; o **POST** do próprio formulário grava uma linha em \`voos.confirmacoes\`.
 - **Token de escrita** só em \`voos.painel_tokens\` (serviço \`${SERVICO}\`), separado do token do painel. Negação sempre igual. A página nunca escreve o token.
-- Validação: 2 passageiros, taxas, mala de 23 kg por pessoa, aeroportos exatos (ida de GRU/VCP/CGH, volta para GRU/VCP/CGH), range e noites, preço total para 2.
+- Validação: 2 passageiros, taxas, mala de 23 kg por pessoa, aeroportos exatos (ida de GRU/VCP/CGH, volta para GRU/VCP/CGH), datas (volta de 9 a 20 dias depois da ida), preço total para 2. No topo da página: como preencher e a legenda dos aeroportos.
 - Não envia nada: o **W1** lê as confirmações da última hora e manda o alerta 🟢 se passar nas regras. Sem SerpApi.
 - Falhou de verdade? O n8n chama o **Voos_Italia_Erro** (W4).
 

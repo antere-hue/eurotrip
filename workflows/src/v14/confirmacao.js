@@ -7,6 +7,22 @@
 
 const ConfirmacaoForm = (function () {
   const SP = ['GRU', 'VCP', 'CGH'];
+  // Legenda do topo da página: [sigla, aeroporto, o que fica perto]. Os de volta aceitos vêm de cfg.rotas_retorno.
+  const SAO_PAULO = [['GRU', 'Guarulhos', 'São Paulo'], ['VCP', 'Viracopos', 'Campinas'], ['CGH', 'Congonhas', 'São Paulo']];
+  const ITALIA = [
+    ['FCO', 'Roma Fiumicino', 'Roma (o principal, onde o voo chega)'],
+    ['NAP', 'Nápoles', 'Nápoles, Pompeia, Sorrento, Capri e Costa Amalfitana'],
+    ['BRI', 'Bari', 'Polignano a Mare, Alberobello e Matera'],
+    ['BDS', 'Brindisi', 'Ostuni, Lecce e o sul da Puglia'],
+  ];
+  const OUTROS = [
+    ['CIA', 'Roma Ciampino', 'Roma (voos dentro da Europa)'],
+    ['QSR', 'Salerno', 'Costa Amalfitana e Paestum'],
+    ['FLR', 'Florença', 'Florença'],
+    ['PSA', 'Pisa', 'Pisa e Florença'],
+    ['VCE', 'Veneza Marco Polo', 'Veneza'],
+  ];
+  const nomeDe = (sigla) => { const x = SAO_PAULO.concat(ITALIA, OUTROS).find((l) => l[0] === sigla); return x ? x[1] : sigla; };
   const esc = (t) => String(t === null || t === undefined ? '' : t)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const reais = (v) => 'R$ ' + Math.round(Number(v)).toLocaleString('pt-BR');
@@ -41,7 +57,7 @@ const ConfirmacaoForm = (function () {
     const b = corpo || {};
     const erros = [];
     const avisos = [];
-    const L = cfg.limites_duros;
+    const L = cfg.limites_duros, N = cfg.confirmacao_noites;
     const rotas = Object.keys(cfg.rotas_retorno);
 
     const rota = String(b.rota || '');
@@ -49,11 +65,11 @@ const ConfirmacaoForm = (function () {
     const ida = dia(b.data_ida), volta = dia(b.data_volta);
     if (!ida || ida < L.ida_de || ida > L.ida_ate) erros.push('A ida tem de ser entre ' + L.ida_de.split('-').reverse().join('/') + ' e ' + L.ida_ate.split('-').reverse().join('/') + '.');
     const noites = ida && volta ? dias(ida, volta) : null;
-    if (!volta || noites === null || noites < L.noites_min || noites > L.noites_max) erros.push('A volta tem de dar de ' + L.noites_min + ' a ' + L.noites_max + ' noites depois da ida.');
+    if (!volta || noites === null || noites < N.min || noites > N.max) erros.push('A volta tem de ser de ' + N.min + ' a ' + N.max + ' dias depois da ida.');
 
     const a = { io: iata(b.aeroporto_ida_origem), id: iata(b.aeroporto_ida_destino), vo: iata(b.aeroporto_volta_origem), vd: iata(b.aeroporto_volta_destino) };
     for (const [k, nome] of [['io', 'origem da ida'], ['id', 'destino da ida'], ['vo', 'origem da volta'], ['vd', 'destino da volta']]) {
-      if (!/^[A-Z]{3}$/.test(a[k])) erros.push('Aeroporto exato (3 letras) na ' + nome + '; cidade ou "todos os aeroportos" não vale.');
+      if (!/^[A-Z]{3}$/.test(a[k])) erros.push('Aeroporto exato (3 letras) na ' + nome + '; cidade ou "todos os aeroportos" não vale. Veja a legenda no topo.');
     }
     if (/^[A-Z]{3}$/.test(a.io) && SP.indexOf(a.io) < 0) erros.push('A ida tem de sair de GRU, VCP ou CGH.');
     if (/^[A-Z]{3}$/.test(a.vd) && SP.indexOf(a.vd) < 0) erros.push('A volta tem de chegar em GRU, VCP ou CGH.');
@@ -104,7 +120,9 @@ const ConfirmacaoForm = (function () {
     'main{max-width:640px;margin:0 auto;padding:6px 14px 30px}section{background:#fff;border-radius:10px;padding:12px 14px;margin:12px 0}' +
     'label{display:block;margin:8px 0 2px;font-size:14px}input,select,textarea{font:inherit;padding:6px;border:1px solid #ccc;border-radius:6px;width:100%;box-sizing:border-box}' +
     'input[type=checkbox]{width:auto;margin-right:6px}.lado{display:flex;gap:10px}.lado>div{flex:1}button{margin-top:14px;font:inherit;padding:10px 16px;border:0;border-radius:8px;background:#3A34D6;color:#fff}' +
-    '.erro{color:#DC2626}.aviso{color:#D9822B}.ok{color:#12786B}small{color:#666}';
+    '.erro{color:#DC2626}.aviso{color:#D9822B}.ok{color:#12786B}small{color:#666}' +
+    'h2{font-size:16px;margin:4px 0 6px}h3{font-size:14px;margin:14px 0 4px}ol{margin:0;padding-left:20px}li{margin:4px 0}' +
+    'table{border-collapse:collapse;width:100%;font-size:14px}td{padding:5px 8px 5px 0;border-top:1px solid #eee;vertical-align:top}td:first-child{font-weight:700;width:44px}';
 
   function moldura(corpo) {
     return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
@@ -112,23 +130,47 @@ const ConfirmacaoForm = (function () {
       '<header><h1>✍️ Confirmar preço · Itália Out/2027</h1><p>Simulação de compra para 2, até a tela de pagamento. Link pessoal de escrita: não repasse.</p></header><main>' + corpo + '</main></body></html>';
   }
 
+  // Fica sempre no topo da página do formulário, também quando volta com erro.
+  function explicacao(cfg, temErro) {
+    const L = cfg.limites_duros, N = cfg.confirmacao_noites;
+    const br = (d) => d.split('-').reverse().join('/');
+    const tabela = (ls) => '<table>' + ls.map((l) => '<tr><td>' + esc(l[0]) + '</td><td>' + esc(l[1]) + '<br><small>' + esc(l[2]) + '</small></td></tr>').join('') + '</table>';
+    return '<section id="como"><h2>Como preencher</h2>' +
+      (temErro ? '<p class="erro"><b>O registro não foi feito.</b> <a class="erro" href="#erros">Veja o que corrigir</a>, logo abaixo da legenda.</p>' : '') +
+      '<ol><li><b>Simule a compra</b> no site da companhia ou da agência, para 2 pessoas e com 1 mala de 23 kg para cada uma. Vá até a tela de pagamento e pare: não precisa pagar.</li>' +
+      '<li><b>Rota:</b> escolha por qual cidade vocês voltam. A ida é sempre para Roma.</li>' +
+      '<li><b>Datas:</b> ida de ' + esc(br(L.ida_de)) + ' a ' + esc(br(L.ida_ate)) + '; volta de ' + N.min + ' a ' + N.max + ' dias depois da ida.</li>' +
+      '<li><b>Aeroportos:</b> use a sigla de 3 letras que aparece na passagem. A legenda está logo abaixo.</li>' +
+      '<li><b>Preço:</b> o total para as 2 pessoas, em reais, com todas as taxas. Diga também em qual site viu.</li>' +
+      '<li><b>Marque as 3 caixas</b> do fim (2 passageiros, taxas e mala). Sem elas o preço não é registrado.</li></ol>' +
+      '<h2 style="margin-top:16px">Legenda dos aeroportos</h2>' +
+      '<h3>Itália: os que o formulário usa</h3>' + tabela(ITALIA) +
+      '<h3>São Paulo: saída e chegada</h3>' + tabela(SAO_PAULO) +
+      '<h3>Outros por perto <small>(só para reconhecer a sigla; o monitor não pesquisa volta por eles)</small></h3>' + tabela(OUTROS) + '</section>';
+  }
+
   // valores: o que já foi digitado (depois de um erro) ou nada; erros/avisos: textos
   function form(cfg, agora, valores, erros) {
     const v = valores || {};
     const L = cfg.limites_duros;
     const rotas = Object.keys(cfg.rotas_retorno);
-    const sel = (nome, ops, atual) => '<select name="' + nome + '">' + ops.map((o) => '<option' + (o === atual ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+    // ops: [valor, texto]
+    const sel = (nome, ops, atual) => '<select name="' + nome + '">' + ops.map((o) => '<option value="' + esc(o[0]) + '"' + (o[0] === atual ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
+    const comNome = (s) => [s, s + ' · ' + nomeDe(s)];
+    const textoRota = (r) => [r, 'Volta por ' + nomeDe(cfg.rotas_retorno[r]) + ' (' + r + ')'];
+    const voltas = rotas.map((r) => cfg.rotas_retorno[r]);
+    const digitada = iata(v.aeroporto_volta_origem);
     const chk = (nome, txt) => '<label><input type="checkbox" name="' + nome + '"' + (marcado(v[nome]) ? ' checked' : '') + '>' + esc(txt) + '</label>';
     const txt = (nome, extra) => '<input name="' + nome + '" value="' + esc(v[nome] || '') + '"' + (extra || '') + '>';
     const rota = v.rota || rotas[0];
-    const er = (erros || []).length ? '<section class="erro"><b>Não registrei. Corrija:</b><br>' + erros.map(esc).join('<br>') + '</section>' : '';
-    return moldura(er + '<section><form method="post">' +
-      '<label>Rota</label>' + sel('rota', rotas, rota) +
+    const er = (erros || []).length ? '<section class="erro" id="erros"><b>Não registrei. Corrija:</b><br>' + erros.map(esc).join('<br>') + '</section>' : '';
+    return moldura(explicacao(cfg, !!er) + er + '<section><form method="post">' +
+      '<label>Rota</label>' + sel('rota', rotas.map(textoRota), rota) +
       '<div class="lado"><div><label>Ida</label><input type="date" name="data_ida" min="' + L.ida_de + '" max="' + L.ida_ate + '" value="' + esc(v.data_ida || '') + '"></div>' +
       '<div><label>Volta</label><input type="date" name="data_volta" value="' + esc(v.data_volta || '') + '"></div></div>' +
-      '<div class="lado"><div><label>Ida: de</label>' + sel('aeroporto_ida_origem', SP, v.aeroporto_ida_origem || 'GRU') + '</div><div><label>Ida: para</label>' + txt('aeroporto_ida_destino', ' maxlength="3" placeholder="FCO"') + '</div></div>' +
-      '<div class="lado"><div><label>Volta: de</label>' + txt('aeroporto_volta_origem', ' maxlength="3" placeholder="' + esc(cfg.rotas_retorno[rota]) + '"') + '</div><div><label>Volta: para</label>' + sel('aeroporto_volta_destino', SP, v.aeroporto_volta_destino || 'GRU') + '</div></div>' +
-      '<label>Bilhetes</label>' + sel('bilhetes', ['1', '2'], String(v.bilhetes || '1')) +
+      '<div class="lado"><div><label>Ida: de</label>' + sel('aeroporto_ida_origem', SP.map(comNome), v.aeroporto_ida_origem || 'GRU') + '</div><div><label>Ida: para</label>' + '<input name="aeroporto_ida_destino" maxlength="3" value="' + esc(v.aeroporto_ida_destino === undefined ? 'FCO' : v.aeroporto_ida_destino) + '">' + '</div></div>' +
+      '<div class="lado"><div><label>Volta: de</label>' + sel('aeroporto_volta_origem', [['', 'Escolha']].concat(voltas.map(comNome)), voltas.indexOf(digitada) >= 0 ? digitada : '') + '</div><div><label>Volta: para</label>' + sel('aeroporto_volta_destino', SP.map(comNome), v.aeroporto_volta_destino || 'GRU') + '</div></div>' +
+      '<label>Bilhetes</label>' + sel('bilhetes', [['1', '1'], ['2', '2']], String(v.bilhetes || '1')) +
       chk('retorno_separado', 'Retorno com bilhetes separados (autotransferência)') +
       '<label>Conexão entre os bilhetes, em minutos <small>(só se separado)</small></label>' + txt('conexao_separada_min', ' inputmode="numeric"') +
       '<label>Preço total para 2, em reais, na tela de pagamento</label>' + txt('preco_total', ' inputmode="decimal" placeholder="9.850,00"') +
