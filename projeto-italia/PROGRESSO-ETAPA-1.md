@@ -883,13 +883,25 @@ UptimeRobot nem no n8n.
   dia em `voos.painel_acessos` e acusaria queda falsa quando o token vencesse (7.7).
 - Limite: o `/healthz` só diz que o n8n responde. Coletor parado segue na conferência das 7h, e falha de workflow no W4.
 
-## Abrir a passagem pelo painel e pelo resumo (24/12/2026): pronto no repositório, **não gravado no n8n**
+## Abrir a passagem pelo painel e pelo resumo (24/12/2026): **no ar**
 
 - Causa: `voos.ofertas.link` existe, mas o 03 do W2 e as leituras do W3 não o liam; nenhum link chegava à tela.
 - Novo `workflows/src/v14/link_oferta.js`: usa o link salvo; sem ele (calendário), monta a mesma busca do Google Voos
   (igual, letra por letra, à que a SerpApi salva). Bilhetes separados viram dois links, ida e volta.
 - W2: muda 03, 05 e a nota do título. W3: muda 04j, 04a, 05 e a nota do título. Sem migração, sem chamada nova à SerpApi. W1 não muda.
 - O link abre a busca (2 adultos, até 1 escala), não o voo exato. No bilhete único, companhia, escala e duração são as da ida.
+- Gravado em 24/12/2026 com o clique do Rodrigo ("Sim, no painel e no resumo"):
+
+| Workflow | Hora (São Paulo) | Versão no ar | Versão anterior | Desfazer (snapshot Cloudfy) |
+|---|---|---|---|---|
+| W2 `tXocpPjqOa9GKJlP` | 11h19 | `537e1500` | `ab03c685` | `mws_kEpLKhh5zeR2` |
+| W3 `0jlXX3Mn1nJzJyGu` | 11h25 | `f308412d` | `eb73a37b` | `mws_aphH2xK2hWWT` |
+
+- Conferido por leitura direta: md5 de cada nó (13 do W2, 23 do W3, com as credenciais) igual ao repositório; conexões e
+  settings iguais às de antes; os dois ativos, `versionId` = `activeVersionId`. Nenhum workflow foi executado.
+- As consultas 03 (W2), 04a e 04j (W3), lidas do texto gravado, rodaram no banco real só para leitura: 37 de 37 candidatas
+  com link salvo, 63 de 63 células do mapa com os dados para montar o link.
+- Falta ver ao vivo: o painel aberto no navegador e o resumo das 7h de 25/12.
 
 ## Repositório
 
