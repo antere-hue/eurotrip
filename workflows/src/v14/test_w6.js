@@ -72,12 +72,33 @@ teste('POST válido vira uma linha pronta para voos.confirmacoes (aeroporto em m
   assert.deepStrictEqual(d.avisos, []);
 });
 
+teste('volta de 9, 15 e 20 dias depois da ida é aceita; 8 e 21 não', () => {
+  for (const [volta, ok] of [['2027-10-13', false], ['2027-10-14', true], ['2027-10-20', true], ['2027-10-25', true], ['2027-10-26', false]]) {
+    assert.strictEqual(decidir({ token: SEGREDO }, Object.assign(BOM(), { data_volta: volta }), daqui(60)).acao, ok ? 'gravar' : 'formulario', volta);
+  }
+});
+
+teste('a explicação e a legenda vêm antes do formulário e dos erros, na página nova e na que volta com erro', () => {
+  const nova = decidir({ token: SEGREDO }, null, daqui(60)).html;
+  const erro = decidir({ token: SEGREDO }, Object.assign(BOM(), { onde: '' }), daqui(60)).html;
+  for (const h of [nova, erro]) {
+    const como = h.indexOf('Como preencher');
+    assert.ok(como > 0 && como < h.indexOf('Legenda dos aeroportos') && h.indexOf('Legenda dos aeroportos') < h.indexOf('<form'));
+    for (const s of ['GRU', 'VCP', 'CGH', 'FCO', 'NAP', 'BRI', 'BDS', 'CIA', 'QSR', 'FLR', 'PSA', 'VCE']) assert.ok(h.includes('<td>' + s + '</td>'), s);
+    assert.ok(h.includes('de 9 a 20 dias depois da ida'));
+  }
+  assert.ok(erro.indexOf('Legenda dos aeroportos') < erro.indexOf('id="erros"') && erro.indexOf('id="erros"') < erro.indexOf('<form'));
+  assert.ok(!nova.includes('O registro não foi feito') && erro.includes('O registro não foi feito'));
+  // depois do erro, as escolhas continuam marcadas
+  assert.ok(erro.includes('<option value="NAP" selected>') && erro.includes('value="GRU→FCO / NAP→GRU" selected'));
+});
+
 teste('POST inválido volta o formulário com os erros e o que foi digitado; nada é gravado', () => {
   const casos = [
     [{ passageiros_2: '' }, '2 passageiros'], [{ inclui_taxas: '' }, 'taxas'], [{ bagagem_23kg_pp: '' }, '23 kg'],
     [{ aeroporto_ida_origem: 'SAO' }, 'GRU, VCP ou CGH'], [{ aeroporto_ida_destino: 'Roma' }, '3 letras'],
     [{ aeroporto_volta_origem: 'BRI' }, 'volta por NAP'], [{ data_ida: '2027-10-25' }, 'A ida tem de ser'],
-    [{ data_volta: '2027-10-20' }, 'noites'], [{ preco_total: 'abc' }, 'Preço total'], [{ onde: '' }, 'onde simulou'],
+    [{ data_volta: '2027-10-26' }, 'de 9 a 20 dias'], [{ data_volta: '2027-10-13' }, 'de 9 a 20 dias'], [{ preco_total: 'abc' }, 'Preço total'], [{ onde: '' }, 'onde simulou'],
     [{ coletado_em: horaLocal(-120) }, 'futuro'], [{ retorno_separado: 'on' }, 'conexão entre os bilhetes'], [{ rota: 'GRU→MXP' }, '4 rotas'],
   ];
   for (const [mud, trecho] of casos) {
@@ -91,7 +112,7 @@ teste('POST inválido volta o formulário com os erros e o que foi digitado; nad
 
 teste('avisos: tela de pagamento com mais de 6h, bilhete separado e acima do teto', () => {
   const v = Form.validar(Object.assign(BOM(), { coletado_em: horaLocal(7 * 60), bilhetes: '2', preco_total: '12500' }),
-    Object.assign({}, require('../config.js'), require('./config_extra.js')), new Date().toISOString());
+    Object.assign({}, require('../config.js'), require('./config_extra.js'), require('./config_dias.js')), new Date().toISOString());
   assert.strictEqual(v.ok, true);
   assert.strictEqual(v.avisos.length, 3);
 });

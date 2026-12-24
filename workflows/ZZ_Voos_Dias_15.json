@@ -1,0 +1,109 @@
+{
+  "name": "ZZ_Voos_Dias_15",
+  "nodes": [
+    {
+      "id": "705b0b29-6600-4d51-8f59-815fc781b009",
+      "name": "Início manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "6cecbfff-7a20-4883-8b24-faa482ca3b99",
+      "name": "01 Aplicar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- migracao_v14c.sql — viagens de até 15 dias na pesquisa base (pedido de 24/12/2026).\n-- Só alarga duas travas e o range da coleta. Nenhuma linha de histórico muda; as 12 âncoras seguem em 10 noites.\n-- Rodar ANTES de gravar o W1 novo: o 11e pode promover uma âncora de 15 noites, que a trava antiga recusaria.\n-- O W1 antigo continua funcionando com o range novo (o código dele corta em 11).\nbegin;\nalter table voos.ancoras drop constraint ancoras_noites_check;\nalter table voos.ancoras add constraint ancoras_noites_check check (noites between 9 and 15);\nalter table voos.config_range drop constraint range_limites_ck;\nalter table voos.config_range add constraint range_limites_ck check (\n  ida_de >= '2027-10-01' and ida_ate <= '2027-10-21' and ida_de <= ida_ate and\n  noites_min >= 9 and noites_max <= 15 and noites_min <= noites_max);\nalter table voos.config_range alter column noites_max set default 15;\nupdate voos.config_range set noites_max = 15, atualizado_em = now() where id = 1;\ncommit;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "3e1fcd51-ea8a-4a6c-8150-48973272ea28",
+      "name": "02 Conferir",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "select r.noites_min, r.noites_max, (select count(*)::int from voos.ancoras where ativa) as ancoras_ativas,\n  (select pg_get_constraintdef(oid) from pg_constraint where conname = 'ancoras_noites_check') as trava_ancoras,\n  (select pg_get_constraintdef(oid) from pg_constraint where conname = 'range_limites_ck') as trava_range\nfrom voos.config_range r where r.id = 1;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      }
+    },
+    {
+      "id": "20af0e70-ad37-42a3-820f-8c1c463e9123",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -300
+      ],
+      "parameters": {
+        "color": 4,
+        "width": 700,
+        "height": 260,
+        "content": "## ZZ_Voos_Dias_15 (temporário)\nAplica `projeto-italia/migracao_v14c.sql`: a coleta passa a aceitar viagens de 9 a 15 noites (antes, 9 a 11). Nenhuma linha de histórico muda. Roda uma vez, com o clique do Rodrigo, e é arquivado."
+      }
+    }
+  ],
+  "connections": {
+    "Início manual": {
+      "main": [
+        [
+          {
+            "node": "01 Aplicar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "01 Aplicar": {
+      "main": [
+        [
+          {
+            "node": "02 Conferir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "availableInMCP": true
+  },
+  "active": false
+}

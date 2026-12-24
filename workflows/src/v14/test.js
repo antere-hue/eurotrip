@@ -189,6 +189,28 @@ teste('item 10: plano do dia tem 7 buscas, todas até 06:00, e cobre as 4 rotas 
   assert.strictEqual(datas.size, 3);
   assert.strictEqual(Anc.cabeNaCota(CFG, 31).cabe, true);
 });
+teste('viagem de 15 dias: 7 buscas por dia, dia sim, dia não às 06:00 e todo domingo; âncoras seguem em 10 noites', () => {
+  const C = Object.assign({}, CFG, require('./config_dias.js'));
+  const r = Anc.limitarRange({ noites_min: 9, noites_max: 15 }, C);
+  assert.strictEqual(Anc.ancorasDoRange(r, C).noites, 10);
+  const promo = [{ rota: 'GRU⇄FCO', data_ida: '2027-10-05', noites: 10 }, { rota: 'GRU⇄FCO', data_ida: '2027-10-07', noites: 10 }];
+  let com15 = 0; const vistas = new Set();
+  for (let i = 0; i < 28; i++) {
+    const hoje = new Date(Date.parse('2026-12-28') + i * 86400000).toISOString().slice(0, 10);
+    const ds = new Date(hoje + 'T12:00:00Z').getUTCDay();
+    const p = Anc.planoDoDia(hoje, ds, r, promo, C);
+    assert.strictEqual(p.buscas.length, 7); assert.strictEqual(new Set(p.buscas.map((b) => b.hora)).size, 7);
+    const q = p.buscas.filter((b) => b.round_trip_days === 15);
+    com15 += q.length;
+    if (ds === 0) assert.deepStrictEqual(p.buscas.filter((b) => b.type === 1).map((b) => b.round_trip_days), [10, 9, 11, 15]);
+    else p.buscas.filter((b) => b.motivo === 'âncora promovida').forEach((b) => vistas.add(b.data_ida));
+    for (const b of p.buscas.filter((x) => x.perna === 'volta')) assert.deepStrictEqual([b.de, b.ate], [C.janelas.volta.de, C.janelas.volta.ate]);
+  }
+  assert.strictEqual(com15, 16);          // 4 domingos + 12 dos 24 dias comuns
+  assert.strictEqual(vistas.size, 2);     // as duas promovidas continuam no rodízio
+  // com o range antigo (9 a 11) nada muda
+  assert.ok(Anc.planoDoDia('2026-12-29', 2, Anc.limitarRange({ noites_max: 11 }, C), [], C).buscas.every((b) => b.round_trip_days !== 15));
+});
 teste('item 10: estreitar o range concentra as buscas dentro dele', () => {
   const p = Anc.planoDoDia('2026-12-15', 2, { ida_de: '2027-10-05', ida_ate: '2027-10-09', noites_min: 9, noites_max: 10 }, [], CFG);
   for (const b of p.buscas) {
