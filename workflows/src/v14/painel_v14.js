@@ -23,7 +23,7 @@ const PainelV14 = (function () {
       datas.forEach((d, i) => {
         const c = celulas.find((x) => x.data_ida === d && Number(x.noites) === n);
         const det = c ? esc(JSON.stringify({ d, n, preco: reais(c.preco_total), rota: c.rota, volta: c.aeroporto_volta_origem, cias: (c.cias || []).join(', '),
-          escalas: c.escalas, separado: Number(c.bilhetes) === 2 || c.retorno_separado ? 'sim' : 'não', coleta: c.coletado_em, ancora: c.eh_ancora })) : '';
+          escalas: c.escalas, separado: Number(c.bilhetes) === 2 || c.retorno_separado ? 'sim' : 'não', coleta: c.coletado_em, ancora: c.eh_ancora, voo: c.voo || null, links: c.links || [] })) : '';
         svg += '<rect class="cel" data-d="' + d + '" data-n="' + n + '" data-det="' + det + '" x="' + (X0 + i * W + 1) + '" y="' + (Y0 + j * H + 1) + '" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="3" fill="' +
           (c ? COR[faixa(Number(c.preco_total))] : '#E5E2DC') + '"' + (c && c.eh_ancora ? ' stroke="#1B1E27" stroke-width="1.5"' : '') + '><title>' + d.split('-').reverse().join('/') + ' · ' + n + ' noites · ' + (c ? reais(c.preco_total) : 'sem preço') + '</title></rect>';
       });
@@ -40,7 +40,9 @@ const PainelV14 = (function () {
       'document.querySelectorAll(".cel").forEach(function(r){var ok=r.dataset.d>=de&&r.dataset.d<=ate&&+r.dataset.n>=a&&+r.dataset.n<=b;r.style.opacity=ok?1:0.15;});}' +
       'document.getElementById("filtro").addEventListener("change",apl);' +
       'document.querySelectorAll(".cel").forEach(function(r){r.addEventListener("click",function(){var t=r.dataset.det;var el=document.getElementById("detalhe");' +
-      'if(!t){el.textContent="Sem preço nesta combinação.";return;}var o=JSON.parse(t);el.textContent=o.d.split("-").reverse().join("/")+" · "+o.n+" noites · "+o.preco+" · volta por "+o.volta+" · "+(o.cias||"companhia não informada")+" · escalas: "+(o.escalas==null?"?":o.escalas)+" · bilhete separado: "+o.separado+" · coleta: "+new Date(o.coleta).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})+(o.ancora?" · âncora":"");});});})();</script>';
+      'if(!t){el.textContent="Sem preço nesta combinação.";return;}var o=JSON.parse(t);el.textContent=o.d.split("-").reverse().join("/")+" · "+o.n+" noites · "+o.preco+" · volta por "+o.volta+" · "+(o.voo||"companhia não informada pela fonte")+" · bilhete separado: "+o.separado+" · coleta: "+new Date(o.coleta).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})+(o.ancora?" · âncora":"");' +
+      'if(o.links.length){var p=document.createElement("div");p.className="links";o.links.forEach(function(k){var a=document.createElement("a");a.className="abrir";a.href=k.url;a.target="_blank";a.rel="noreferrer noopener";a.textContent=k.nome;p.appendChild(a);});' +
+      'var s=document.createElement("small");s.textContent="Abre a busca (2 adultos), não o voo exato: procure o preço e a companhia na lista. O preço pode ter mudado.";p.appendChild(s);el.appendChild(p);}});});})();</script>';
     return filtro + svg + js;
   }
 

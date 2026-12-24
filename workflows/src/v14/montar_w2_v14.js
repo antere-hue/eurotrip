@@ -8,7 +8,7 @@
 //                          últimas 6 h, série diária das âncoras e variação em 24 h
 //   04_ler_referencias     cota por fonte, fontes desatualizadas, horas com busca, token do painel e o do formulário
 //                          de confirmação (W6, etapa 5); o SQL_EXTRAS exportado para o W3 fica sem este último
-//   05_ranking_veredito    veredito v14 por rota e texto do resumo (AlertasV14.resumo07)
+//   05_ranking_veredito    veredito v14 por rota e texto do resumo (AlertasV14.resumo07), com o link de cada passagem (LinkOferta)
 //   06_vale_enviar         o resumo sai todo dia; aviso a quem opera se o coletor parou. Sem estado.
 //   notas                  texto novo
 // 02, 07 e 08, as credenciais, as conexões e os settings ficam como estão.
@@ -71,7 +71,8 @@ for (const rota of rotas) {
   const motivos = [quando].concat(separado(e.x) ? ['⚠️ bilhetes separados: sem proteção se perder a conexão'] : [],
     (e.v.motivos || []).filter((m) => m.indexOf(FASE) !== 0));
   linhas.push({ rota, preco_total: Number(e.x.preco_total), cor: e.v.cor, motivos, variacao_pct,
-    idade_horas: e.v.idade_horas, status_preco: e.v.so_historico || fonteDesat ? 'desatualizado' : 'atual' });
+    idade_horas: e.v.idade_horas, status_preco: e.v.so_historico || fonteDesat ? 'desatualizado' : 'atual',
+    voo: e.conf ? e.x.onde || null : LinkOferta.voo(e.x), links: LinkOferta.links(e.x) });
   detalhe.push({ rota, est, variacao_pct, escolhida: { preco_total: Number(e.x.preco_total), fonte: e.x.fonte, confirmada: e.conf,
     data_ida: e.x.data_ida, data_volta: e.x.data_volta, veredito: e.v } });
 }
@@ -81,6 +82,7 @@ if (VereditoV14.fase(o.hoje, cfg) === 'observacao') {
   extras.push('🔎 Fase de observação até ' + ddmm(cfg.fase_observacao_ate) + '/' + cfg.fase_observacao_ate.slice(0, 4) + ': no máximo 🟡, salvo preço confirmado de até ' + reais(cfg.observacao_excecao_total) + ' (' + reais(cfg.observacao_excecao_total / 2) + '/pp).');
 }
 extras.push('ℹ️ Preço de vitrine nunca vira 🟢: só a simulação de compra para 2, com taxas e mala de 23 kg.');
+if (linhas.some((l) => l.links && l.links.length)) extras.push(LinkOferta.AVISO);
 const NOME = { serpapi: 'Google Voos (SerpApi)', travelpayouts: 'Aviasales', bcb: 'Banco Central (PTAX)' };
 for (const c of r.cota || []) {
   if (c.travado === true) extras.push('⛔ Cota ' + (NOME[c.provedor] || c.provedor) + ' no teto (' + c.usadas + ' de ' + c.teto_interno_mes + '): parada até o mês virar.');
@@ -101,7 +103,7 @@ if (r.confirmacao_segredo) {
     extras.push('🔑 O link de confirmação vence em ' + r.confirmacao_vence_em_dias + ' dia(s).');
   }
 }
-return [{ json: { data: o.hoje, texto: AlertasV14.resumo07(linhas, extras), linhas, detalhe, horas: r.horas || {} } }];`,
+return [{ json: { data: o.hoje, texto: LinkOferta.noTexto(AlertasV14.resumo07(linhas, extras), linhas), linhas, detalhe, horas: r.horas || {} } }];`,
 
   '06_vale_enviar': `// Item 7: o resumo das 7h sai todo dia, mesmo sem preço novo (a linha diz "sem preço atual").
 // Aviso a quem opera quando o coletor teve busca em menos da metade das últimas 24 horas. Sem estado.
@@ -117,7 +119,7 @@ return [{ json: { acao: 'resumo', mensagens } }];`,
 
 const MODULOS = {
   '00_config': ['config.js', 'v14/config_extra.js'],
-  '05_ranking_veredito': ['v14/veredito.js', 'v14/alertas.js'],
+  '05_ranking_veredito': ['v14/veredito.js', 'v14/alertas.js', 'v14/link_oferta.js'],
   '06_vale_enviar': [],
 };
 function codigo(no) {
@@ -170,7 +172,7 @@ select
               'aeroporto_ida_origem', c.aeroporto_ida_origem, 'aeroporto_ida_destino', c.aeroporto_ida_destino,
               'aeroporto_volta_origem', c.aeroporto_volta_origem, 'aeroporto_volta_destino', c.aeroporto_volta_destino,
               'confirmacao', c.confirmacao, 'retorno_separado', c.retorno_separado, 'conexao_separada_min', c.conexao_separada_min,
-              'unico_min', c.unico_min, 'coletado_em', to_char(c.coletado_em at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'))
+              'link', c.link, 'link_volta', c.link_volta, 'via', c.via, 'unico_min', c.unico_min, 'coletado_em', to_char(c.coletado_em at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'))
               order by c.rota, c.n)
             from cand c where c.n <= 10), '[]'::jsonb) as candidatas,
   coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'rota', c.rota, 'data_ida', c.data_ida, 'data_volta', c.data_volta,
@@ -233,6 +235,7 @@ nota('Titulo', `## Voos_Italia_Resumo (W2) · v14, viagem Itália Out/2027
 
 - Para cada rota: o melhor preço nas **datas âncora** das últimas 24 h (o de até 6 h primeiro), o veredito 🟢🟡🔴 e a variação em 24 h.
 - O veredito usa mediana e P25 das âncoras (sem o dia de hoje), teto de R$ 10.000 e a fase do calendário. Vitrine nunca dá 🟢: só uma simulação de compra registrada em \`voos.confirmacoes\`.
+- Embaixo de cada rota: companhia, escala e duração, e o **link que abre a busca** no Google Voos (o salvo na oferta ou, no preço de calendário, um montado com a mesma rota e as mesmas datas).
 - Preço com mais de 6 h aparece como desatualizado (só histórico).
 - Rodapé: fase, cotas perto do teto, fontes falhando e o link do painel.
 - Falhou de verdade? O n8n chama o **Voos_Italia_Erro** (W4).

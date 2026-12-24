@@ -69,7 +69,7 @@ return [{ json: PainelPaginaV14.pagina(t.aba, d, cfg, agora, { aviso_vencimento:
 const MODULOS = {
   '00_config': ['config.js', 'v14/config_extra.js'],
   '02b_compara_token': ['painel_token.js', 'v14/painel_acesso.js'],
-  '05_montar_html': ['painel.js', 'v14/veredito.js', 'v14/alertas.js', 'v14/roteiros.js', 'v14/cambio.js', 'v14/painel_v14.js', 'v14/resumo_v14.js', 'v14/painel_pagina_v14.js'],
+  '05_montar_html': ['painel.js', 'v14/veredito.js', 'v14/alertas.js', 'v14/roteiros.js', 'v14/cambio.js', 'v14/painel_v14.js', 'v14/link_oferta.js', 'v14/resumo_v14.js', 'v14/painel_pagina_v14.js'],
 };
 function codigo(no) {
   const mods = MODULOS[no];
@@ -122,8 +122,13 @@ select true as ok,
   coalesce((select jsonb_agg(jsonb_build_object('data_ida', to_char(m.data_ida, 'YYYY-MM-DD'), 'noites', m.noites, 'preco_total', m.preco_total,
               'rota', m.rota, 'aeroporto_volta_origem', m.aeroporto_volta_origem, 'cias', m.cias, 'escalas', m.escalas, 'bilhetes', m.bilhetes,
               'retorno_separado', m.retorno_separado, 'confirmacao', m.confirmacao, 'fonte', m.fonte,
-              'coletado_em', to_char(m.coletado_em at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'eh_ancora', m.eh_ancora))
-            from voos.v_mapa_calor m), '[]'::jsonb) as mapa,
+              'coletado_em', to_char(m.coletado_em at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'eh_ancora', m.eh_ancora,
+              'data_volta', f.data_volta, 'link', f.link, 'link_volta', f.link_volta, 'via', f.via, 'duracao_min', f.duracao_min,
+              'aeroporto_ida_origem', f.aeroporto_ida_origem, 'aeroporto_ida_destino', f.aeroporto_ida_destino, 'aeroporto_volta_destino', f.aeroporto_volta_destino))
+            from voos.v_mapa_calor m
+            left join lateral (select o.* from voos.ofertas o where o.valido and o.perna = 'rt' and o.rota = m.rota and o.data_ida = m.data_ida
+                               and o.noites = m.noites and o.preco_total = m.preco_total and o.coletado_em = m.coletado_em
+                               and o.fonte_coleta = m.fonte and o.bilhetes = m.bilhetes order by o.id limit 1) f on true), '[]'::jsonb) as mapa,
   (select jsonb_build_object('ida_de', to_char(r.ida_de, 'YYYY-MM-DD'), 'ida_ate', to_char(r.ida_ate, 'YYYY-MM-DD'), 'noites_min', r.noites_min, 'noites_max', r.noites_max)
      from voos.config_range r where r.id = 1) as range,
   ${ULTIMA};`;
@@ -183,6 +188,7 @@ O painel da viagem, por GET em \`/webhook/${base.CAMINHO}?token=…&aba=…\`. R
 - **6 abas:** resumo (padrão), grafico, mapa, quando-comprar, fontes e saude. Em todas, a faixa "não encaminhe o link" e, perto do vencimento, o aviso do token.
 - **Resumo:** melhor por rota nas âncoras com o veredito v14, mediana, P25, menor já visto e dias de histórico, e o custo total dos roteiros (editável só na tela).
 - **Gráfico:** preço nas âncoras em R$, € e US$ (PTAX do dia). **Mapa:** saída × noites do range, com clique e filtro.
+- **Abrir a passagem:** no Resumo e no detalhe do Mapa, cada preço tem o link da busca no Google Voos.
 - **Saúde:** taxa de sucesso por fonte (7 dias), falhas seguidas, cota por provedor e acessos ao painel.
 - **Token:** só em \`voos.painel_tokens\`, com validade. Negação sempre igual. Cada acesso (ok ou negado) vira uma linha em \`voos.painel_acessos\`, sem token e sem IP.
 - Falhou de verdade? O n8n chama o **Voos_Italia_Erro** (W4).

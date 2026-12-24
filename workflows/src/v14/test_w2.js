@@ -130,6 +130,35 @@ teste('06: o resumo sai todo dia; aviso a quem opera só com o coletor parado', 
   assert.ok(vazio.texto.includes('GRU⇄FCO: sem preço atual'));
 });
 
+teste('link: cada rota com preço traz o voo e o link; oferta sem link salvo ganha a busca montada; o link salvo vence', () => {
+  const salvo = 'https://www.google.com/travel/flights?hl=pt&gl=br&curr=BRL&tfs=SALVO&tfu=EgIIAQ';
+  const x = resumo((o, r) => { HORAS_OK(o, r); o.confirmacoes = [];
+    for (const c of o.candidatas) if (c.rota === 'GRU⇄FCO') Object.assign(c, { link: salvo, cias: ['British Airways'], escalas: 1, via: ['LHR'], duracao_min: 1210, bilhetes: 1, retorno_separado: false }); });
+  assert.ok(x.texto.includes('   ✈️ British Airways · 1 escala em LHR · ida em 20h10\n   🔗 Abrir no Google Voos: ' + salvo), x.texto);
+  const bri = x.linha('GRU→FCO / BRI→GRU');
+  assert.deepStrictEqual(bri.links.map((l) => l.nome), ['Abrir a ida no Google Voos', 'Abrir a volta no Google Voos']);
+  assert.ok(bri.links.every((l) => x.texto.includes(l.url)));
+  assert.ok(x.texto.includes('não o voo exato'));
+  // Rota sem preço não ganha link, e sem nenhum preço o aviso some.
+  assert.ok(/BDS→GRU: sem preço atual\n(?!   🔗)/.test(x.texto), x.texto);
+  assert.ok(!resumo((o, r) => { HORAS_OK(o, r); o.candidatas = []; o.confirmacoes = []; }).texto.includes('🔗'));
+});
+
+teste('link: a busca montada é igual à que a SerpApi salva (ida e volta e volta por outra cidade); site estranho não passa', () => {
+  const L = require('./link_oferta.js');
+  const base = 'https://www.google.com/travel/flights?hl=pt&gl=br&curr=BRL&tfs=';
+  const o = (v, ida, volta, mais) => Object.assign({ aeroporto_ida_origem: 'GRU', aeroporto_ida_destino: 'FCO', aeroporto_volta_origem: v, aeroporto_volta_destino: 'GRU', data_ida: ida, data_volta: volta, bilhetes: 1 }, mais);
+  // Textos reais de voos.ofertas.link (24/12/2026), sem o tfu.
+  assert.strictEqual(L.links(o('FCO', '2027-10-21', '2027-10-31'))[0].url, base + 'CBwQAhogEgoyMDI3LTEwLTIxKAFqBwgBEgNHUlVyBwgBEgNGQ08aIBIKMjAyNy0xMC0zMSgBagcIARIDRkNPcgcIARIDR1JVQAFAAUgBcAGYAQE');
+  assert.strictEqual(L.links(o('NAP', '2027-10-01', '2027-10-11'))[0].url, base + 'CBwQAhogEgoyMDI3LTEwLTAxKAFqBwgBEgNHUlVyBwgBEgNGQ08aIBIKMjAyNy0xMC0xMSgBagcIARIDTkFQcgcIARIDR1JVQAFAAUgBcAGYAQM');
+  // Só ida: aberta no Google Voos em 24/12/2026 (NAP→GRU, 31/10/2027, 2 adultos).
+  assert.strictEqual(L.links(o('NAP', '2027-10-21', '2027-10-31', { bilhetes: 2 }))[1].url, base + 'CBwQAhogEgoyMDI3LTEwLTMxKAFqBwgBEgNOQVByBwgBEgNHUlVAAUABSAFwAZgBAg');
+  for (const ruim of ['javascript:alert(1)', 'https://exemplo.invalid/x', 'http://www.google.com/travel/flights?x']) {
+    assert.ok(L.links(o('FCO', '2027-10-21', '2027-10-31', { link: ruim }))[0].url.startsWith(base), ruim);
+  }
+  assert.deepStrictEqual(L.links({ bilhetes: 1, data_ida: '2027-10-21' }), []);
+});
+
 teste('estrutura: só às 7h, mesmos nós, conexões, credenciais e settings da v13; sem telefone; sem $ antes de aspa', () => {
   assert.strictEqual(no(W2, '01_agendamento_resumo').parameters.rule.interval[0].expression, '0 7 * * *');
   assert.deepStrictEqual(W2.nodes.map((n) => n.name).sort(), V13.nodes.map((n) => n.name).sort());

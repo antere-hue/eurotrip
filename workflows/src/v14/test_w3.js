@@ -32,11 +32,13 @@ function token(query, validoAte) {
   return rodar(W3, '02b_compara_token', s, linha)[0].json;
 }
 const daqui = (dias) => new Date(Date.now() + dias * 86400000).toISOString();
-function pagina(aba, fixtureNome, aviso) {
+function pagina(aba, fixtureNome, aviso, mudar) {
   const s = {};
+  const dados = fixture(fixtureNome);
+  if (mudar) mudar(dados);
   rodar(W3, '00_config', s);
   s['02b_compara_token'] = [{ json: { aba, aviso_vencimento: aviso || null } }];
-  return rodar(W3, '05_montar_html', s, [{ json: fixture(fixtureNome) }])[0].json;
+  return rodar(W3, '05_montar_html', s, [{ json: dados }])[0].json;
 }
 
 teste('02b: token certo abre, com a aba pedida (inclusive "mapa"); a saída nunca leva o token', () => {
@@ -95,6 +97,20 @@ teste('05 mapa: saída × noites do range, células clicáveis, âncora contorna
   assert.strictEqual((p.html.match(/class="cel"/g) || []).length, 21 * 3);
   assert.ok(p.html.includes('stroke="#1B1E27"'));
   assert.ok(p.html.includes('min="2027-10-01"') && p.html.includes('max="2027-10-21"'));
+});
+
+teste('link: o resumo tem botão para abrir a passagem, e cada célula do mapa leva o link no detalhe', () => {
+  const p = pagina('resumo', 'w3v14_resumo.json');
+  assert.ok(/<a class="abrir" href="https:\/\/www\.google\.com\/travel\/flights\?[^"]+" rel="noreferrer noopener" target="_blank">Abrir/.test(p.html));
+  assert.ok(!p.html.includes('🔗'), 'endereço solto na página');
+  // A fixture é de antes dos links: aqui entram os campos que o 04j passou a trazer (oferta de calendário, sem link salvo).
+  const m = pagina('mapa', 'w3v14_mapa.json', null, (d) => {
+    for (const c of d.mapa) Object.assign(c, { aeroporto_ida_origem: 'GRU', aeroporto_ida_destino: 'FCO', aeroporto_volta_destino: 'GRU', link: null, link_volta: null,
+      data_volta: new Date(Date.parse(c.data_ida) + c.noites * 86400000).toISOString().slice(0, 10) });
+  });
+  const dets = Array.from(m.html.matchAll(/data-det="([^"]+)"/g)).map((x) => JSON.parse(x[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')));
+  assert.ok(dets.length > 0);
+  for (const d of dets) assert.ok(d.links.length >= 1 && d.links.every((l) => l.url.startsWith('https://www.google.com/travel/flights?')), JSON.stringify(d));
 });
 
 teste('05 saúde: taxa de sucesso por fonte, cota por provedor e acessos ao painel, mais a saúde da v13', () => {
