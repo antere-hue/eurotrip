@@ -924,6 +924,23 @@ UptimeRobot nem no n8n.
     credenciais sem mudança, os dois ativos e publicados.
 - Primeira busca de 15 dias: sábado 26/12 às 06:00; depois, a varredura de domingo 27/12.
 
+## O formulário virou pesquisa (pedido de 26/12/2026): **código pronto, falta gravar no n8n**
+
+O Rodrigo esperava que o link do W6 pesquisasse com os dados informados, e não que pedisse um preço já visto.
+
+- **Página inicial = pesquisa:** ida, volta e aeroportos. Entram Milão (MXP, LIN), Veneza, Florença e Pisa, na chegada e na volta.
+- **Pesquisar** (não gasta cota da SerpApi): histórico em `voos.ofertas` e consulta ao Aviasales, mais o link do Google Voos.
+- **Botão do Google:** 1 busca da SerpApi, no máximo 8 por mês. Conta da regra dos 90%: 7 por dia x 31 = 217, + 8 = 225.
+  Lê a cota no W5 e respeita a mesma trava do W1. A mesma pesquisa em menos de 6 h reaproveita a resposta.
+- **Registrar um preço** continua, em segunda página; "onde viu" ficou opcional.
+- O consumo é gravado em `voos.buscas` com a rota começando por "pesquisa", para a coleta não confundir. Nenhuma
+  oferta da pesquisa entra em `voos.ofertas` nem no veredito. Efeito colateral: uma pesquisa conta como "hora com
+  busca" na saúde do coletor.
+- O W6 passa a usar as credenciais do Aviasales e da SerpApi que o W1 já usa (só a referência).
+- **A coleta automática não mudou:** Milão e Veneza não ganham histórico.
+
+Código: `workflows/src/v14/pesquisa.js`, `pagina_base.js`, `config_pesquisa.js`, `confirmacao.js`, `montar_w6.js`; testes em `test_w6.js` (20/20).
+
 ## Repositório
 
 Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.

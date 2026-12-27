@@ -8,6 +8,7 @@ const RAIZ = path.join(__dirname, '..', '..');
 const ler = (n) => JSON.parse(fs.readFileSync(path.join(RAIZ, n), 'utf8'));
 const W6 = ler('Voos_Italia_Confirmacao.json');
 const ZZ = ler('ZZ_Voos_Token_Confirmacao.json');
+const W1 = ler('Voos_Italia_Coleta.json');
 const W2 = ler('Voos_Italia_Resumo.json');
 const W3 = ler('Voos_Italia_Painel_GET.json');
 const no = (wf, nome) => { const n = wf.nodes.find((x) => x.name === nome); if (!n) throw new Error('nó ausente: ' + nome); return n; };
@@ -38,7 +39,7 @@ const BOM = () => ({
   passageiros_2: 'on', inclui_taxas: 'on', bagagem_23kg_pp: 'on', observacao: 'tarifa Classic',
 });
 
-teste('GET com token certo mostra o formulário; a página nunca escreve o token', () => {
+teste('GET com token certo mostra a pesquisa; a página nunca escreve o token', () => {
   const d = decidir({ token: SEGREDO }, null, daqui(60));
   assert.strictEqual(d.acao, 'formulario');
   assert.strictEqual(d.status, 200);
@@ -79,8 +80,8 @@ teste('volta de 9, 15 e 20 dias depois da ida é aceita; 8 e 21 não', () => {
 });
 
 teste('a explicação e a legenda vêm antes do formulário e dos erros, na página nova e na que volta com erro', () => {
-  const nova = decidir({ token: SEGREDO }, null, daqui(60)).html;
-  const erro = decidir({ token: SEGREDO }, Object.assign(BOM(), { onde: '' }), daqui(60)).html;
+  const nova = decidir({ token: SEGREDO }, { acao: 'abrir_registro' }, daqui(60)).html;
+  const erro = decidir({ token: SEGREDO }, Object.assign(BOM(), { preco_total: '' }), daqui(60)).html;
   for (const h of [nova, erro]) {
     const como = h.indexOf('Como preencher');
     assert.ok(como > 0 && como < h.indexOf('Legenda dos aeroportos') && h.indexOf('Legenda dos aeroportos') < h.indexOf('<form'));
@@ -98,7 +99,7 @@ teste('POST inválido volta o formulário com os erros e o que foi digitado; nad
     [{ passageiros_2: '' }, '2 passageiros'], [{ inclui_taxas: '' }, 'taxas'], [{ bagagem_23kg_pp: '' }, '23 kg'],
     [{ aeroporto_ida_origem: 'SAO' }, 'GRU, VCP ou CGH'], [{ aeroporto_ida_destino: 'Roma' }, '3 letras'],
     [{ aeroporto_volta_origem: 'BRI' }, 'volta por NAP'], [{ data_ida: '2027-10-25' }, 'A ida tem de ser'],
-    [{ data_volta: '2027-10-26' }, 'de 9 a 20 dias'], [{ data_volta: '2027-10-13' }, 'de 9 a 20 dias'], [{ preco_total: 'abc' }, 'Preço total'], [{ onde: '' }, 'onde simulou'],
+    [{ data_volta: '2027-10-26' }, 'de 9 a 20 dias'], [{ data_volta: '2027-10-13' }, 'de 9 a 20 dias'], [{ preco_total: 'abc' }, 'Preço total'], 
     [{ coletado_em: horaLocal(-120) }, 'futuro'], [{ retorno_separado: 'on' }, 'conexão entre os bilhetes'], [{ rota: 'GRU→MXP' }, '4 rotas'],
   ];
   for (const [mud, trecho] of casos) {
@@ -106,7 +107,7 @@ teste('POST inválido volta o formulário com os erros e o que foi digitado; nad
     assert.strictEqual(d.acao, 'formulario', trecho);
     assert.strictEqual(d.status, 422);
     assert.ok(d.html.includes(trecho), 'falta o erro: ' + trecho);
-    assert.ok(d.html.includes('ITA Airways') || mud.onde === '', 'mantém o digitado');
+    assert.ok(d.html.includes('ITA Airways'), 'mantém o digitado');
   }
 });
 
@@ -139,11 +140,145 @@ teste('estrutura do W6: 2 webhooks no mesmo caminho, só leitura do token e um i
   assert.deepStrictEqual([g.httpMethod, p.httpMethod], ['GET', 'POST']);
   assert.ok(/servico = 'voos_italia_confirmacao'/.test(no(W6, '02_ler_token').parameters.query));
   assert.ok(/^insert into voos\.confirmacoes/.test(no(W6, '05_gravar').parameters.query));
+  assert.ok(/^insert into voos\.buscas/.test(no(W6, '17_gravar_buscas').parameters.query));
   assert.deepStrictEqual(W6.settings, W3.settings);
   const cred = JSON.stringify(no(W3, '02_ler_token').credentials);
-  for (const n of W6.nodes.filter((x) => x.credentials)) assert.strictEqual(JSON.stringify(n.credentials), cred);
+  for (const n of W6.nodes.filter((x) => x.credentials && /postgres/.test(x.type))) assert.strictEqual(JSON.stringify(n.credentials), cred);
   assert.strictEqual(W6.settings.errorWorkflow, 'FMJxBOdhzPi7e74h');
-  assert.ok(!/serpapi|evolution|whatsapp/i.test(JSON.stringify(W6.nodes.map((n) => n.type))));
+  assert.ok(!/evolution|sendText/i.test(JSON.stringify(W6.nodes.filter((n) => !/stickyNote/.test(n.type)).map((n) => n.parameters.url || ''))));
+  // as fontes usam as mesmas credenciais do W1, e a cota vem do W5
+  for (const [aqui, la] of [['12_buscar_aviasales', '05b_buscar_aviasales'], ['15_buscar_google', '05a_buscar_serpapi']]) {
+    assert.deepStrictEqual(no(W6, aqui).credentials, no(W1, la).credentials);
+    assert.strictEqual(no(W6, aqui).parameters.url, no(W1, la).parameters.url);
+    assert.strictEqual(no(W6, aqui).onError, 'continueRegularOutput');
+  }
+  assert.strictEqual(no(W6, '15_buscar_google').retryOnFail, undefined);
+  assert.strictEqual(no(W6, '13b_ler_cota').parameters.workflowId.value, 'JX6ApsdKEzU9vlim');
+  // o único caminho até a SerpApi passa pelas duas perguntas
+  const quemLeva = (d) => Object.keys(W6.connections).filter((k) => W6.connections[k].main.some((s) => s.some((c) => c.node === d)));
+  assert.deepStrictEqual(quemLeva('15_buscar_google'), ['14b_vai_google']);
+  assert.deepStrictEqual(quemLeva('13b_ler_cota'), ['13a_segue_google']);
+});
+
+// ------------------------------------------------------------------ a pesquisa (26/12/2026)
+const FILTRO = (m) => Object.assign({ acao: 'pesquisar', io: 'GRU', id: 'FCO', vo: 'FCO', vd: 'GRU', ida: '2027-10-08', volta: '2027-10-17' }, m);
+const HIST = (m) => Object.assign({ exatas: [{ data_ida: '2027-10-08', data_volta: '2027-10-17', noites: 9, bilhetes: 1, preco_total: 11327, cias: ['British Airways'], escalas: 1, via: ['LHR'], duracao_min: 860, link: null, fonte: 'serpapi_flights', visto: '2026-12-25T08:00:00Z' }],
+  exata_min: { preco_total: 10518, visto: '2026-12-10T08:00:00Z' }, proximas: [{ data_ida: '2027-10-14', data_volta: '2027-10-26', noites: 12, bilhetes: 1, preco_total: 9708, cias: ['BA'], escalas: 1, link: null, fonte: 'aviasales_dates', visto: '2026-12-27T01:00:07Z' }],
+  rota: { n: 2191, menor: 9708, data_ida: '2027-10-14', data_volta: '2027-10-26' }, roma: null, google_recente: null, google_mes: 0, serpapi_usadas: 166, aviasales_travado: false }, m);
+const REAL_AVIA = JSON.parse(fs.readFileSync(path.join(RAIZ, 'fixtures', 'aviasales_prices_for_dates.json'), 'utf8'));
+const REAL_GOOGLE = JSON.parse(fs.readFileSync(path.join(RAIZ, 'fixtures', 'google_flights_type1.json'), 'utf8'));
+const CONTA = (left) => ({ total_searches_left: left, this_month_usage: 250 - left, plan_renewal_date: '2027-01-03' });
+
+// Percorre o workflow pelas conexões de verdade, com respostas simuladas nos nós de fora. Devolve os nós que rodaram.
+function percorrer(corpo, sim) {
+  const s = {};
+  rodar(W6, '00_config', s, [{ json: { query: { token: SEGREDO }, body: corpo } }]);
+  s['02_ler_token'] = [{ json: { segredo: SEGREDO, valido_ate: daqui(60) } }];
+  rodar(W6, '03_decidir', s, s['02_ler_token']);
+  const acao = s['03_decidir'][0].json.acao;
+  let atual = { negar: '05d_nega_acesso', formulario: '06_responde', gravar: '05_gravar', pesquisar: '10_ler_historico' }[acao];
+  let itens = s['03_decidir'];
+  while (atual) {
+    const n = no(W6, atual);
+    let saida = 0;
+    if (atual in sim) itens = sim[atual](itens).map((json) => ({ json }));
+    else if (/\.code$/.test(n.type)) itens = rodar(W6, atual, s, itens);
+    else if (/\.if$/.test(n.type)) {
+      const expr = n.parameters.conditions.conditions[0].leftValue.replace(/^=\{\{|\}\}$/g, '');
+      saida = new Function('$json', 'return ' + expr)(itens[0].json) === true ? 0 : 1;
+    } else if (atual === '17_gravar_buscas') itens = [{ json: {} }];
+    else if (!/respondToWebhook/.test(n.type)) throw new Error('nó sem simulação: ' + atual);
+    s[atual] = itens;
+    const prox = (W6.connections[atual] || { main: [] }).main[saida];
+    atual = prox && prox.length ? prox[0].node : null;
+  }
+  return s;
+}
+const simular = (m) => Object.assign({ '10_ler_historico': () => [{ dados: HIST() }], '12_buscar_aviasales': (is) => is.map(() => REAL_AVIA),
+  '13b_ler_cota': () => [CONTA(100)], '15_buscar_google': () => [REAL_GOOGLE] }, m);
+
+teste('página inicial: explicação e legenda no topo, Milão e Veneza na chegada e na volta, sem pedir onde viu nem preço', () => {
+  const h = decidir({ token: SEGREDO }, null, daqui(60)).html;
+  assert.ok(h.indexOf('Como preencher') > 0 && h.indexOf('Legenda dos aeroportos') < h.indexOf('<form'));
+  for (const s of ['MXP', 'LIN', 'VCE']) assert.strictEqual(h.split('<option value="' + s + '"').length, 3, s);
+  assert.ok(!/name="(onde|preco_total)"/.test(h));
+  assert.ok(h.includes('Registrar um preço que eu vi'));
+});
+
+teste('pesquisar: histórico + Aviasales, nunca a SerpApi; o consumo vai para voos.buscas com a rota marcada', () => {
+  const s = percorrer(FILTRO(), simular());
+  assert.ok(!('13b_ler_cota' in s) && !('15_buscar_google' in s));
+  const m = s['16_montar'][0].json;
+  assert.ok(m.html.includes('R$ 11.327') && m.html.includes('R$ 10.518') && m.html.includes('R$ 9.708') && m.html.includes('por pessoa'));
+  assert.ok(m.html.includes('name="acao" value="google"') && m.html.includes('Restam 8 de 8'));
+  assert.ok(!m.html.includes(SEGREDO));
+  assert.deepStrictEqual(m.buscas.map((b) => [b.fonte, b.rota, b.cota_consumida]), [['aviasales_dates', 'pesquisa GRU⇄FCO', 0]]);
+});
+
+teste('o filtro da captura (chega em Veneza, volta de Roma, 03 a 16/10) funciona: 2 consultas, sem histórico, comparação com Roma', () => {
+  const s = percorrer(FILTRO({ id: 'VCE', ida: '2027-10-03', volta: '2027-10-16' }), simular({
+    '10_ler_historico': () => [{ dados: HIST({ exatas: [], exata_min: null, proximas: [], rota: { n: 0 }, roma: { preco_total: 11422, bilhetes: 1, visto: '2026-12-26T03:00:12Z', fonte: 'serpapi_calendar' } }) }],
+    '12_buscar_aviasales': (is) => is.map((i, k) => ({ success: true, currency: 'brl', data: [{ origin_airport: k ? 'FCO' : 'GRU', destination_airport: k ? 'GRU' : 'VCE', price: k ? 3000 : 2500, departure_at: k ? '2027-10-16T10:00:00+02:00' : '2027-10-03T18:00:00-03:00', airline: 'AZ', transfers: 1, duration: 800 }] })) }));
+  assert.deepStrictEqual(s['11_pedidos_aviasales'].map((i) => [i.json.query.origin, i.json.query.destination, i.json.query.departure_at]), [['GRU', 'VCE', '2027-10'], ['FCO', 'GRU', '2027-10']]);
+  const h = s['16_montar'][0].json.html;
+  assert.ok(h.includes('ainda não tem histórico') && h.includes('2 bilhetes separados') && h.includes('R$ 11.000') && h.includes('R$ 11.422'));
+});
+
+teste('botão do Google: lê a cota antes, faz 1 busca com o filtro, mostra e grava 1 de consumo', () => {
+  const s = percorrer(FILTRO({ acao: 'google', id: 'MXP', vo: 'MXP' }), simular());
+  const req = s['14_pode_google'][0].json.requisicao;
+  assert.deepStrictEqual([req.type, req.departure_id, req.arrival_id, req.outbound_date, req.return_date, req.adults], ['1', 'GRU', 'MXP', '2027-10-08', '2027-10-17', 2]);
+  const m = s['16_montar'][0].json;
+  assert.ok(m.html.includes('British Airways') && m.html.includes('R$ 10.361'));
+  const g = m.buscas.find((b) => b.fonte === 'serpapi_flights');
+  assert.strictEqual(g.cota_consumida, 1);
+  assert.ok(g.requisicao.ofertas.length > 0 && g.requisicao.ofertas.length <= 10);
+  assert.ok(!/api_key|token/i.test(JSON.stringify(m.buscas)));
+  const oj = percorrer(FILTRO({ acao: 'google', id: 'MXP' }), simular())['14_pode_google'][0].json.requisicao;
+  assert.strictEqual(oj.type, '3');
+  assert.deepStrictEqual(JSON.parse(oj.multi_city_json).map((t) => t.departure_id + t.arrival_id), ['GRUMXP', 'FCOGRU']);
+});
+
+teste('botão do Google não gasta: cota na trava, 8 do mês usadas, mesma pesquisa há pouco, histórico fora do ar', () => {
+  const trava = percorrer(FILTRO({ acao: 'google' }), simular({ '13b_ler_cota': () => [CONTA(25)] }));
+  assert.ok(!('15_buscar_google' in trava) && trava['16_montar'][0].json.html.includes('Ela volta em 03/01/2027'));
+  const planoB = percorrer(FILTRO({ acao: 'google' }), simular({ '10_ler_historico': () => [{ dados: HIST({ serpapi_usadas: 225 }) }], '13b_ler_cota': () => [{ error: 'x' }] }));
+  assert.ok(!('15_buscar_google' in planoB));
+  const mes = percorrer(FILTRO({ acao: 'google' }), simular({ '10_ler_historico': () => [{ dados: HIST({ google_mes: 8 }) }] }));
+  assert.ok(!('13b_ler_cota' in mes) && mes['16_montar'][0].json.html.includes('já foram usadas'));
+  const rec = percorrer(FILTRO({ acao: 'google' }), simular({ '10_ler_historico': () => [{ dados: HIST({ google_recente: { visto: '2026-12-27T01:00:00Z', ofertas: [{ preco_total: 12345, cias: ['LATAM'], escalas: 0, bilhetes: 1 }] } }) }] }));
+  assert.ok(!('13b_ler_cota' in rec) && rec['16_montar'][0].json.html.includes('R$ 12.345') && rec['16_montar'][0].json.html.includes('reaproveitada'));
+  const fora = percorrer(FILTRO({ acao: 'google' }), simular({ '10_ler_historico': () => [{ error: 'banco' }] }));
+  assert.ok(!('13b_ler_cota' in fora) && fora['16_montar'][0].json.html.includes('Não consegui ler o histórico'));
+});
+
+teste('fontes com problema não derrubam a página: Aviasales fora, Aviasales no teto, Google com erro ou sem voo', () => {
+  const f1 = percorrer(FILTRO(), simular({ '12_buscar_aviasales': () => [{ error: { message: 'timeout' } }] }))['16_montar'][0].json;
+  assert.ok(f1.html.includes('Aviasales não respondeu') && f1.buscas[0].status === 'erro');
+  const f2 = percorrer(FILTRO(), simular({ '10_ler_historico': () => [{ dados: HIST({ aviasales_travado: true }) }] }));
+  assert.ok(!('12_buscar_aviasales' in f2) && f2['16_montar'][0].json.buscas.length === 0);
+  const f3 = percorrer(FILTRO({ acao: 'google' }), simular({ '15_buscar_google': () => [{ error: { message: '500' } }] }))['16_montar'][0].json;
+  assert.ok(f3.html.includes('busca no Google falhou') && f3.buscas[1].status === 'erro' && f3.buscas[1].cota_consumida === 1);
+  const f4 = percorrer(FILTRO({ acao: 'google' }), simular({ '15_buscar_google': () => [{ error: "Google Flights hasn't returned any results for this query." }] }))['16_montar'][0].json;
+  assert.ok(f4.html.includes('não mostrou nenhum voo') && f4.buscas[1].status === 'sem_tarifa');
+});
+
+teste('filtro inválido volta com o erro e sem pesquisar; aeroporto fora da lista não passa nem injeta HTML', () => {
+  for (const [m, t] of [[{ ida: '2027-10-25', volta: '2027-11-05' }, 'A ida tem de ser'], [{ volta: '2027-10-10' }, 'de 9 a 20 dias'], [{ volta: '' }, 'de 9 a 20 dias'], [{ ida: '2027-13-45' }, 'A ida tem de ser'], [{ id: '<script>' }, 'aeroporto da Itália'], [{ io: 'JFK' }, 'São Paulo']]) {
+    const d = decidir({ token: SEGREDO }, FILTRO(m), daqui(60));
+    assert.strictEqual(d.acao, 'formulario', t);
+    assert.ok(d.html.includes(t), t);
+    assert.ok(!d.html.includes('<SCRIPT>') && !d.html.includes('<script>'));
+  }
+  assert.strictEqual(decidir({ token: 'outro' }, FILTRO({ acao: 'google' }), daqui(60)).acao, 'negar');
+});
+
+teste('registrar a partir da pesquisa: já vem preenchido; "onde viu" é opcional; o POST antigo (sem acao) segue valendo', () => {
+  const h = decidir({ token: SEGREDO }, FILTRO({ acao: 'abrir_registro', vo: 'NAP' }), daqui(60)).html;
+  assert.ok(h.includes('value="GRU→FCO / NAP→GRU" selected') && h.includes('value="2027-10-08"'));
+  const d = decidir({ token: SEGREDO }, Object.assign(BOM(), { onde: '' }), daqui(60));
+  assert.strictEqual(d.acao, 'gravar');
+  assert.strictEqual(d.linha.onde, 'site não informado');
 });
 
 teste('ZZ do token: serviço separado, segredo gerado no banco, saída só com contagens, trava de vigente', () => {
