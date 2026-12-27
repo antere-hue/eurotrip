@@ -986,9 +986,19 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
    O `type=3` com volta pelo Sul fica para depois do passo 8.
 7. ~~Corrigir a `Nota` do W4 no ar~~ — feito no passo 7. ~~Descrição do W4~~ — gravada no passo 8 (C).
 
-8. **Duração flexível (especificação v14, seção 13, 27/12/2026): só desenho, nada gravado no n8n nem no banco.**
-   O período passa a ser do Rodrigo, e painel, roteiro, histórico e coleta seguem a escolha. Falta ele aprovar o desenho;
-   a construção segue a ordem de 13.9, e a parte do W6 espera a decisão sobre o PR #7.
+8. **Duração flexível (especificação v14, seção 13): construída e testada no repositório em 27/12/2026, ainda não gravada no n8n.**
+   Rodrigo aprovou construir e pôr no ar junto com os hotéis, depois dos testes. Ordem: banco, W1, W3, W2, W6 e, por último, hotéis.
+
+   | Parte | Onde | Prova |
+   |---|---|---|
+   | Período, rodízio e roteiro | `v14/periodo.js`, `ancoras.js`, `roteiro_dias.js`, `config_dias.js` | `v14/test.js` 38 de 38 |
+   | Banco | `migracao_v14d.sql`, `_desfazer.sql`, `ZZ_Voos_Periodo.json` | `prova_v14d.sql` num Postgres 16 local: `ofertas` intacta ao trocar o período; 2 dias recusado pelo `CHECK` |
+   | W1 | 6 buscas de voo por dia, durações em rodízio, novembro no Aviasales | `v14/test_w1.js` 16 de 16 |
+   | W2 | resumo pelo período salvo e linha 💡 | `v14/test_w2.js` 14 de 14 |
+   | W3 | barra do período, histórico por duração, mapa novo, aba Roteiro, link de Hotéis | `v14/test_w3.js` 21 de 21; navegação num navegador local |
+   | W6 | página "Período da viagem" (conferir, salvar, voltar ao anterior) | `v14/test_w6.js` 23 de 23; salvar e voltar no navegador local |
+
+   `node workflows/src/test.js`: 118 de 118.
 
 ## Para os próximos passos
 
