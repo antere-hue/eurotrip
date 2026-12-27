@@ -1,6 +1,6 @@
 # Etapa 1 — Especificação: passagens com histórico, resumos e painel
 
-Projeto Viagem Itália · Out/2027. **Versão 13, 09/12/2026.**
+Projeto Viagem Itália · Out/2027. **Versão 14, 27/12/2026.**
 
 Complementa o `projeto-italia/CONTEXTO.md`; onde divergir, **este documento vale para a Etapa 1**. Não existe versão mais nova do CONTEXTO: ele é de 29/11 e tudo decidido depois está aqui.
 
@@ -20,6 +20,10 @@ A v12 incorpora os passos 5, 5b e 6a. **O `json_restrictor` não vale para a Acc
 
 A v13 incorpora os passos 6b e 7. **O W4 fica publicado**, porque o n8n 2.20.11 só chama o workflow de erro publicado (decisão 45, 8.7). O roteiro passa a ter **duas opções**, as duas monitoradas pelas mesmas 4 rotas (decisão 46). O detalhe das 09:00 e das 15:00 deixa de repetir combinação: sai da fila a que voltou `sem_tarifa` (decisão 47) e a que já foi detalhada com `ok` há menos de 2 dias (decisão 49). A chamada de ida e volta do Aviasales passa a levar `return_at` (decisão 48, 5.5). E quatro presunções foram corrigidas com dado real: os `extensions` não trazem bagagem (4.3), o `type=3` não roda no desenho atual (5.4), o limite do Aviasales é de 600 requisições por minuto (5.5) e o `low_price` só vem quando é verdadeiro (5.8). **O `voos_schema.sql` não muda desde a v7.**
 
+A v14 tira a duração fixa da viagem. **O período é escolhido pelo Rodrigo, com mais ou menos dias, e o painel e a coleta seguem a escolha** (decisões 50 a 57 e seção 13, que valem onde outro trecho ainda citar 9, 10, 11 ou 15). **A seção 13 é desenho: nada dela está no ar.**
+
+> **Regras de 14/12/2026.** Âncoras, mediana e P25, resumo só às 7h, plano das 7 buscas e formulário (W6) estão no `PLANO-V14.md`, já em produção, e valem sobre as seções 5.2, 5.3, 5.7, 6, 7.2, 7.3 e 7.5 deste documento. O estado de cada workflow está no `PROGRESSO-ETAPA-1.md`.
+
 Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 e os 14 dias de histórico exigidos pelo veredito.
 
 ---
@@ -32,7 +36,7 @@ Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 
 | 2 | Descartadas: Amadeus Self-Service (portal desativado em 17/07/2026), Kiwi/Tequila (só convite), Duffel (US$ 0,005 por busca sem emissão), Sky Scrapper (20 req/mês) | 29/11 |
 | 3 | RapidAPI Google Flights Live fica fora — mesma fonte da SerpApi | 01/12 |
 | 4 | **7 buscas SerpApi/dia** | 29/11 |
-| 5 | Tolerância de ±1 dia na volta: 9, 10 e 11 noites | 01/12 |
+| 5 | ~~Tolerância de ±1 dia na volta: 9, 10 e 11 noites~~ **Substituída pela decisão 50** | 01/12 |
 | 6 | **Teto de R$ 10.000** (total para 2), igual para 1 e 2 bilhetes. Barreira dura | 01/12 |
 | 7 | Oferta de 2 bilhetes sai sem link único, com os dois links de só ida por query | 01/12 |
 | 8 | Os workflows nascem vazios e inativos (ids em 8.1) | 01/12 |
@@ -77,8 +81,16 @@ Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 
 | 47 | **D1 aprovada:** uma combinação cujo último detalhe veio `sem_tarifa` sai da fila por 2 dias, depois 4, depois 7 (teto). Um `ok` zera a contagem, e erro de rede não bloqueia | 09/12 |
 | 48 | **D2 aprovada:** a chamada de ida e volta do Aviasales leva `return_at=2027-10` | 09/12 |
 | 49 | **Alvo do detalhe sem repetição:** uma combinação (rota, ida, volta) já detalhada com `ok` nos últimos 2 dias não volta a ser alvo das 09:00 nem das 15:00, mesmo que a linha do Aviasales dela siga sem confirmação | 09/12 |
+| 50 | **A duração da viagem não é fixa.** O Rodrigo define o período: saída de/até, duração mínima e máxima e a duração principal. O valor inicial é o que está no ar (saída de 01 a 21/10, 9 a 15 dias, principal 10), e nenhum desses números fica embutido em lógica, consulta ou texto de tela (13.1) | 27/12 |
+| 51 | **Escolher no painel muda a tela na hora; salvar no formulário muda a coleta.** O painel continua só leitura (13.2) | 27/12, proposta |
+| 52 | **O período não invalida dado.** A sanidade usa só o limite técnico (3 a 30 dias); o período é filtro de leitura (13.3) | 27/12, proposta |
+| 53 | **O histórico é por duração** e nunca se perde ao trocar: conta desde a primeira coleta válida daquela rota, data e duração (13.4) | 27/12, proposta |
+| 54 | **As 7 buscas por dia não aumentam.** A duração principal é diária; as outras do período entram em rodízio, da mais desatualizada para a mais recente (13.5) | 27/12, proposta |
+| 55 | **O mapa do roteiro entra no painel**, na aba nova `roteiro`, e redistribui as paradas pela duração escolhida (13.6) | 27/12, proposta |
+| 56 | **As telas dizem "dias"** (data da volta menos data da ida). No banco, a coluna continua `noites` (13.1) | 27/12, proposta |
+| 57 | O resumo das 7h ganha uma linha quando outra duração do período está mais barata que a principal (13.7) | 27/12, proposta |
 
-**Alvo:** 4 rotas — `GRU⇄FCO`, `GRU→FCO / NAP→GRU`, `GRU→FCO / BRI→GRU`, `GRU→FCO / BDS→GRU`. 11 datas de ida, de 2 em 2 dias: 01, 03, 05, 07, 09, 11, 13, 15, 17, 19 e 21/10/2027. Voltas de 10/10 a 01/11/2027 (9 a 11 noites). 2 adultos, BRL.
+**Alvo:** 4 rotas — `GRU⇄FCO`, `GRU→FCO / NAP→GRU`, `GRU→FCO / BRI→GRU`, `GRU→FCO / BDS→GRU`. Saídas e durações do **período salvo** (13.1). As voltas são calculadas: da primeira saída mais a duração mínima até a última saída mais a duração máxima. 2 adultos, BRL.
 
 ---
 
@@ -139,9 +151,9 @@ A soma dos 2 bilhetes junta buscas de slots e até de dias diferentes, então os
 
 | `perna` | O que é | `rota` | Janela de sanidade | `noites` | Entra no ranking? |
 |---|---|---|---|---|---|
-| `rt` | Viagem completa: 1 bilhete, ou os 2 bilhetes somados | uma das 4 rotas | `data_ida` em 01–21/10/2027 e `noites` 9–11 | obrigatório | **Sim** |
+| `rt` | Viagem completa: 1 bilhete, ou os 2 bilhetes somados | uma das 4 rotas | `data_ida` em 01–21/10/2027 e `noites` no limite técnico, 3–30 (13.3) | obrigatório | **Sim** |
 | `ida` | Só ida GRU→FCO, do calendário | `GRU→FCO` | `data_ida` em 01–21/10/2027 | nulo | Não |
-| `volta` | Só ida X→GRU, do calendário | `FCO→GRU`, `NAP→GRU`, `BRI→GRU`, `BDS→GRU` | `data_ida` (a data da perna) em 10/10–01/11/2027 | nulo | Não |
+| `volta` | Só ida X→GRU, do calendário | `FCO→GRU`, `NAP→GRU`, `BRI→GRU`, `BDS→GRU` | `data_ida` (a data da perna) entre a primeira saída + 3 e a última saída + 30 dias | nulo | Não |
 
 Em `ida` e `volta`, `preco_total` é o total para 2 **daquela perna**. Numa oferta de 2 bilhetes, `busca_id` aponta para a busca da perna mais recente, e `busca_ida_id` e `busca_volta_id` guardam as duas.
 
@@ -191,7 +203,7 @@ A marca `recebe_operacional` substitui o `recebe_aviso_vazio` da v6: misturar av
 | `preco_suspeito_pp` | `0,45 × min <= preco_total <= 0,55 × min`, onde `min` é o menor `preco_total` válido já visto na rota **com a mesma `perna`**. **As duas pontas entram** |
 | `preco_implausivel` | `preco_total < 0,45 × min` |
 | `data_fora_janela` | Fora da janela da `perna` (3.2) |
-| `noites_fora_janela` | `perna='rt'` com `noites` fora de 9–11, ou nulo |
+| `noites_fora_janela` | `perna='rt'` com `noites` fora do limite técnico (3–30), ou nulo. **Fora do período salvo não é motivo** (13.3) |
 
 O `preco_suspeito_pp` é a rede contra o erro que o monitor atual comete: preço por pessoa tratado como total. Ele compara dentro da mesma `perna`, senão toda perna de só ida cairia nele.
 
@@ -296,7 +308,7 @@ O slot das 01:00 **vira busca detalhada** quando o calendário das 00:00 marcar 
 
 A v5 dizia "7 chamadas" e listava 6. **São 6**, e o número 7 era erro de contagem: 1 ida e volta, 1 ida de só ida e 4 voltas de só ida.
 
-E por código de **aeroporto**, não de cidade: `SAO` traz VCP e CGH, `ROM` traz CIA junto com FCO, e nenhum dos dois é a nossa rota. Comparar um voo de VCP com um mínimo de GRU é o que arruinaria a aba `fontes`. Então: `GRU⇄FCO`, `GRU→FCO`, `FCO→GRU`, `NAP→GRU`, `BRI→GRU`, `BDS→GRU`, com `departure_at=2027-10`. A chamada de ida e volta leva também **`return_at=2027-10`** (decisão 48). Ela não aceita número de noites: sem o `return_at`, mais da metade das linhas de ida e volta voltava em 01/11, com 23 ou 24 noites, e caía em `noites_fora_janela` (passo 6b). Com ele, só a volta de 01/11 fica de fora; a sanidade (4.1) continua descartando o que sair de 9 a 11 noites.
+E por código de **aeroporto**, não de cidade: `SAO` traz VCP e CGH, `ROM` traz CIA junto com FCO, e nenhum dos dois é a nossa rota. Comparar um voo de VCP com um mínimo de GRU é o que arruinaria a aba `fontes`. Então: `GRU⇄FCO`, `GRU→FCO`, `FCO→GRU`, `NAP→GRU`, `BRI→GRU`, `BDS→GRU`, com `departure_at=2027-10`. A chamada de ida e volta leva também **`return_at=2027-10`** (decisão 48). Ela não aceita número de noites: sem o `return_at`, mais da metade das linhas de ida e volta voltava em 01/11, com 23 ou 24 noites, e caía em `noites_fora_janela` (passo 6b). Com ele, só a volta de 01/11 fica de fora; a sanidade (4.1) descarta só o que sair do limite técnico, e o período filtra na leitura (13.3). Período com volta em novembro pede também as chamadas de novembro (13.5).
 
 **De hora em hora**, intervalo no `00_config`. 144 chamadas/dia, ~4.400/mês. Sem cota mensal; a documentação do Travelpayouts lista **600 requisições por minuto** para o `prices_for_dates` (consulta de 09/12/2026, pelo resumo da busca na web), e 6 chamadas no mesmo minuto ficam muito abaixo disso. Cache de até 7 dias com tarifas das últimas 48h: serve de varredura e de referência, **nunca** como oferta confirmada, e **nunca** gera 🟢 nem "forte candidato".
 
@@ -307,7 +319,7 @@ Dos calendários de só ida, sem gastar busca:
 ```
 para cada data_ida D em 01..21/10/2027:
   para cada volta V em {FCO, NAP, BRI, BDS} com calendário do dia:
-    para cada noites N em {9, 10, 11}:
+    para cada duração N do período salvo (13.1):
       preco_total = melhor_ida(GRU→FCO, D) + melhor_volta(V→GRU, D+N)
       grava perna='rt', bilhetes=2, confirmada=false, bagagem='nao_informada'
 ```
@@ -338,10 +350,10 @@ Sem as duas pernas confirmadas, uma oferta de 2 bilhetes nunca chega a 🟢 nem 
 
 | Alvo | Camada | Revisita |
 |---|---|---|
-| 11 datas × GRU⇄FCO, 10 noites | preço | **1 dia** |
-| 11 datas × GRU⇄FCO, 9 e 11 noites | preço | **2 dias** (ou mais, com o slot adaptado) |
+| Todas as saídas do período × GRU⇄FCO, duração principal | preço | **1 dia** |
+| Todas as saídas do período × GRU⇄FCO, demais durações | preço | **cerca de 1 semana com até 8 durações** (13.5) |
 | 11 datas de ida GRU→FCO | preço | **1 dia** |
-| 23 datas de volta × FCO, NAP, BRI, BDS | preço | **2 dias** |
+| Datas de volta do período × FCO, NAP, BRI, BDS | preço | **2 dias** |
 | Combinações de 2 bilhetes | preço, calculado | **1 a 2 dias** |
 | Campeã da rota | **confirmada** | **~1 dia** |
 | Top 10 | **confirmada** | **5 a 6 dias** |
@@ -519,7 +531,9 @@ Em toda saída, o token aparece como `[token mascarado]`.
 
 Parâmetro **`?token=`**. Paleta: `#3A34D6`, `#12786B`, `#D9822B`, `#DC2626`, `#F7F5F1`, `#1B1E27`.
 
-### 7.6 As 5 abas
+### 7.6 As abas
+
+**O período escolhido vale em todas elas**, e a aba `roteiro` entra com ele (13.2 e 13.6).
 
 `resumo` (melhor por rota, veredito, forte candidato em destaque, distância do teto, selo de bilhetes), `grafico` (linha do tempo e mapa de calor, separando as duas camadas), `quando-comprar` (dia da semana × período; só com 14+ dias), `fontes` (quem acha mais barato), `saude` (cota, execuções, erros, inválidas por motivo, cobertura por rota, horas sem coleta). **Em todas, a idade do dado por rota.**
 
@@ -656,7 +670,7 @@ O token do conector Cloudfy tem `postgres:read`, `n8n:read` e `n8n:write`. **Nã
 2. Toda busca gravada, inclusive as que falharam, sem chave em `requisicao`.
 3. Preços para 2 pessoas, com `regra_normalizacao` sempre preenchida.
 4. Dado sujo marcado com `motivo_invalido`, visível na aba `saude`.
-5. As 4 rotas e as 3 durações cobertas; pernas de só ida gravadas e fora das views; nenhuma tela afirmando cobertura diária.
+5. As 4 rotas e **todas as durações do período salvo** cobertas, com a idade de cada uma à vista; pernas de só ida gravadas e fora das views; nenhuma tela afirmando cobertura diária.
 6. 2 bilhetes sempre marcados e comparados com bilhete único; confirmação só pela regra de 5.6.
 7. 🟢 só em oferta confirmada, dentro do teto, com 14 dias e aprovada na qualidade. Nos primeiros 14 dias, o forte candidato aparece no topo e alerta.
 8. Os 3 resumos às 7h, 12h e 19h, com veredito e idade do dado; alerta imediato respeitando 1 por rota por dia.
@@ -728,8 +742,9 @@ Deploy e commit ao fim de cada etapa; a configuração de 8.6 entra em cada work
 | 7 | Construir o **W2** inativo; testar veredito e forte candidato com as ofertas do banco. Desligar o `saveDataSuccessExecution` do W1. Deploy e commit | 6 | **Concluído 09/12/2026** |
 | 8 | Ativar o W2, ligar o `ENVIAR_ALERTAS` do W1 e desativar o monitor antigo, no mesmo dia | 7 | **Concluído 12/12/2026** |
 | 9 | Inserir o token e construir o **W3**; deploy e commit | 1, 8 | **Concluído 12/12/2026** |
-| 10 | Apresentar a verificação externa (UptimeRobot) e, com OK, configurar | 9 | |
+| 10 | Apresentar a verificação externa (UptimeRobot) e, com OK, configurar | 9 | **Concluído 22/12/2026** |
 | 11 | Esperar **14 dias** de histórico: liberar `quando-comprar`, `fontes` e a possibilidade de 🟢 | 9 | |
+| 12 | Duração flexível, nas etapas de 13.9 | 9 e a decisão sobre o PR #7 (13.9) | Desenho; nada gravado |
 
 Restrições em todos os passos: não executar workflow manualmente; snapshot antes de alterar workflow ativo; teste local com dados simulados; nenhuma credencial criada, alterada ou lida; nenhum segredo nem telefone em arquivo, mensagem ou repositório.
 
@@ -749,3 +764,163 @@ Restrições em todos os passos: não executar workflow manualmente; snapshot an
 | **Painel de produção não lido** | 247.651 caracteres, acima do limite da API do n8n |
 | **Datas do fim de outubro de 2027 ainda sem venda** | A confirmar. No passo 6a, só as buscas com datas do fim de outubro voltaram "sem resultados"; as de 01 a 21/10 vieram. Hipótese: as companhias ainda não abriram a venda. Tratado como `sem_tarifa` (decisão 44); a 6b mede por rota e por data |
 | **Monitor antigo na mesma chave da SerpApi** | **Resolvido** pela Account API (5.1): a trava enxerga o saldo real da conta, inclusive o que o monitor antigo gastar até ser desligado no passo 8 |
+
+---
+
+## 13. Duração flexível: o período é do Rodrigo
+
+**O pedido (27/12/2026).** A viagem não é cravada em 10 dias. O Rodrigo define o período, com mais ou menos dias, e o site se atualiza com base nele: mapa do roteiro, mapa de calor, datas e histórico de preços das passagens.
+
+**Como está hoje**, conferido no código e no banco em 27/12/2026:
+
+| Parte | Situação |
+|---|---|
+| Coleta (W1) | 9 a 15 dias, mas só 9, 10, 11 e 15 têm busca própria de ida e volta. De 12 a 14 vêm da soma de 2 bilhetes e do que o Aviasales trouxer |
+| Veredito, resumo e gráfico das âncoras | Só 10 dias. A troca automática só ocorre se o 10 sair da faixa salva |
+| Mapa de calor | Segue a faixa do banco, e o filtro da tela só estreita dentro dela. Vale só nessa aba e apaga células, sem recalcular cores nem histórico |
+| Limites | 9 e 15 estão escritos no `config_dias.js` e nas travas (`CHECK`) de `config_range` e `ancoras`. Fora disso o banco recusa |
+| Roteiro | Página à parte (`roteiro-italia-roma-sul_10.html`), fixa em 10 dias, só com a opção Roma e Sul. O "mapa" dela é uma sequência de paradas em texto. O painel só mostra custos |
+
+**Por que importa:** a oferta válida mais barata já coletada é de **12 dias** (14 a 26/10, GRU⇄FCO, R$ 9.708 para 2, British Airways, Aviasales, ainda não confirmada). É a única abaixo do teto, e o veredito não a considera porque só olha 10 dias.
+
+### 13.1 O período
+
+| Campo | O que é | Valor inicial |
+|---|---|---|
+| `ida_de`, `ida_ate` | Primeira e última saída aceitas | 01/10 e 21/10/2027 |
+| `dias_min`, `dias_max` | Duração mínima e máxima. Iguais quando ele quer uma duração exata | 9 e 15 |
+| `dias_principal` | A duração que ele prefere: base do veredito, do resumo e do roteiro | 10 |
+
+- **"Dias" é a data da volta menos a data da ida.** Com voo noturno na ida, 10 dias são 10 dias na Itália e **9 noites de hotel**. As telas mostram "10 dias (9 noites de hotel)", e não mais "10 noites".
+- **A volta nunca é digitada:** a tela calcula e mostra as datas de volta possíveis.
+- **Limite técnico: 3 a 30 dias**, só contra erro de digitação. Fica no `00_config` e no `CHECK` do banco e vale também para o formulário, no lugar de 9 a 20.
+- **A saída continua presa a 01–21/10/2027**, porque o pedido foi sobre a duração.
+- `dias_principal` fica dentro de `dias_min` e `dias_max`. Se a faixa mudar e ele ficar de fora, passa ao valor mais próximo, e a tela avisa.
+
+### 13.2 Escolher na tela e salvar
+
+| Ação | Onde | Efeito |
+|---|---|---|
+| **Ver** outro período | Barra no topo do painel, em todas as abas | Imediato, só naquela tela. Usa o histórico já coletado e não gasta busca |
+| **Salvar** o período | Página "Período da viagem" do formulário (W6), com o token de escrita | Vira o padrão do painel e do resumo, e a coleta segue a partir da próxima rodada |
+
+```
+Saída de [01/10] a [21/10]   Duração de [ 9 ] a [ 15 ] dias   Principal [ 10 ]   [Atualizar]
+Voltas de 10/10 a 05/11 · período salvo: 9 a 15 dias
+```
+
+- A escolha vai no endereço (`ida_de`, `ida_ate`, `dias_min`, `dias_max`, `dias`) e é mantida ao trocar de aba. Sem parâmetros, vale o período salvo.
+- O servidor valida os cinco valores e os passa às consultas como parâmetro, nunca como texto de SQL. Valor inválido: vale o período salvo, com aviso.
+- **O painel continua só leitura** e nunca mostra o link nem o token de escrita. Quando a escolha difere do período salvo, a barra diz que a coleta ainda segue o salvo e que, para mudar, se usa o link do formulário no resumo das 7h.
+- Cada gravação guarda o período anterior e a hora, para poder voltar.
+
+### 13.3 O período filtra, não invalida
+
+Hoje a oferta fora da faixa é gravada com `valido = false`. Com período variável, estreitar a faixa jogaria fora dado bom, e alargar de novo não o recuperaria. Por isso:
+
+1. `noites_fora_janela` passa a usar só o limite técnico.
+2. O período entra nas consultas do painel, do resumo e das âncoras.
+3. O W1 soma os 2 bilhetes só para as durações do período salvo. As pernas ficam gravadas.
+4. Nenhuma linha antiga é alterada.
+
+### 13.4 Histórico e veredito por duração
+
+- Mediana, P25, menor preço e dias de histórico são **da duração principal**. Preços de durações diferentes nunca entram na mesma mediana.
+- **O histórico conta desde a primeira coleta válida** daquela rota, data e duração. Hoje, uma âncora de duração nova começa do zero no dia em que é criada, mesmo com preços já gravados.
+- Duração com menos de 14 dias de histórico mostra `histórico insuficiente (X de 14 dias)` e não recebe 🟢. Voltar a uma duração antiga recupera o histórico dela.
+- Ao ver no painel uma duração principal diferente da salva, o veredito é recalculado para ela com a mesma regra. Alertas e resumo seguem só o período salvo.
+- Referência em 27/12/2026, dias com preço de bilhete único GRU⇄FCO, em qualquer saída: 10 dias, 24; 9 dias, 15; 11 dias, 6; 12 dias, 3; de 13 a 15, nenhum. Nas âncoras a contagem é igual ou menor.
+
+### 13.5 Coleta dentro das mesmas 7 buscas
+
+| Hora | Segunda a sábado | Domingo |
+|---|---|---|
+| 00:00 | calendário GRU⇄FCO na duração principal | igual |
+| 01:00 | calendário de só ida, em rodízio (ida, FCO, NAP, BRI, BDS) | calendário GRU⇄FCO de outra duração |
+| 02:00 a 04:00 | detalhe das âncoras na duração principal | calendário GRU⇄FCO de outras 3 durações |
+| 05:00 | detalhe da 4ª rota | perna de ida |
+| 06:00 | dia sim, dia não: calendário de **outra duração**; nos demais, detalhe da promovida ou da mais barata | volta por FCO |
+
+- São cerca de **7 buscas de "outra duração" por semana** (4 no domingo e 3 nos demais dias). A vez é da duração do período com o calendário mais antigo; no empate, a mais próxima da principal.
+- Até **8 durações** (por exemplo, 8 a 15 dias), todas se renovam em cerca de 1 semana. Com 16 (5 a 20 dias), em cerca de 2 semanas. A página de salvar mostra essa conta antes de gravar.
+- Com uma duração só, as 06:00 ficam sempre com o detalhe, e as vagas de domingo passam às voltas por NAP, BRI e BDS.
+- As pernas de só ida servem a qualquer duração, então a soma de 2 bilhetes cobre o período inteiro sem busca extra.
+- O calendário de volta vai de `ida_de + dias_min` a `ida_ate + dias_max`. A regra das duas metades (5.4) continua, se a resposta vier truncada. A documentação da SerpApi, consultada em 27/12/2026, aceita até 200 dias de intervalo e não informa máximo para `round_trip_days`: os valores acima de 15 se conferem na primeira busca real.
+- **Aviasales:** hoje só pede voltas em outubro. Se o período tiver volta em novembro, entram 5 chamadas de novembro (ida e volta, e 4 voltas) **2 vezes por dia**. São 4.464 + 310 = 4.774 por mês, abaixo do aviso interno (4.800 de 6.000).
+- **Cota SerpApi:** 7 × 31 = 217 por mês. Nada muda, nem a trava em 225.
+
+### 13.6 O que muda em cada aba
+
+| Aba | Com o período escolhido |
+|---|---|
+| `resumo` | Melhor por rota e estatística na duração principal; ao lado, a melhor de qualquer duração do período |
+| `grafico` | Histórico de preços por rota na duração principal, com opção de ver uma linha por duração. Dia sem coleta fica sem ponto, nunca ligado como se houvesse preço |
+| `mapa` | Linhas de `dias_min` a `dias_max`, colunas de `ida_de` a `ida_ate`, cores recalculadas só com o que está na tela, volta em cada célula. A barra do topo substitui o filtro antigo e **pode alargar**, não só estreitar |
+| `roteiro` (nova) | Mapa das paradas e dia a dia com datas |
+| `quando-comprar`, `fontes` | Só ofertas do período |
+| `saude` | Não filtra; ganha a última coleta de cada duração |
+
+**Sem dado não é erro.** Duração sem preço aparece cinza, com `sem preço ainda`; se estiver fora do período salvo, a tela diz que a coleta não a busca. Preço com mais de 7 dias aparece com a idade e em tom claro, até 14 dias; depois, só no histórico.
+
+**Mapa do roteiro.** Desenho em SVG inline (decisão 10): as cidades na posição aproximada, as noites em cada parada, o transporte entre elas e o aeroporto de volta. O Rodrigo escolhe a opção de roteiro (decisão 46); a volta usa a rota mais barata que serve a ela. A saída é a da oferta escolhida no mapa de calor; sem escolha, a da mais barata na duração principal. O dia 1 é o seguinte ao da saída, e todos os dias saem com data.
+
+Noites por parada (proposta; a soma é sempre dias − 1):
+
+| Dias | Opção 1: Roma · Nápoles · Sorrento · Matera · Puglia | Opção 2: Roma · Veneza · Florença · Roma |
+|---|---|---|
+| 5 | 3 · 1 · 0 · 0 · 0 | 2 · 0 · 1 · 1 |
+| 6 | 2 · 1 · 2 · 0 · 0 | 2 · 0 · 2 · 1 |
+| 7 | 3 · 1 · 2 · 0 · 0 | 2 · 1 · 2 · 1 |
+| 8 | 2 · 1 · 2 · 1 · 1 | 2 · 2 · 2 · 1 |
+| 9 | 3 · 1 · 2 · 1 · 1 | 3 · 2 · 2 · 1 |
+| **10** | **3 · 1 · 3 · 1 · 1** (o roteiro atual) | 3 · 2 · 3 · 1 |
+| 11 | 3 · 1 · 3 · 1 · 2 | 3 · 3 · 3 · 1 |
+| 12 | 3 · 2 · 3 · 1 · 2 | 3 · 3 · 3 · 2 |
+| 13 | 3 · 2 · 3 · 1 · 3 | 3 · 3 · 4 · 2 |
+| 14 | 4 · 2 · 3 · 1 · 3 | 4 · 3 · 4 · 2 |
+| 15 | 4 · 2 · 4 · 1 · 3 | 4 · 3 · 5 · 2 |
+
+- 3 e 4 dias: só Roma. Acima de 15: a distribuição de 15 mais "dias livres", sem inventar programa.
+- **Até 7 dias a opção 1 não chega à Puglia:** a volta é por Nápoles ou Roma, e o painel não sugere Bari nem Brindisi para ela.
+- Os dias a mais usam o que a página atual já sugere: Ostuni e Lecce, Museu Arqueológico ou Procida, Orvieto ou Tivoli.
+- A opção 2 ainda não tem dia a dia escrito. A tabela define só as noites; o texto dela é parte da construção.
+- As distribuições ficam numa tabela de configuração. A página `roteiro-italia-roma-sul_10.html` continua como está, como registro da versão de 10 dias.
+
+### 13.7 Resumo das 7h
+
+Segue o período salvo e a duração principal. Quando outra duração do período tem oferta mais barata que a melhor da principal, sai uma linha a mais:
+
+`💡 Com 12 dias: R$ 9.708 (R$ 4.854/pp) · 14/10 → 26/10 · GRU⇄FCO · a confirmar`
+
+É informação, não veredito: não recebe cor nem dispara alerta.
+
+### 13.8 Critérios de pronto e testes
+
+| # | Teste | Esperado |
+|---|---|---|
+| 27 | Período de 12 a 14 dias, principal 13 | Todas as abas (menos `saude`) mostram só 12 a 14, e o mapa tem 3 linhas |
+| 28 | Período de 7 a 20 dias, com 9 a 15 salvo | O mapa **alarga** para 14 linhas; as durações sem dado ficam cinza e a barra avisa que a coleta segue 9 a 15 |
+| 29 | Duração exata (mínimo = máximo) | Funciona em todas as abas; 7 buscas no dia |
+| 30 | Salvar 12 a 14 e depois voltar para 9 a 15 | Nenhuma linha de `ofertas` muda e o histórico de 10 dias volta inteiro. **Prova no banco** |
+| 31 | Principal passa de 10 para 12 | A estatística usa só ofertas de 12 dias, contadas desde a primeira coleta; menos de 14 dias de histórico, nenhum 🟢 |
+| 32 | Plano da semana para 1, 7 e 16 durações | Nunca mais de 7 buscas por dia; nenhuma duração do período é esquecida |
+| 33 | Oferta de 18 dias com período salvo de 9 a 15 | `valido = true`, fora das telas e do veredito; aparece se ele escolher 18 |
+| 34 | Endereço com texto, data fora de 01–21/10, 2 dias, 40 dias ou mínimo maior que o máximo | Vale o período salvo, com aviso; nada disso chega ao SQL como texto |
+| 35 | Roteiro de 3 a 30 dias, nas 2 opções | Noites somam dias − 1 (dias livres incluídos); a última data é a da volta |
+| 36 | Opção 1 com 7 dias | Sem Matera nem Puglia, e sem volta por Bari ou Brindisi |
+| 37 | Busca no código por duração fixa | Os números só existem na configuração, no valor inicial do banco e nos testes |
+| 38 | Token do painel usado para salvar o período | Negado |
+| 39 | Período com volta em novembro | As chamadas de novembro do Aviasales saem 2 vezes por dia; sem volta em novembro, nenhuma |
+
+### 13.9 Ordem de construção
+
+Cada gravação em produção espera o clique do Rodrigo, com snapshot antes e conferência depois (9.1).
+
+1. **Lógica e testes** no repositório: período, rodízio, roteiro e telas, com dados simulados.
+2. **Banco:** `dias_principal` e o registro das trocas em `config_range`; travas de `config_range` e `ancoras` no limite técnico; estatística contada desde a primeira coleta. Só acrescenta ou alarga, e os workflows atuais continuam funcionando.
+3. **W1:** sanidade pelo limite técnico, rodízio das durações e chamadas de novembro.
+4. **W3:** barra do período, consultas por parâmetro e aba `roteiro`.
+5. **W2:** resumo pelo período salvo.
+6. **W6:** página "Período da viagem". **Depois da decisão sobre o PR #7**, que muda o mesmo workflow. Até lá, o período salvo continua 9 a 15, e o painel já deixa ver os outros.
+
+**Fora deste desenho:** mudar a saída para fora de 01–21/10, aumentar a cota da SerpApi, coletar Milão e Veneza e aplicar o período aos hotéis e ingressos das próximas etapas.
