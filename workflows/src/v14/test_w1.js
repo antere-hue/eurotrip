@@ -135,7 +135,7 @@ teste('PTAX fora do ar: a busca fica gravada como erro, sem câmbio, e o resto d
   assert.ok(Array.isArray(h.a12.alertas));
 });
 
-teste('sete buscas SerpApi no dia, todas até 06h, nenhuma fora do período salvo (01–21/10, 9–15 dias)', () => {
+teste('seis buscas SerpApi de voo no dia, todas até 05h, nenhuma fora do período salvo (01–21/10, 9–15 dias)', () => {
   let n = 0;
   for (let hr = 0; hr < 24; hr++) {
     const f = fila('2026-12-14', hr, 1, { tem_cambio_hoje: true,
@@ -143,12 +143,12 @@ teste('sete buscas SerpApi no dia, todas até 06h, nenhuma fora do período salv
     const h = hora(f, { serpapi: fixture('google_flights_type1.json') });
     if (!h.p.tem_serpapi) continue;
     n++;
-    assert.ok(hr <= 6, 'busca SerpApi às ' + hr + 'h');
+    assert.ok(hr <= 5, 'busca SerpApi às ' + hr + 'h');
     const sp = h.p.plano.serpapi;
     const datas = JSON.stringify(sp);
     for (const d of datas.match(/2027-\d\d-\d\d/g) || []) assert.ok(d >= '2027-10-01' && d <= '2027-11-05', 'data fora do range: ' + d);
   }
-  assert.ok(n >= 5 && n <= 7, n + ' buscas SerpApi no dia');
+  assert.strictEqual(n, 6, n + ' buscas SerpApi no dia');
 });
 
 // ------------------------------------------------------------------ duração flexível (seção 13)
@@ -191,13 +191,13 @@ teste('13.3: a soma de 2 bilhetes cobre todas as durações do período salvo, e
   assert.strictEqual(b.length, 16); assert.ok(b.every((o) => o.valido));
 });
 
-teste('06h de dia ímpar: a duração com o calendário mais antigo, e a perna truncada volta em metades', () => {
+teste('01h de dia ímpar: a duração com o calendário mais antigo, e a perna truncada volta em metades', () => {
   const u = { 9: '2026-12-10T09:00:00Z', 11: '2026-12-08T09:00:00Z', 12: '2026-12-09T09:00:00Z', 13: '2026-12-09T10:00:00Z', 14: '2026-12-09T11:00:00Z', 15: '2026-12-09T12:00:00Z' };
   const plano = (d, hr, dow, extra) => hora(fila(d, hr, dow, Object.assign({ tem_cambio_hoje: true, ultimos_calendarios: u }, extra)), { serpapi: fixture('google_flights_calendar_type1.json') }).p.plano.serpapi;
-  const seis = ['2026-12-15', '2026-12-16'].map((d, i) => plano(d, 6, 2 + i)).find((x) => x && x.round_trip_days);
+  const seis = ['2026-12-15', '2026-12-16'].map((d, i) => plano(d, 1, 2 + i)).find((x) => x && x.round_trip_days);
   assert.strictEqual(seis.round_trip_days, 11);
   const metades = [];
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 90; i++) {
     const d = new Date(Date.parse('2026-12-14') + i * 86400000).toISOString().slice(0, 10), dow = new Date(d + 'T12:00:00Z').getUTCDay();
     const x = dow ? plano(d, 1, dow, { pernas_truncadas: { 'NAP→GRU': true } }) : null;
     if (x && x.rota === 'NAP→GRU') metades.push(x.requisicao.date_range_start + ' ' + x.requisicao.date_range_end);

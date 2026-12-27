@@ -5,12 +5,12 @@
 const PlanejamentoV14 = (function () {
   const { soma, diasEntre } = Periodo;
 
-  // 5.4: a perna que voltou truncada é pedida em metades, uma por dia, até o intervalo inteiro caber.
+  // 5.4: a perna que voltou truncada é pedida em metades, uma por vez, até o intervalo inteiro caber.
   function intervaloDoDia(de, ate, truncada, hoje) {
     if (!truncada) return { de, ate };
     const metade = Math.floor((diasEntre(de, ate) + 1) / 2);
-    // A mesma perna volta a cada 5 dias (número ímpar), então o dia par ou ímpar alterna as metades.
-    return Math.floor(Date.parse(hoje) / 86400000) % 2 === 0 ? { de, ate: soma(de, metade - 1) } : { de: soma(de, metade), ate };
+    // Uma metade por semana, alternadas.
+    return Math.floor(Date.parse(hoje) / 604800000) % 2 === 0 ? { de, ate: soma(de, metade - 1) } : { de: soma(de, metade), ate };
   }
 
   // 13.5: as chamadas do Aviasales da hora. As do mês seguinte só entram se o período tiver volta nele, e só em
@@ -68,7 +68,7 @@ const PlanejamentoV14 = (function () {
 
     let alvo = b.rota ? { rota: b.rota, data_ida: b.data_ida, data_volta: b.data_volta, noites: b.noites } : null;
     if (!alvo) {
-      // 06:00 sem âncora promovida: reconfirma a âncora de GRU⇄FCO mais barata do calendário das 00:00.
+      // Uma duração só e sem âncora promovida: reconfirma a âncora de GRU⇄FCO mais barata do calendário das 00:00.
       const anc = Ancoras.ancorasDoRange(range, cfg);
       const c = (e.calendario_00h || []).filter((o) => anc.datas.indexOf(o.data_ida) >= 0 && Number(o.noites) === anc.noites && o.valido !== false)
         .sort((x, y) => Number(x.preco_total) - Number(y.preco_total))[0];

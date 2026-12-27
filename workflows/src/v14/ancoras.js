@@ -1,19 +1,23 @@
-// v14/ancoras.js — âncoras, plano diário das 7 buscas e varredura de domingo (item 10 e seção 13.5).
+// v14/ancoras.js — âncoras, plano diário das 6 buscas de voo e varredura de domingo (item 10 e seção 13.5).
 // Depende de Periodo (periodo.js), colado antes no mesmo node.
 //
-// O plano cabe sempre em cfg.serpapi_buscas_dia (7) por dia: 7 × 31 = 217 no mês, abaixo da trava de 225.
-// Segunda a sábado (todas as buscas até 06:00, para o resumo das 07:00 ter preço com menos de 6h):
+// Decisão de 27/12/2026: os voos usam 6 buscas por dia (00:00 a 05:00) e a das 06:00 fica livre para a pesquisa de
+// hotéis. 6 de voo + 1 de hotel = 7 × 31 = 217 no mês, abaixo da trava de 225.
+// Segunda a sábado:
 //   00:00 calendário GRU⇄FCO na duração principal
-//   01:00 calendário de só ida, em rodízio: ida GRU→FCO, depois FCO, NAP, BRI e BDS → GRU (somas de 2 bilhetes)
+//   01:00 dia sim, dia não, calendário de outra duração do período; nos demais, uma perna de só ida (somas de 2 bilhetes)
 //   02:00–05:00 detalhe das âncoras: uma data por dia, as 4 rotas de volta (Sul em type=3, bilhete único)
-//   06:00 dia sim, dia não, calendário de outra duração do período; nos demais, a âncora promovida ou a mais barata
-// Domingo (só calendário): 00:00 a duração principal, 01:00–04:00 até 4 outras durações, 05:00 a ida e 06:00 a volta
+// Domingo (só calendário): 00:00 a duração principal, 01:00–03:00 até 3 outras durações, 04:00 a ida e 05:00 a volta
 //   por FCO. Vaga que sobrar vai para as voltas por NAP, BRI e BDS.
+// A soma de 2 bilhetes precisa da ida e da volta com até 48 h entre elas. Por isso a perna da semana segue esta ordem:
+//   segunda ou terça uma volta pelo Sul (casa com a ida de domingo), quarta ou quinta a ida, sexta ou sábado outra volta.
 // A vez é da duração com o calendário mais antigo (nunca buscada primeiro); no empate, a mais próxima da principal.
+// Com âncora promovida, ela fica com a vez de sexta ou sábado. Com uma duração só, a vez é sempre de um detalhe.
 
 const Ancoras = (function () {
   const DIA = 86400000;
   const { soma, diasEntre } = Periodo;
+  const SUL = ['NAP', 'BRI', 'BDS'];
 
   // Âncoras do período: início, meio e fim da saída × duração principal × 4 rotas. O banco faz a mesma conta em
   // voos.ancoras_do_periodo.
@@ -54,24 +58,27 @@ const Ancoras = (function () {
     if (diaSemana === cfg.dia_varredura_semanal) {
       const motivo = 'varredura semanal';
       calDuracao(0, noites, motivo);
-      const vagas = [1, 2, 3, 4];
+      const vagas = [1, 2, 3];
       outras.slice(0, cfg.varredura_outras_duracoes).forEach((d) => calDuracao(vagas.shift(), d, motivo));
-      for (const a of ['NAP', 'BRI', 'BDS']) if (vagas.length) calPerna(vagas.shift(), a, motivo);
-      calPerna(5, 'GRU', motivo);
-      calPerna(6, 'FCO', motivo);
+      for (const a of SUL) if (vagas.length) calPerna(vagas.shift(), a, motivo);
+      calPerna(4, 'GRU', motivo);
+      calPerna(5, 'FCO', motivo);
       return { tipo: 'varredura_semanal', buscas: buscas.slice(0, cfg.serpapi_buscas_dia) };
     }
 
     calDuracao(0, noites, 'vitrine diária das âncoras');
-    calPerna(1, ['GRU', 'FCO', 'NAP', 'BRI', 'BDS'][seq % 5], 'perna para 2 bilhetes (rodízio)');
+    if (seq % 2 === 0) {
+      // Duas voltas pelo Sul por semana, em rodízio; a ida no meio da semana.
+      const vez = 2 * Math.floor(seq / 7) + (diaSemana >= 5 ? 1 : 0);
+      calPerna(1, diaSemana === 3 || diaSemana === 4 ? 'GRU' : SUL[vez % SUL.length], 'perna para 2 bilhetes (rodízio)');
+    } else {
+      const promo = (promovidas || [])[Math.floor(seq / 7) % Math.max(1, (promovidas || []).length)];
+      if (promo && (!outras.length || diaSemana >= 5)) det(1, promo, 'âncora promovida');
+      else if (outras.length) calDuracao(1, outras[0], 'viagem de ' + outras[0] + ' dias (dia sim, dia não)');
+      else buscas.push({ hora: 1, fonte: 'serpapi_flights', modo: 'detalhe', alvo: 'ancora_mais_barata_da_madrugada', motivo: 'reconfirma a mais barata' });
+    }
     const dataDoDia = datas[seq % datas.length];
     cfg.rotas.forEach((rota, i) => det(2 + i, { rota, data_ida: dataDoDia, noites }, 'âncora do dia'));
-    const reveza = outras.length > 0;
-    const vez = reveza ? Math.floor(seq / 2) : seq;
-    const extra = (promovidas || [])[vez % Math.max(1, (promovidas || []).length)];
-    if (reveza && seq % 2 === 1) calDuracao(6, outras[0], 'viagem de ' + outras[0] + ' dias (dia sim, dia não)');
-    else if (extra) det(6, extra, 'âncora promovida');
-    else buscas.push({ hora: 6, fonte: 'serpapi_flights', modo: 'detalhe', alvo: 'ancora_mais_barata_da_madrugada', motivo: 'reconfirma a mais barata' });
     return { tipo: 'diario', buscas: buscas.slice(0, cfg.serpapi_buscas_dia), data_ancora_do_dia: dataDoDia };
   }
 

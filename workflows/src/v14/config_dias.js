@@ -17,7 +17,7 @@ const CONFIG_DIAS = {
   confirmacao_noites: { min: 3, max: 30 },            // W6: o que o formulário aceita
 
   // 13.5: rodízio das outras durações
-  varredura_outras_duracoes: 4,                       // domingo, das 01:00 às 04:00
+  varredura_outras_duracoes: 3,                       // domingo, das 01:00 às 03:00
   // 13.5: chamadas do mês seguinte, só quando o período tem volta nele
   aviasales_mes_extra: { mes: '2027-11', horas: [4, 16], aeroportos_volta: ['FCO', 'NAP', 'BRI', 'BDS'] },
   // 13.6: idade do preço no mapa de calor

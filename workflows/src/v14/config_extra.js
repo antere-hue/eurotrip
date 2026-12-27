@@ -30,7 +30,7 @@ const CONFIG_V14_EXTRA = {
   token_aviso_vencimento_dias: 7,
 
   // Item 10: âncoras (o período e os limites dele estão no config_dias.js)
-  serpapi_buscas_dia: 7,
+  serpapi_buscas_dia: 6,           // só voos; a 7ª busca do dia (06:00) é da pesquisa de hotéis (27/12/2026)
   dia_varredura_semanal: 0,        // 0 = domingo (fuso de São Paulo)
   promover_se_mais_barato_pct: 0.10,
   max_ancoras_promovidas: 2,
