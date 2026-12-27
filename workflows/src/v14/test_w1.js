@@ -25,18 +25,25 @@ function rodar(nome, s, entrada, sd) {
 }
 const j0 = (its) => its[0].json;
 
-const RANGE = { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 15 };
+const RANGE = { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 15, dias_principal: 10 };
 const EST = { 'GRU⇄FCO': { mediana: 10812, p25: 10376, minimo: 10273, menor_ja_visto: 10273, dias_historico_valido: 20 } };
 const COTA_FONTES = {
   serpapi: { usadas: 100, travado: false, aviso_80: false, teto: 225, limite: 250 },
   travelpayouts: { usadas: 120, travado: false, aviso_80: false, teto: 6000, limite: 6000 },
   bcb: { usadas: 10, travado: false, aviso_80: false, teto: 200, limite: 200 },
 };
+// O banco entrega cada confirmação com a estatística da própria duração (13.4); aqui ela vem do campo estatisticas.
 function fila(data, hora, dow, extra) {
+  const f = filaCrua(data, hora, dow, extra);
+  f.confirmacoes_novas = f.confirmacoes_novas.map((c) => Object.assign({ estatistica: f.estatisticas[c.rota] || null }, c));
+  delete f.estatisticas;
+  return f;
+}
+function filaCrua(data, hora, dow, extra) {
   return Object.assign({ data, hora, dow, agora: data + 'T' + String(hora).padStart(2, '0') + ':00:30-03:00', cota_propria: 40,
     dias_historico_rt: 20, min_hist_anterior_rt: null, historico: { 'GRU⇄FCO': 20 }, referencias: [], min_valido: {},
     calendario_00h: [], unicos_hoje: [], campea_dia: null, alvo_manha: null, fila_detalhe: [], pernas: [], pernas_truncadas: {},
-    range: RANGE, promovidas: [], cota_fontes: COTA_FONTES, tem_cambio_hoje: false, falhas_seguidas: {}, estatisticas: EST,
+    range: RANGE, promovidas: [], ultimos_calendarios: {}, cota_fontes: COTA_FONTES, tem_cambio_hoje: false, falhas_seguidas: {}, estatisticas: EST,
     confirmacoes_novas: [], detalhes_recentes: [] }, extra || {});
 }
 const CONTA = { total_searches_left: 150, this_month_usage: 100, plan_renewal_date: '2027-01-05' };
@@ -128,7 +135,7 @@ teste('PTAX fora do ar: a busca fica gravada como erro, sem câmbio, e o resto d
   assert.ok(Array.isArray(h.a12.alertas));
 });
 
-teste('sete buscas SerpApi no dia, todas até 06h, nenhuma fora do range (01–21/10, 9–15 noites)', () => {
+teste('sete buscas SerpApi no dia, todas até 06h, nenhuma fora do período salvo (01–21/10, 9–15 dias)', () => {
   let n = 0;
   for (let hr = 0; hr < 24; hr++) {
     const f = fila('2026-12-14', hr, 1, { tem_cambio_hoje: true,
@@ -142,6 +149,60 @@ teste('sete buscas SerpApi no dia, todas até 06h, nenhuma fora do range (01–2
     for (const d of datas.match(/2027-\d\d-\d\d/g) || []) assert.ok(d >= '2027-10-01' && d <= '2027-11-05', 'data fora do range: ' + d);
   }
   assert.ok(n >= 5 && n <= 7, n + ' buscas SerpApi no dia');
+});
+
+// ------------------------------------------------------------------ duração flexível (seção 13)
+
+teste('39: período com volta em novembro pede novembro ao Aviasales 2 vezes por dia; sem volta em novembro, nenhuma', () => {
+  const pedidos = (range) => {
+    let total = 0, nov = 0;
+    for (let hr = 0; hr < 24; hr++) {
+      const h = hora(fila('2026-12-14', hr, 1, { tem_cambio_hoje: true, range }), { serpapi: fixture('google_flights_calendar_type1.json') });
+      const qs = h.s['05f_pedidos_aviasales'].map((x) => x.json.query);
+      total += qs.length;
+      nov += qs.filter((q) => q.departure_at === '2027-11' || q.return_at === '2027-11').length;
+      if (qs.length > 6) assert.deepStrictEqual(qs.slice(6).map((q) => [q.origin, q.destination, q.departure_at, q.return_at || null]),
+        [['GRU', 'FCO', '2027-10', '2027-11'], ['FCO', 'GRU', '2027-11', null], ['NAP', 'GRU', '2027-11', null], ['BRI', 'GRU', '2027-11', null], ['BDS', 'GRU', '2027-11', null]]);
+    }
+    return [total, nov];
+  };
+  assert.deepStrictEqual(pedidos(RANGE), [154, 10]);
+  assert.ok(154 * 31 < 0.8 * 6000, 'passa do aviso interno do Aviasales');
+  assert.deepStrictEqual(pedidos(Object.assign({}, RANGE, { noites_max: 10 })), [144, 0]);
+});
+
+teste('33: oferta de 18 dias com 9 a 15 salvo é gravada como válida; de 31 dias, não', () => {
+  const av = (ped) => (ped.ida_e_volta && !ped.return_at ? { success: true, currency: 'brl', data: [18, 31].map((n) => ({ origin_airport: 'GRU', destination_airport: 'FCO',
+    departure_at: '2027-10-05T20:00:00-03:00', return_at: new Date(Date.parse('2027-10-05') + n * 86400000).toISOString(), price: 5600, airline: 'XX', transfers: 1, return_transfers: 1 })) }
+    : { success: true, currency: 'brl', data: [] });
+  const h = hora(fila('2026-12-14', 9, 1, { tem_cambio_hoje: true }), { aviasales: av });
+  assert.deepStrictEqual(j0(h.s['07_juntar']).ofertas.map((o) => [o.noites, o.valido, o.motivo_invalido]), [[18, true, null], [31, false, 'noites_fora_janela']]);
+});
+
+teste('13.3: a soma de 2 bilhetes cobre todas as durações do período salvo, e só elas', () => {
+  const perna = (rota, pe, d) => ({ busca_id: 1, buscado_em: '2026-12-14T04:00:00Z', rota, perna: pe, data_ida: d, preco_total: 5000, valido: true, confirmada: false, escalas: 1 });
+  const dia = (n) => new Date(Date.parse('2027-10-05') + n * 86400000).toISOString().slice(0, 10);
+  const pernas = [perna('GRU→FCO', 'ida', '2027-10-05')];
+  for (let n = 3; n <= 30; n++) pernas.push(perna('NAP→GRU', 'volta', dia(n)));
+  const noites = (range) => j0(hora(fila('2026-12-14', 9, 1, { tem_cambio_hoje: true, pernas, range }), {}).s['10_montar_2_bilhetes']).ofertas;
+  const a = noites({ ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 12, noites_max: 14, dias_principal: 13 });
+  assert.deepStrictEqual(a.map((o) => o.noites), [12, 13, 14]);
+  const b = noites({ ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 5, noites_max: 20, dias_principal: 10 });
+  assert.strictEqual(b.length, 16); assert.ok(b.every((o) => o.valido));
+});
+
+teste('06h de dia ímpar: a duração com o calendário mais antigo, e a perna truncada volta em metades', () => {
+  const u = { 9: '2026-12-10T09:00:00Z', 11: '2026-12-08T09:00:00Z', 12: '2026-12-09T09:00:00Z', 13: '2026-12-09T10:00:00Z', 14: '2026-12-09T11:00:00Z', 15: '2026-12-09T12:00:00Z' };
+  const plano = (d, hr, dow, extra) => hora(fila(d, hr, dow, Object.assign({ tem_cambio_hoje: true, ultimos_calendarios: u }, extra)), { serpapi: fixture('google_flights_calendar_type1.json') }).p.plano.serpapi;
+  const seis = ['2026-12-15', '2026-12-16'].map((d, i) => plano(d, 6, 2 + i)).find((x) => x && x.round_trip_days);
+  assert.strictEqual(seis.round_trip_days, 11);
+  const metades = [];
+  for (let i = 0; i < 24; i++) {
+    const d = new Date(Date.parse('2026-12-14') + i * 86400000).toISOString().slice(0, 10), dow = new Date(d + 'T12:00:00Z').getUTCDay();
+    const x = dow ? plano(d, 1, dow, { pernas_truncadas: { 'NAP→GRU': true } }) : null;
+    if (x && x.rota === 'NAP→GRU') metades.push(x.requisicao.date_range_start + ' ' + x.requisicao.date_range_end);
+  }
+  assert.deepStrictEqual(Array.from(new Set(metades)).sort(), ['2027-10-10 2027-10-22', '2027-10-23 2027-11-05']);
 });
 
 // ------------------------------------------------------------------ alertas imediatos (item 7) e veredito (itens 1, 2, 3, 8)

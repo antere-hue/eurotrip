@@ -29,9 +29,7 @@ const CONFIG_V14_EXTRA = {
   // Item 9: painel
   token_aviso_vencimento_dias: 7,
 
-  // Item 10: range e âncoras
-  limites_duros: { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 11 },
-  ancora_noites_padrao: 10,
+  // Item 10: âncoras (o período e os limites dele estão no config_dias.js)
   serpapi_buscas_dia: 7,
   dia_varredura_semanal: 0,        // 0 = domingo (fuso de São Paulo)
   promover_se_mais_barato_pct: 0.10,

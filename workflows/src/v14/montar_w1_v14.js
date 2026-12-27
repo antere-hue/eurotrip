@@ -2,10 +2,13 @@
 // mudanças das regras de 14/12/2026. Uso: node workflows/src/v14/montar_w1_v14.js
 //
 // O que muda em relação à v13 (nó a nó):
-//   00_config            config.js + v14/config_extra.js + v14/config_dias.js (viagens de até 15 dias, 24/12/2026)
+//   00_config            config.js + v14/config_extra.js + v14/config_dias.js (duração flexível)
 //   02_ler_fila, 02f     a mesma consulta, mais range, âncoras promovidas, cota por fonte, câmbio do dia, falhas
-//                        seguidas, estatística por rota e confirmações da última hora
+//                        seguidas, último calendário de cada duração e confirmações da última hora, cada uma com a
+//                        estatística da própria duração (seção 13.4)
 //   03_planejar_slot     PlanejamentoV14 (âncoras, 7 buscas até 06:00, varredura de domingo) no lugar do Planejamento
+//   05f_pedidos_aviasales  mais as chamadas do mês seguinte, quando o período tem volta nele (13.5)
+//   10_montar_2_bilhetes   soma só as durações do período salvo; a sanidade usa o limite técnico (13.3)
 //   07b..07f (novos)     câmbio PTAX do Banco Central, uma vez por dia, gravado como busca da fonte bcb_ptax
 //   08_gravar_buscas     passa a receber o lote do 07f (buscas da hora + PTAX)
 //   08c (novo)           grava o câmbio e completa as ofertas do dia que estavam sem câmbio
@@ -60,10 +63,22 @@ const cota = Cota.estado(conta, f.cota_propria, cfg);
 // v14: o plano do dia vem das âncoras (PLANO-V14.md, seção 3). Sete buscas SerpApi, todas até 06:00.
 const plano = PlanejamentoV14.planejar({
   data: f.data, hora: Number(f.hora), dow: Number(f.dow), agora: f.agora, cota,
-  range: f.range || {}, promovidas: f.promovidas || [], calendario_00h: f.calendario_00h || [],
+  range: f.range || {}, ultimos_calendarios: f.ultimos_calendarios || {}, pernas_truncadas: f.pernas_truncadas || {}, promovidas: f.promovidas || [], calendario_00h: f.calendario_00h || [],
   detalhes_recentes: f.detalhes_recentes || [], cota_fontes: f.cota_fontes || {}, tem_cambio_hoje: f.tem_cambio_hoje === true,
 }, cfg);
 return [{ json: { data: f.data, hora: Number(f.hora), cota_inicio: cota, plano, tem_serpapi: !!plano.serpapi } }];`,
+
+  // Mesmo corpo da v13, mais o return_at das chamadas do mês seguinte.
+  '05f_pedidos_aviasales': `const cfg = $('00_config').first().json;
+const p = $('03_planejar_slot').first().json;
+const pedidos = (p.plano.aviasales || []).map((a) => {
+  const query = AviasalesQuery.query(a, cfg);
+  if (a.return_at) query.return_at = a.return_at;
+  return { json: { pedido: a, query } };
+});
+return pedidos.length ? pedidos : [{ json: { sem_aviasales: true } }];`,
+
+  '10_montar_2_bilhetes': acha('10_montar_2_bilhetes').parameters.jsCode.split(/inteiros, sem mudança\. ----\n/)[1].trimEnd(),
 
   '07b_pedidos_ptax': `const p = $('03_planejar_slot').first().json;
 // Item 6: PTAX do Banco Central, uma vez por dia (enquanto o dia não tiver câmbio gravado). Sem chamada, sai um marcador.
@@ -104,7 +119,8 @@ const ctx = { agora: f.agora, hoje: f.data };
 const dias = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 const alertas = [];
 
-// 1) 🟢: só confirmação feita na tela de pagamento (voos.confirmacoes, registrada na última hora), item 2.
+// 1) 🟢: só confirmação feita na tela de pagamento (voos.confirmacoes, registrada na última hora), item 2, dentro do
+// período salvo e comparada com o histórico da própria duração (13.4).
 for (const c of f.confirmacoes_novas || []) {
   const o = Object.assign({}, c, { perna: 'rt', valido: true, noites: dias(c.data_ida, c.data_volta),
     confirmacao: { tipo: 'checkout', passageiros: c.passageiros, inclui_taxas: c.inclui_taxas, bagagem_23kg_pp: c.bagagem_23kg_pp } });
@@ -112,7 +128,7 @@ for (const c of f.confirmacoes_novas || []) {
     const m = DoisBilhetes.melhorUnicoDoPeriodo(Object.assign({}, o, { bilhetes: 2 }), f.unicos_hoje || []);
     o.economia_vs_unico_pct = m ? 1 - Number(c.preco_total) / Number(m.oferta.preco_total) : null;
   }
-  const v = VereditoV14.avaliar(o, (f.estatisticas || {})[c.rota] || null, ctx, cfg);
+  const v = VereditoV14.avaliar(o, c.estatistica || null, ctx, cfg);
   if (v.cor === '🟢') {
     alertas.push({ rota: c.rota, cor: '🟢', preco_total: Number(c.preco_total),
       texto: AlertasV14.textoAlerta({ tipo: 'verde', rota: c.rota, oferta: Object.assign(o, { veredito: v }) }) });
@@ -151,9 +167,19 @@ alertas.sort((a, b) => a.preco_total - b.preco_total);
 return [{ json: { dia: p.data, alertas, avisos_cota_tipos: tipos, avisos_cota: avisos, cota_depois: depois, fontes_desatualizadas: desatualizadas } }];`,
 };
 
+// 13.3: a soma dos 2 bilhetes percorre só as durações do período salvo; a sanidade continua com o cfg inteiro.
+const TROCA_10 = ['const confirmadas = DoisBilhetes.montar(', `const cfgPeriodo = Object.assign({}, cfg, { janelas: Object.assign({}, cfg.janelas, { rt: Periodo.salvo(f.range, cfg) }) });
+const confirmadas = DoisBilhetes.montar(`];
+for (const [de, para] of [TROCA_10, ['voltas.filter(conf), cfg)', 'voltas.filter(conf), cfgPeriodo)'], ['montar(idas, voltas, cfg)', 'montar(idas, voltas, cfgPeriodo)']]) {
+  if (PROPRIO['10_montar_2_bilhetes'].indexOf(de) < 0) throw new Error('10_montar_2_bilhetes mudou: ' + de);
+  PROPRIO['10_montar_2_bilhetes'] = PROPRIO['10_montar_2_bilhetes'].replace(de, para);
+}
+
 const MODULOS = {
   '00_config': ['config.js', 'v14/config_extra.js', 'v14/config_dias.js'],
-  '03_planejar_slot': ['cota.js', 'alvo_detalhe.js', 'v14/ancoras.js', 'v14/planejamento_v14.js'],
+  '03_planejar_slot': ['cota.js', 'alvo_detalhe.js', 'v14/periodo.js', 'v14/ancoras.js', 'v14/planejamento_v14.js'],
+  '05f_pedidos_aviasales': ['aviasales_query.js'],
+  '10_montar_2_bilhetes': ['veredito.js', 'dois_bilhetes.js', 'v14/periodo.js'],
   '07b_pedidos_ptax': ['v14/ptax.js'],
   '07e_normalizar_ptax': ['buscas.js', 'aviso_erro.js', 'v14/ptax.js'],
   '07f_lote_final': [],
@@ -167,25 +193,38 @@ function codigo(no) {
 }
 
 // ------------------------------------------------------------------ SQL
-const CAMPOS_V14 = `  -- v14: range, âncoras promovidas, cota por fonte, câmbio do dia, falhas seguidas, estatística e confirmações novas.
+const CAMPOS_V14 = `  -- v14: range, âncoras promovidas, cota por fonte, câmbio do dia, falhas seguidas e confirmações novas.
   extract(dow from a.sp)::int as dow,
-  (select jsonb_build_object('ida_de', ida_de, 'ida_ate', ida_ate, 'noites_min', noites_min, 'noites_max', noites_max)
-     from voos.config_range where id = 1) as range,
+  (select jsonb_build_object('ida_de', ida_de, 'ida_ate', ida_ate, 'noites_min', noites_min, 'noites_max', noites_max,
+            'dias_principal', dias_principal) from voos.config_range where id = 1) as range,
+  -- 13.5: a última tentativa de calendário de cada duração, sem contar hoje (a fila não muda no meio do domingo).
+  coalesce((select jsonb_object_agg(x.d, to_char(x.m at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'))
+            from (select b.requisicao->>'round_trip_days' as d, max(b.buscado_em) as m from voos.buscas b
+                  where b.fonte = 'serpapi_calendar' and b.perna = 'rt' and b.requisicao->>'round_trip_days' is not null
+                    and b.buscado_em < a.inicio_dia group by 1) x), '{}'::jsonb) as ultimos_calendarios,
   coalesce((select jsonb_agg(jsonb_build_object('rota', rota, 'data_ida', data_ida, 'noites', noites) order by id)
             from voos.ancoras where ativa and tipo = 'promovida'), '[]'::jsonb) as promovidas,
   coalesce((select jsonb_object_agg(provedor, jsonb_build_object('usadas', usadas, 'travado', travado, 'aviso_80', aviso_80,
               'teto', teto_interno_mes, 'limite', limite_mensal_gratis)) from voos.v_cota_fontes_mes), '{}'::jsonb) as cota_fontes,
   (select count(distinct moeda) = 2 from voos.cambio_diario c where c.dia = a.sp::date) as tem_cambio_hoje,
   coalesce((select jsonb_object_agg(fonte, falhas_seguidas) from voos.v_fontes_falhas_seguidas), '{}'::jsonb) as falhas_seguidas,
-  coalesce((select jsonb_object_agg(rota, jsonb_build_object('mediana', mediana, 'p25', p25, 'minimo', minimo_ancoras,
-              'menor_ja_visto', menor_ja_visto, 'dias_historico_valido', dias_historico_valido)) from voos.v_estatisticas_rota), '{}'::jsonb) as estatisticas,
-  coalesce((select jsonb_agg(to_jsonb(c) order by c.id) from voos.confirmacoes c
+  coalesce((select jsonb_agg(to_jsonb(c) || jsonb_build_object('estatistica',
+              (select jsonb_build_object('mediana', e.mediana, 'p25', e.p25, 'minimo', e.minimo_ancoras, 'menor_ja_visto', e.menor_ja_visto,
+                        'dias_historico_valido', e.dias_historico_valido)
+               from voos.estatisticas_do_periodo(cr.ida_de, cr.ida_ate, c.data_volta - c.data_ida) e where e.rota = c.rota)) order by c.id)
+            from voos.confirmacoes c join voos.config_range cr on cr.id = 1
+             and c.data_ida between cr.ida_de and cr.ida_ate and c.data_volta - c.data_ida between cr.noites_min and cr.noites_max
             where c.registrado_em >= date_trunc('hour', now()) - interval '1 hour' and c.registrado_em < date_trunc('hour', now())), '[]'::jsonb) as confirmacoes_novas,
 `;
 function lerFilaV14(q) {
   const ancora = "  coalesce((select jsonb_object_agg(rota, truncada)";
   if (q.indexOf(ancora) < 0) throw new Error('02_ler_fila mudou: ponto de inserção não encontrado');
-  return q.replace('-- 02_ler_fila (W1):', '-- 02_ler_fila (W1 v14):').replace(ancora, CAMPOS_V14 + ancora);
+  // 5.4: truncada é a perna cujo último calendário com o intervalo inteiro do período salvo devolveu menos datas.
+  const truncada = 'from calendarios where n = n_max';
+  if (q.indexOf(truncada) < 0) throw new Error('02_ler_fila mudou: pernas_truncadas não encontrado');
+  return q.replace('-- 02_ler_fila (W1):', '-- 02_ler_fila (W1 v14):').replace(ancora, () => CAMPOS_V14 + ancora)
+    .replace(truncada, () => `from calendarios cross join voos.config_range cr where cr.id = 1
+                    and n = cr.ida_ate - cr.ida_de + 1 + case when rota = 'GRU→FCO' then 0 else cr.noites_max - cr.noites_min end`);
 }
 
 const SQL_GRAVAR_CAMBIO = `-- 08c_gravar_cambio (W1 v14): grava a PTAX do dia (parâmetro único, jsonb) e completa as ofertas do dia sem câmbio.
@@ -216,19 +255,14 @@ completadas as (
 )
 select (select count(*) from novos)::int as cambio_gravado, (select count(*) from completadas)::int as ofertas_completadas;`;
 
-const SQL_ANCORAS = `-- 11e_sincronizar_ancoras (W1 v14): as âncoras fixas seguem o range de voos.config_range (início, meio e fim × noites),
+const SQL_ANCORAS = `-- 11e_sincronizar_ancoras (W1 v14): as âncoras fixas seguem o período de voos.config_range (início, meio e fim × duração
+-- principal). O histórico das fixas conta desde a primeira coleta (voos.serie_do_periodo); o "desde" delas é só registro.
 -- âncora fora do range sai, e no domingo às 07:00 uma data do mapa de calor pelo menos X% abaixo da âncora vira
 -- âncora promovida, com histórico do zero. Parâmetros: [fração (0,10), máximo de promovidas (2)].
 with r as (select * from voos.config_range where id = 1),
-d as (
-  select r.ida_de as d1, r.ida_de + ((r.ida_ate - r.ida_de) / 2) as d2, r.ida_ate as d3,
-         case when 10 between r.noites_min and r.noites_max then 10 else round((r.noites_min + r.noites_max) / 2.0)::int end as n
-  from r
-),
 desejadas as (
-  select distinct rt.rota, x.data_ida, d.n::smallint as noites
-  from d, unnest(array[d.d1, d.d2, d.d3]) as x(data_ida),
-       unnest(array['GRU⇄FCO', 'GRU→FCO / NAP→GRU', 'GRU→FCO / BRI→GRU', 'GRU→FCO / BDS→GRU']) as rt(rota)
+  select a.rota, a.data_ida, a.noites
+  from r cross join lateral voos.ancoras_do_periodo(r.ida_de, r.ida_ate, r.dias_principal) a where a.desde is null
 ),
 desativadas as (
   update voos.ancoras a set ativa = false
@@ -339,7 +373,7 @@ const nota = (nome, texto) => { acha(nome).parameters.content = texto; };
 nota('Titulo', `## Voos_Italia_Coleta (W1) · v14, viagem Itália Out/2027
 Coletor de preços. Roda **de hora em hora** (\`0 * * * *\`, hora de São Paulo). Regras: \`projeto-italia/PLANO-V14.md\` (14/12/2026).
 
-- **SerpApi** em 7 horas do dia, todas até 06:00: calendário das âncoras, uma perna em rodízio e o detalhe das 4 rotas na âncora do dia (Sul em \`type=3\`). Dia sim, dia não, às 06:00, o calendário de viagens de 15 dias. Domingo: varredura do mapa de calor. **Aviasales** em todas as horas. **PTAX** do Banco Central uma vez por dia.
+- **SerpApi** em 7 horas do dia, todas até 06:00: calendário das âncoras, uma perna em rodízio e o detalhe das 4 rotas na âncora do dia (Sul em \`type=3\`). Dia sim, dia não, às 06:00, o calendário de outra duração do período (a mais antiga primeiro). Domingo: a duração principal e até 4 outras. **Aviasales** em todas as horas. **PTAX** do Banco Central uma vez por dia.
 - Grava **toda** busca em \`voos.buscas\` (inclusive as que falharam) e as ofertas em \`voos.ofertas\`, com carimbo, aeroportos exatos e câmbio.
 - Alerta imediato só em dois casos: 🟢 de uma confirmação feita na tela de pagamento, ou queda de 10% em 24h na melhor rota. Avisa quem opera quando uma fonte chega a 80% da cota ou falha 3 coletas seguidas.
 - Falhou de verdade? O n8n chama o **Voos_Italia_Erro** (W4).
@@ -347,15 +381,15 @@ Coletor de preços. Roda **de hora em hora** (\`0 * * * *\`, hora de São Paulo)
 **Nunca executar à mão:** cada execução gasta cota da SerpApi. Nenhum telefone, chave ou token neste workflow.
 Os Code nodes são cópias dos arquivos de \`workflows/src/\` e \`workflows/src/v14/\` (eurotrip).`);
 nota('Etapa 1', `### 1 · Hora, configuração, banco e cota
-**01** dispara no minuto 0. **00** guarda os números de regra (\`config.js\` + \`v14/config_extra.js\` + \`v14/config_dias.js\`). **02** lê do banco, numa consulta só, o que o planejamento precisa, inclusive o range, as âncoras, a cota de cada fonte e as confirmações da última hora. **02a/02b** leem a cota da SerpApi (só os números). **03** decide a busca desta hora pelo plano das âncoras, as chamadas do Aviasales e se falta a PTAX do dia.
+**01** dispara no minuto 0. **00** guarda os números de regra (\`config.js\` + \`v14/config_extra.js\` + \`v14/config_dias.js\`). **02** lê do banco, numa consulta só, o que o planejamento precisa, inclusive o período salvo (\`voos.config_range\`), o último calendário de cada duração, as âncoras, a cota de cada fonte e as confirmações da última hora. **02a/02b** leem a cota da SerpApi (só os números). **03** decide a busca desta hora pelo plano das âncoras, as chamadas do Aviasales e se falta a PTAX do dia.
 
 **Se falhar:** banco fora → espera 20 s (**02e**) e tenta de novo (**02f**); fora de novo → **02g** para com erro e o W4 avisa.`);
 nota('Etapa 3', `### 3 · Aviasales, junção e câmbio (todas as horas)
-**05f/05g/05b/06b** como antes (6 chamadas por aeroporto, preço dobrado). **07** junta as fontes e marca o dado sujo. **07b..07e** buscam a PTAX do dia no Banco Central (USD e EUR, só quando o dia ainda não tem câmbio) e viram linhas da fonte \`bcb_ptax\`. **07f** fecha o lote da hora.`);
+**05f/05g/05b/06b** como antes (6 chamadas por aeroporto, preço dobrado) e, 2 vezes por dia, 5 chamadas do mês seguinte quando o período tem volta nele. **07** junta as fontes e marca o dado sujo. **07b..07e** buscam a PTAX do dia no Banco Central (USD e EUR, só quando o dia ainda não tem câmbio) e viram linhas da fonte \`bcb_ptax\`. **07f** fecha o lote da hora.`);
 nota('Etapa 4', `### 4 · Gravação
-**08** grava todas as buscas da hora. **08b** liga cada oferta à sua busca. **08c** grava o câmbio e completa as ofertas do dia que estavam sem. **09** grava as ofertas (um gatilho no banco completa fonte, aeroportos e câmbio). **10/11** montam e gravam as ofertas de 2 bilhetes.`);
+**08** grava todas as buscas da hora. **08b** liga cada oferta à sua busca. **08c** grava o câmbio e completa as ofertas do dia que estavam sem. **09** grava as ofertas (um gatilho no banco completa fonte, aeroportos e câmbio). **10/11** montam e gravam as ofertas de 2 bilhetes nas durações do período salvo.`);
 nota('Etapa 5', `### 5 · Âncoras, alerta imediato e avisos
-**11e** mantém as âncoras de acordo com o range e, no domingo às 07:00, promove uma data muito mais barata do mapa de calor. **11d** lê a variação de 24h nas âncoras. **12** decide: 🟢 só de confirmação na tela de pagamento (veredito v14, com fase de observação até 31/03/2027) e queda de 10% em 24h; mais os avisos de cota e de fonte falhando. **13** aplica 1 alerta por rota por dia. **14/14b/14c/15** enviam pela Evolution.
+**11e** mantém as âncoras de acordo com o período salvo e, no domingo às 07:00, promove uma data muito mais barata do mapa de calor. **11d** lê a variação de 24h nas âncoras. **12** decide: 🟢 só de confirmação na tela de pagamento (veredito v14, com fase de observação até 31/03/2027) e queda de 10% em 24h; mais os avisos de cota e de fonte falhando. **13** aplica 1 alerta por rota por dia. **14/14b/14c/15** enviam pela Evolution.
 
 Embaixo: **11b** confere se a SerpApi falhou nesta hora; se sim, **11c** para com erro e o W4 avisa.`);
 wf.description = 'Coletor da viagem Itália Out/2027 (regras v14): de hora em hora, SerpApi nas âncoras até 06:00, Aviasales em todas as horas e PTAX uma vez por dia; grava em voos.* com carimbo, aeroportos e câmbio; alerta 🟢 confirmado ou queda de 10% em 24h.';
