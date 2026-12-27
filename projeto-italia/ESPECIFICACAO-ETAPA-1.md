@@ -35,7 +35,7 @@ Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 
 | 1 | Fontes: **SerpApi** (`google_flights` + `google_flights_calendar`) e **Aviasales Data API** | 29/11 |
 | 2 | Descartadas: Amadeus Self-Service (portal desativado em 17/07/2026), Kiwi/Tequila (só convite), Duffel (US$ 0,005 por busca sem emissão), Sky Scrapper (20 req/mês) | 29/11 |
 | 3 | RapidAPI Google Flights Live fica fora — mesma fonte da SerpApi | 01/12 |
-| 4 | **7 buscas SerpApi/dia** | 29/11 |
+| 4 | **7 buscas SerpApi/dia** (desde 27/12: 6 de voo e 1 de hotel, 13.5) | 29/11 |
 | 5 | ~~Tolerância de ±1 dia na volta: 9, 10 e 11 noites~~ **Substituída pela decisão 50** | 01/12 |
 | 6 | **Teto de R$ 10.000** (total para 2), igual para 1 e 2 bilhetes. Barreira dura | 01/12 |
 | 7 | Oferta de 2 bilhetes sai sem link único, com os dois links de só ida por query | 01/12 |
@@ -82,13 +82,13 @@ Sem prazos nem estimativas. Os únicos tempos declarados são as 48h do passo 6 
 | 48 | **D2 aprovada:** a chamada de ida e volta do Aviasales leva `return_at=2027-10` | 09/12 |
 | 49 | **Alvo do detalhe sem repetição:** uma combinação (rota, ida, volta) já detalhada com `ok` nos últimos 2 dias não volta a ser alvo das 09:00 nem das 15:00, mesmo que a linha do Aviasales dela siga sem confirmação | 09/12 |
 | 50 | **A duração da viagem não é fixa.** O Rodrigo define o período: saída de/até, duração mínima e máxima e a duração principal. O valor inicial é o que está no ar (saída de 01 a 21/10, 9 a 15 dias, principal 10), e nenhum desses números fica embutido em lógica, consulta ou texto de tela (13.1) | 27/12 |
-| 51 | **Escolher no painel muda a tela na hora; salvar no formulário muda a coleta.** O painel continua só leitura (13.2) | 27/12, proposta |
-| 52 | **O período não invalida dado.** A sanidade usa só o limite técnico (3 a 30 dias); o período é filtro de leitura (13.3) | 27/12, proposta |
-| 53 | **O histórico é por duração** e nunca se perde ao trocar: conta desde a primeira coleta válida daquela rota, data e duração (13.4) | 27/12, proposta |
-| 54 | **As 7 buscas por dia não aumentam.** A duração principal é diária; as outras do período entram em rodízio, da mais desatualizada para a mais recente (13.5) | 27/12, proposta |
-| 55 | **O mapa do roteiro entra no painel**, na aba nova `roteiro`, e redistribui as paradas pela duração escolhida (13.6) | 27/12, proposta |
-| 56 | **As telas dizem "dias"** (data da volta menos data da ida). No banco, a coluna continua `noites` (13.1) | 27/12, proposta |
-| 57 | O resumo das 7h ganha uma linha quando outra duração do período está mais barata que a principal (13.7) | 27/12, proposta |
+| 51 | **Escolher no painel muda a tela na hora; salvar no formulário muda a coleta.** O painel continua só leitura (13.2) | 27/12 |
+| 52 | **O período não invalida dado.** A sanidade usa só o limite técnico (3 a 30 dias); o período é filtro de leitura (13.3) | 27/12 |
+| 53 | **O histórico é por duração** e nunca se perde ao trocar: conta desde a primeira coleta válida daquela rota, data e duração (13.4) | 27/12 |
+| 54 | **Os voos usam 6 buscas por dia** (eram 7; a das 06:00 foi para os hotéis em 27/12). A duração principal é diária; as outras do período entram em rodízio, da mais desatualizada para a mais recente (13.5) | 27/12 |
+| 55 | **O mapa do roteiro entra no painel**, na aba nova `roteiro`, e redistribui as paradas pela duração escolhida (13.6) | 27/12 |
+| 56 | **As telas dizem "dias"** (data da volta menos data da ida). No banco, a coluna continua `noites` (13.1) | 27/12 |
+| 57 | O resumo das 7h ganha uma linha quando outra duração do período está mais barata que a principal (13.7) | 27/12 |
 
 **Alvo:** 4 rotas — `GRU⇄FCO`, `GRU→FCO / NAP→GRU`, `GRU→FCO / BRI→GRU`, `GRU→FCO / BDS→GRU`. Saídas e durações do **período salvo** (13.1). As voltas são calculadas: da primeira saída mais a duração mínima até a última saída mais a duração máxima. 2 adultos, BRL.
 
@@ -831,23 +831,26 @@ Hoje a oferta fora da faixa é gravada com `valido = false`. Com período variá
 - Ao ver no painel uma duração principal diferente da salva, o veredito é recalculado para ela com a mesma regra. Alertas e resumo seguem só o período salvo.
 - Referência em 27/12/2026, dias com preço de bilhete único GRU⇄FCO, em qualquer saída: 10 dias, 24; 9 dias, 15; 11 dias, 6; 12 dias, 3; de 13 a 15, nenhum. Nas âncoras a contagem é igual ou menor.
 
-### 13.5 Coleta dentro das mesmas 7 buscas
+### 13.5 Coleta em 6 buscas de voo por dia
+
+**Decisão do Rodrigo de 27/12/2026:** os voos passam de 7 para 6 buscas por dia, e a das 06:00 vai para a pesquisa de hotéis, sem plano pago.
 
 | Hora | Segunda a sábado | Domingo |
 |---|---|---|
 | 00:00 | calendário GRU⇄FCO na duração principal | igual |
-| 01:00 | calendário de só ida, em rodízio (ida, FCO, NAP, BRI, BDS) | calendário GRU⇄FCO de outra duração |
-| 02:00 a 04:00 | detalhe das âncoras na duração principal | calendário GRU⇄FCO de outras 3 durações |
-| 05:00 | detalhe da 4ª rota | perna de ida |
-| 06:00 | dia sim, dia não: calendário de **outra duração**; nos demais, detalhe da promovida ou da mais barata | volta por FCO |
+| 01:00 | dia ímpar: calendário de **outra duração**; dia par: uma perna de só ida | calendário de outra duração |
+| 02:00 e 03:00 | detalhe das âncoras na duração principal | calendário de outras 2 durações |
+| 04:00 | detalhe da 3ª rota | perna de ida |
+| 05:00 | detalhe da 4ª rota | volta por FCO |
+| 06:00 | livre para os hotéis | livre para os hotéis |
 
-- São cerca de **7 buscas de "outra duração" por semana** (4 no domingo e 3 nos demais dias). A vez é da duração do período com o calendário mais antigo; no empate, a mais próxima da principal.
-- Até **8 durações** (por exemplo, 8 a 15 dias), todas se renovam em cerca de 1 semana. Com 16 (5 a 20 dias), em cerca de 2 semanas. A página de salvar mostra essa conta antes de gravar.
-- Com uma duração só, as 06:00 ficam sempre com o detalhe, e as vagas de domingo passam às voltas por NAP, BRI e BDS.
-- As pernas de só ida servem a qualquer duração, então a soma de 2 bilhetes cobre o período inteiro sem busca extra.
+- São cerca de **6 buscas de "outra duração" por semana** (3 no domingo e 3 nos demais dias). A vez é da duração do período com o calendário mais antigo; no empate, a mais próxima da principal.
+- Com 9 a 15 dias, as outras 6 durações se renovam em cerca de 7 dias. Com 5 a 20 dias, as outras 15 levam cerca de 18. A página de salvar mostra essa conta antes de gravar.
+- Com uma duração só, a vez das outras vira detalhe, e as vagas de domingo passam às voltas por NAP, BRI e BDS.
+- As pernas de só ida servem a qualquer duração, então a soma de 2 bilhetes cobre o período inteiro sem busca extra. Elas seguem uma ordem na semana, para sempre haver ida e volta com até 48 h entre si.
 - O calendário de volta vai de `ida_de + dias_min` a `ida_ate + dias_max`. A regra das duas metades (5.4) continua, se a resposta vier truncada. A documentação da SerpApi, consultada em 27/12/2026, aceita até 200 dias de intervalo e não informa máximo para `round_trip_days`: os valores acima de 15 se conferem na primeira busca real.
-- **Aviasales:** hoje só pede voltas em outubro. Se o período tiver volta em novembro, entram 5 chamadas de novembro (ida e volta, e 4 voltas) **2 vezes por dia**. São 4.464 + 310 = 4.774 por mês, abaixo do aviso interno (4.800 de 6.000).
-- **Cota SerpApi:** 7 × 31 = 217 por mês. Nada muda, nem a trava em 225.
+- **Aviasales:** se o período tiver volta em novembro, entram 5 chamadas de novembro (ida e volta, e 4 voltas) **2 vezes por dia**. São 4.464 + 310 = 4.774 por mês, abaixo do aviso interno (4.800 de 6.000).
+- **Cota SerpApi no pior mês:** 6 × 31 de voos + 31 de hotéis + 8 da página de pesquisa = 225, igual à trava (90% de 250).
 
 ### 13.6 O que muda em cada aba
 
@@ -900,10 +903,10 @@ Segue o período salvo e a duração principal. Quando outra duração do perío
 |---|---|---|
 | 27 | Período de 12 a 14 dias, principal 13 | Todas as abas (menos `saude`) mostram só 12 a 14, e o mapa tem 3 linhas |
 | 28 | Período de 7 a 20 dias, com 9 a 15 salvo | O mapa **alarga** para 14 linhas; as durações sem dado ficam cinza e a barra avisa que a coleta segue 9 a 15 |
-| 29 | Duração exata (mínimo = máximo) | Funciona em todas as abas; 7 buscas no dia |
+| 29 | Duração exata (mínimo = máximo) | Funciona em todas as abas; 6 buscas de voo no dia |
 | 30 | Salvar 12 a 14 e depois voltar para 9 a 15 | Nenhuma linha de `ofertas` muda e o histórico de 10 dias volta inteiro. **Prova no banco** |
 | 31 | Principal passa de 10 para 12 | A estatística usa só ofertas de 12 dias, contadas desde a primeira coleta; menos de 14 dias de histórico, nenhum 🟢 |
-| 32 | Plano da semana para 1, 7 e 16 durações | Nunca mais de 7 buscas por dia; nenhuma duração do período é esquecida |
+| 32 | Plano da semana para 1, 7 e 16 durações | Nunca mais de 6 buscas de voo por dia; nenhuma duração do período é esquecida |
 | 33 | Oferta de 18 dias com período salvo de 9 a 15 | `valido = true`, fora das telas e do veredito; aparece se ele escolher 18 |
 | 34 | Endereço com texto, data fora de 01–21/10, 2 dias, 40 dias ou mínimo maior que o máximo | Vale o período salvo, com aviso; nada disso chega ao SQL como texto |
 | 35 | Roteiro de 3 a 30 dias, nas 2 opções | Noites somam dias − 1 (dias livres incluídos); a última data é a da volta |
@@ -921,9 +924,12 @@ Cada gravação em produção espera o clique do Rodrigo, com snapshot antes e c
 3. **W1:** sanidade pelo limite técnico, rodízio das durações e chamadas de novembro.
 4. **W3:** barra do período, consultas por parâmetro e aba `roteiro`.
 5. **W2:** resumo pelo período salvo.
-6. **W6:** página "Período da viagem". **Depois da decisão sobre o PR #7**, que muda o mesmo workflow. Até lá, o período salvo continua 9 a 15, e o painel já deixa ver os outros.
+6. **W6:** página "Período da viagem". A pesquisa do PR #7, já no ar no mesmo workflow, continua igual.
+7. **Hotéis:** depois dos passos 2 a 6. O menu do painel e a página do W6 já levam o link.
 
-**Fora deste desenho:** mudar a saída para fora de 01–21/10, aumentar a cota da SerpApi, coletar Milão e Veneza e aplicar o período aos hotéis e ingressos das próximas etapas.
+**Aprovado pelo Rodrigo em 27/12/2026:** pôr no ar a duração flexível e a pesquisa de hotéis, depois que as duas estiverem testadas. Cada gravação continua com o clique dele.
+
+**Fora deste desenho:** mudar a saída para fora de 01–21/10, aumentar a cota da SerpApi, coletar Milão e Veneza e aplicar o período aos ingressos das próximas etapas.
 
 ## 14. Hospedagem: faixa de preço, período e histórico
 

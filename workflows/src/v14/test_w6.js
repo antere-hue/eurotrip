@@ -16,6 +16,7 @@ const Form = require('./confirmacao.js');
 
 const T = [];
 const teste = (n, f) => T.push([n, f]);
+const SALVO = { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 15, dias_principal: 10 };
 const SEGREDO = 'segredo-de-escrita-xyz789';
 
 function rodar(wf, nome, s, entrada) {
@@ -29,7 +30,7 @@ const horaLocal = (min) => new Date(Date.now() - 3 * 3600000 - min * 60000).toIS
 function decidir(query, body, validoAte) {
   const s = {};
   rodar(W6, '00_config', s, [{ json: { query, body: body || {}, headers: {} } }]);
-  const linha = validoAte === null ? [] : [{ json: { segredo: SEGREDO, valido_ate: validoAte } }];
+  const linha = validoAte === null ? [] : [{ json: { segredo: SEGREDO, valido_ate: validoAte, periodo_salvo: SALVO } }];
   return rodar(W6, '03_decidir', s, linha)[0].json;
 }
 const BOM = () => ({
@@ -73,8 +74,8 @@ teste('POST válido vira uma linha pronta para voos.confirmacoes (aeroporto em m
   assert.deepStrictEqual(d.avisos, []);
 });
 
-teste('volta de 9, 15 e 20 dias depois da ida é aceita; 8 e 21 não', () => {
-  for (const [volta, ok] of [['2027-10-13', false], ['2027-10-14', true], ['2027-10-20', true], ['2027-10-25', true], ['2027-10-26', false]]) {
+teste('volta de 3, 15 e 30 dias depois da ida é aceita; 2 e 31 não', () => {
+  for (const [volta, ok] of [['2027-10-07', false], ['2027-10-08', true], ['2027-10-20', true], ['2027-11-04', true], ['2027-11-05', false]]) {
     assert.strictEqual(decidir({ token: SEGREDO }, Object.assign(BOM(), { data_volta: volta }), daqui(60)).acao, ok ? 'gravar' : 'formulario', volta);
   }
 });
@@ -86,7 +87,7 @@ teste('a explicação e a legenda vêm antes do formulário e dos erros, na pág
     const como = h.indexOf('Como preencher');
     assert.ok(como > 0 && como < h.indexOf('Legenda dos aeroportos') && h.indexOf('Legenda dos aeroportos') < h.indexOf('<form'));
     for (const s of ['GRU', 'VCP', 'CGH', 'FCO', 'NAP', 'BRI', 'BDS', 'CIA', 'QSR', 'FLR', 'PSA', 'VCE']) assert.ok(h.includes('<td>' + s + '</td>'), s);
-    assert.ok(h.includes('de 9 a 20 dias depois da ida'));
+    assert.ok(h.includes('de 3 a 30 dias depois da ida'));
   }
   assert.ok(erro.indexOf('Legenda dos aeroportos') < erro.indexOf('id="erros"') && erro.indexOf('id="erros"') < erro.indexOf('<form'));
   assert.ok(!nova.includes('O registro não foi feito') && erro.includes('O registro não foi feito'));
@@ -99,7 +100,7 @@ teste('POST inválido volta o formulário com os erros e o que foi digitado; nad
     [{ passageiros_2: '' }, '2 passageiros'], [{ inclui_taxas: '' }, 'taxas'], [{ bagagem_23kg_pp: '' }, '23 kg'],
     [{ aeroporto_ida_origem: 'SAO' }, 'GRU, VCP ou CGH'], [{ aeroporto_ida_destino: 'Roma' }, '3 letras'],
     [{ aeroporto_volta_origem: 'BRI' }, 'volta por NAP'], [{ data_ida: '2027-10-25' }, 'A ida tem de ser'],
-    [{ data_volta: '2027-10-26' }, 'de 9 a 20 dias'], [{ data_volta: '2027-10-13' }, 'de 9 a 20 dias'], [{ preco_total: 'abc' }, 'Preço total'], 
+    [{ data_volta: '2027-11-06' }, 'de 3 a 30 dias'], [{ data_volta: '2027-10-06' }, 'de 3 a 30 dias'], [{ preco_total: 'abc' }, 'Preço total'], 
     [{ coletado_em: horaLocal(-120) }, 'futuro'], [{ retorno_separado: 'on' }, 'conexão entre os bilhetes'], [{ rota: 'GRU→MXP' }, '4 rotas'],
   ];
   for (const [mud, trecho] of casos) {
@@ -264,7 +265,7 @@ teste('fontes com problema não derrubam a página: Aviasales fora, Aviasales no
 });
 
 teste('filtro inválido volta com o erro e sem pesquisar; aeroporto fora da lista não passa nem injeta HTML', () => {
-  for (const [m, t] of [[{ ida: '2027-10-25', volta: '2027-11-05' }, 'A ida tem de ser'], [{ volta: '2027-10-10' }, 'de 9 a 20 dias'], [{ volta: '' }, 'de 9 a 20 dias'], [{ ida: '2027-13-45' }, 'A ida tem de ser'], [{ id: '<script>' }, 'aeroporto da Itália'], [{ io: 'JFK' }, 'São Paulo']]) {
+  for (const [m, t] of [[{ ida: '2027-10-25', volta: '2027-11-05' }, 'A ida tem de ser'], [{ volta: '2027-10-10' }, 'de 3 a 30 dias'], [{ volta: '' }, 'de 3 a 30 dias'], [{ ida: '2027-13-45' }, 'A ida tem de ser'], [{ id: '<script>' }, 'aeroporto da Itália'], [{ io: 'JFK' }, 'São Paulo']]) {
     const d = decidir({ token: SEGREDO }, FILTRO(m), daqui(60));
     assert.strictEqual(d.acao, 'formulario', t);
     assert.ok(d.html.includes(t), t);
@@ -306,6 +307,45 @@ teste('W2: o 04 lê o token de confirmação; o 05 põe o link no rodapé; o W3 
   s['04_ler_referencias'] = [{ json: Object.assign({}, r, { confirmacao_segredo: null }) }];
   const t2 = new Function('$', '$input', '$now', no(W2, '05_ranking_veredito').parameters.jsCode)((n) => ({ first: () => s[n][0], all: () => s[n] }), { first: () => s['04_ler_referencias'][0], all: () => s['04_ler_referencias'] }, null)[0].json.texto;
   assert.ok(!t2.includes('voos-italia-confirmar'));
+});
+
+// --------------------------------------------------------------- período da viagem (seção 13.2)
+const PER = (m) => Object.assign({ ida_de: '2027-10-05', ida_ate: '2027-10-15', dias_min: '12', dias_max: '14', dias: '13' }, m);
+
+teste('período: a página inicial mostra o salvo e o botão; conferir mostra o ritmo da coleta antes de salvar e não grava', () => {
+  const ini = decidir({ token: SEGREDO }, null, daqui(60)).html;
+  assert.ok(ini.includes('Mudar o período da viagem') && ini.includes('9 a 15 dias') && ini.includes('/webhook/voos-italia-hoteis'));
+  const abre = decidir({ token: SEGREDO }, { acao: 'periodo' }, daqui(60));
+  assert.ok(abre.acao === 'formulario' && abre.html.includes('Escolher outro período') && !abre.html.includes('Salvar este período'));
+  const conf = decidir({ token: SEGREDO }, PER({ acao: 'periodo' }), daqui(60));
+  assert.strictEqual(conf.acao, 'formulario');
+  for (const t of ['Salvar este período', 'Voltas possíveis: de 17/10/2027 a 29/10/2027', '6 buscas de voo por dia', '13 dias (12 noites de hotel)', 'As outras 2 durações']) assert.ok(conf.html.includes(t), t);
+  assert.ok(decidir({ token: SEGREDO }, PER({ acao: 'periodo', dias_min: '13', dias_max: '13' }), daqui(60)).html.includes('Só esta duração, todo dia.'));
+});
+
+teste('período: salvar grava só o que passou na validação, com os cinco campos; a página diz salvo só se o banco confirmou', () => {
+  const s = {};
+  const d = decidir({ token: SEGREDO }, PER({ acao: 'salvar_periodo' }), daqui(60));
+  assert.strictEqual(d.acao, 'periodo');
+  assert.deepStrictEqual(d.periodo, { ida_de: '2027-10-05', ida_ate: '2027-10-15', noites_min: 12, noites_max: 14, dias_principal: 13 });
+  s['03_decidir'] = [{ json: d }];
+  const ok = rodar(W6, '19b_pagina_periodo', s, [{ json: d.periodo }])[0].json;
+  assert.ok(ok.status === 200 && ok.html.includes('Período salvo') && ok.html.includes('Voltar ao período anterior'));
+  assert.strictEqual(rodar(W6, '19b_pagina_periodo', s, [{ json: { error: 'x' } }])[0].json.status, 503);
+  assert.strictEqual(rodar(W6, '19b_pagina_periodo', s, [{ json: Object.assign({}, d.periodo, { noites_max: 15 }) }])[0].json.status, 503);
+  for (const m of [{ dias_min: '2' }, { dias_max: '31' }, { ida_ate: '2027-10-22' }, { dias_min: '15' }, { ida_de: '<script>x' }]) {
+    const e = decidir({ token: SEGREDO }, PER(Object.assign({ acao: 'salvar_periodo' }, m)), daqui(60));
+    assert.ok(e.acao === 'formulario' && e.status === 422 && e.html.includes('Nada foi salvo') && !e.html.includes('<script>x'), JSON.stringify(m));
+  }
+  assert.strictEqual(decidir({ token: SEGREDO }, PER({ acao: 'salvar_periodo', dias: '' }), daqui(60)).acao, 'formulario');
+});
+
+teste('38: o token do painel não salva o período; o único update do W6 é o de config_range', () => {
+  assert.strictEqual(decidir({ token: 'token-do-painel' }, PER({ acao: 'salvar_periodo' }), daqui(60)).acao, 'negar');
+  const ups = W6.nodes.filter((n) => /\bupdate\b/i.test((n.parameters.query || '').replace(/^\s*--.*$/gm, '')));
+  assert.deepStrictEqual(ups.map((n) => n.name), ['19_gravar_periodo']);
+  assert.ok(/^update voos\.config_range r set/.test(ups[0].parameters.query) && /where r\.id = 1/.test(ups[0].parameters.query));
+  assert.ok(!W3.nodes.some((n) => /\b(update|delete)\b/i.test((n.parameters.query || '').replace(/^\s*--.*$/gm, ''))));
 });
 
 let falhas = 0;

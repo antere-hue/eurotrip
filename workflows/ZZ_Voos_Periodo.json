@@ -1,0 +1,109 @@
+{
+  "name": "ZZ_Voos_Periodo",
+  "nodes": [
+    {
+      "id": "422a84fc-5d48-4023-86b2-01df6a5492f6",
+      "name": "Início manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "3069043a-c749-4941-8c6a-612d4ae7ec41",
+      "name": "01 Aplicar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- migracao_v14d.sql — duração flexível (seção 13 da especificação, decisões 50 a 57).\n-- Só acrescenta ou alarga: nenhuma linha de voos.buscas, voos.ofertas ou voos.ancoras muda. O período continua 9 a 15 dias,\n-- principal 10. Os workflows que estão no ar continuam funcionando, porque as views mantêm nome, colunas e resultado\n-- enquanto a duração principal for 10. Rodar ANTES de gravar o W1, o W3, o W2 e o W6 novos.\n-- Sem cifrão seguido de aspa, & ou crase: o nó Postgres do n8n passa a consulta por um replace do JavaScript.\nbegin;\n\n-- 1. Travas no limite técnico (3 a 30 dias), o mesmo do workflows/src/v14/config_dias.js.\nalter table voos.ancoras drop constraint ancoras_noites_check;\nalter table voos.ancoras add constraint ancoras_noites_check check (noites between 3 and 30);\nalter table voos.config_range add column dias_principal smallint not null default 10;\nalter table voos.config_range drop constraint range_limites_ck;\nalter table voos.config_range add constraint range_limites_ck check (\n  ida_de >= '2027-10-01' and ida_ate <= '2027-10-21' and ida_de <= ida_ate and\n  noites_min >= 3 and noites_max <= 30 and noites_min <= noites_max and\n  dias_principal between noites_min and noites_max);\n\n-- 2. Cada troca do período guarda o anterior e a hora, para poder voltar.\ncreate table voos.config_range_historico (\n  id             serial      primary key,\n  ida_de         date        not null,\n  ida_ate        date        not null,\n  noites_min     smallint    not null,\n  noites_max     smallint    not null,\n  dias_principal smallint    not null,\n  valeu_de       timestamptz not null,\n  valeu_ate      timestamptz not null default now()\n);\ncreate function voos.config_range_guardar() returns trigger language plpgsql as $f$\nbegin\n  insert into voos.config_range_historico (ida_de, ida_ate, noites_min, noites_max, dias_principal, valeu_de)\n  values (old.ida_de, old.ida_ate, old.noites_min, old.noites_max, old.dias_principal, old.atualizado_em);\n  return new;\nend $f$;\ncreate trigger config_range_guardar_trg after update on voos.config_range for each row\n  when ((old.ida_de, old.ida_ate, old.noites_min, old.noites_max, old.dias_principal)\n        is distinct from (new.ida_de, new.ida_ate, new.noites_min, new.noites_max, new.dias_principal))\n  execute function voos.config_range_guardar();\n\n-- 3. As âncoras de qualquer período: início, meio e fim da saída × a duração × as 4 rotas, mais as promovidas dessa\n--    duração. As fixas contam desde a primeira coleta (desde nulo); a promovida continua começando do zero.\ncreate function voos.ancoras_do_periodo(p_ida_de date, p_ida_ate date, p_dias integer)\nreturns table (rota text, data_ida date, noites smallint, desde date) language sql stable as $f$\n  with fixas as (\n    select distinct r.rota, d.data_ida\n    from unnest(array['GRU⇄FCO', 'GRU→FCO / NAP→GRU', 'GRU→FCO / BRI→GRU', 'GRU→FCO / BDS→GRU']) as r(rota),\n         unnest(array[p_ida_de, p_ida_de + ((p_ida_ate - p_ida_de) / 2), p_ida_ate]) as d(data_ida)\n  )\n  select f.rota, f.data_ida, p_dias::smallint, null::date from fixas f\n  union all\n  select a.rota, a.data_ida, a.noites, a.desde\n  from voos.ancoras a\n  where a.ativa and a.tipo = 'promovida' and a.noites = p_dias and a.data_ida between p_ida_de and p_ida_ate\n    and not exists (select 1 from fixas f where f.rota = a.rota and f.data_ida = a.data_ida)\n$f$;\n\ncreate function voos.serie_do_periodo(p_ida_de date, p_ida_ate date, p_dias integer)\nreturns table (rota text, dia date, preco_min numeric) language sql stable as $f$\n  select o.rota, (o.coletado_em at time zone 'America/Sao_Paulo')::date, min(o.preco_total)\n  from voos.ofertas o\n  join voos.ancoras_do_periodo(p_ida_de, p_ida_ate, p_dias) a\n    on a.rota = o.rota and a.data_ida = o.data_ida and a.noites = o.noites\n   and (a.desde is null or (o.coletado_em at time zone 'America/Sao_Paulo')::date >= a.desde)\n  where o.valido and o.perna = 'rt'\n  group by 1, 2\n$f$;\n\ncreate function voos.estatisticas_do_periodo(p_ida_de date, p_ida_ate date, p_dias integer)\nreturns table (rota text, mediana double precision, p25 double precision, minimo_ancoras numeric, menor_ja_visto numeric, dias_historico_valido bigint)\nlanguage sql stable as $f$\n  select r.rota,\n         percentile_cont(0.5)  within group (order by h.preco_min),\n         percentile_cont(0.25) within group (order by h.preco_min),\n         min(h.preco_min),\n         (select min(x.preco_total) from voos.ofertas x\n           where x.valido and x.perna = 'rt' and x.rota = r.rota and x.noites = p_dias and x.data_ida between p_ida_de and p_ida_ate),\n         count(h.dia)\n  from (select distinct a.rota from voos.ancoras_do_periodo(p_ida_de, p_ida_ate, p_dias) a) r\n  left join voos.serie_do_periodo(p_ida_de, p_ida_ate, p_dias) h\n    on h.rota = r.rota and h.dia < (now() at time zone 'America/Sao_Paulo')::date\n  group by r.rota\n$f$;\n\n-- 4. As views do período salvo passam a usar as funções: só a duração principal, desde a primeira coleta.\ncreate or replace view voos.v_hist_ancora_diario as\nselect s.rota, s.dia, s.preco_min\nfrom voos.config_range c cross join lateral voos.serie_do_periodo(c.ida_de, c.ida_ate, c.dias_principal) s\nwhere c.id = 1;\n\ncreate or replace view voos.v_estatisticas_rota as\nselect e.rota, e.mediana, e.p25, e.minimo_ancoras, e.menor_ja_visto, e.dias_historico_valido\nfrom voos.config_range c cross join lateral voos.estatisticas_do_periodo(c.ida_de, c.ida_ate, c.dias_principal) e\nwhere c.id = 1;\n\ncreate or replace view voos.v_variacao_24h as\nwith base as (\n  select o.rota, o.preco_total, o.coletado_em\n  from voos.config_range c\n  cross join lateral voos.ancoras_do_periodo(c.ida_de, c.ida_ate, c.dias_principal) a\n  join voos.ofertas o on o.rota = a.rota and o.data_ida = a.data_ida and o.noites = a.noites\n  where c.id = 1 and o.valido and o.perna = 'rt' and o.coletado_em >= now() - interval '48 hours'\n)\nselect rota,\n       min(preco_total) filter (where coletado_em >= now() - interval '24 hours') as melhor_24h,\n       min(preco_total) filter (where coletado_em <  now() - interval '24 hours') as melhor_24h_antes,\n       round(100.0 * (min(preco_total) filter (where coletado_em >= now() - interval '24 hours')\n                    - min(preco_total) filter (where coletado_em <  now() - interval '24 hours'))\n             / nullif(min(preco_total) filter (where coletado_em < now() - interval '24 hours'), 0), 1) as variacao_pct\nfrom base group by rota;\n\ncommit;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "58445034-205a-4b69-8c34-434af3b4cf7d",
+      "name": "02 Conferir",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "select r.ida_de, r.ida_ate, r.noites_min, r.noites_max, r.dias_principal,\n  (select pg_get_constraintdef(oid) from pg_constraint where conname = 'ancoras_noites_check') as trava_ancoras,\n  (select pg_get_constraintdef(oid) from pg_constraint where conname = 'range_limites_ck') as trava_range,\n  (select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace\n    where n.nspname = 'voos' and p.proname in ('ancoras_do_periodo', 'serie_do_periodo', 'estatisticas_do_periodo', 'config_range_guardar')) as funcoes,\n  (select count(*)::int from voos.config_range_historico) as periodos_anteriores,\n  (select count(*)::int from voos.ofertas) as ofertas\nfrom voos.config_range r where r.id = 1;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      }
+    },
+    {
+      "id": "44468a81-b2ac-45e2-8b3a-b7281e73c2df",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -300
+      ],
+      "parameters": {
+        "color": 4,
+        "width": 700,
+        "height": 260,
+        "content": "## ZZ_Voos_Periodo (temporário)\nAplica `projeto-italia/migracao_v14d.sql`: o período da viagem passa a ter duração principal, aceita de 3 a 30 dias e guarda os períodos anteriores. Nenhuma linha de histórico muda. Desfazer: `migracao_v14d_desfazer.sql`. Roda uma vez, com o clique do Rodrigo, e é arquivado."
+      }
+    }
+  ],
+  "connections": {
+    "Início manual": {
+      "main": [
+        [
+          {
+            "node": "01 Aplicar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "01 Aplicar": {
+      "main": [
+        [
+          {
+            "node": "02 Conferir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "availableInMCP": true
+  },
+  "active": false
+}

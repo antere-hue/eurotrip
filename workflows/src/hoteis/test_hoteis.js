@@ -121,6 +121,9 @@ teste('salvar: só com o token de escrita; máximo obrigatório; todas as cidade
 });
 teste('período: a barra do painel muda a referência; saída e dias da página vencem; fora do limite, aviso', () => {
   assert.strictEqual(d1({ token: LEITURA, ida_de: '2027-10-01', ida_ate: '2027-10-05', dias: '12' }).filtro.saida, '2027-10-03');
+  const menu = { token: LEITURA, ida_de: '2027-10-02', ida_ate: '2027-10-20', dias_min: '9', dias_max: '15', dias: '12', ida: '2027-10-14', roteiro: '2', linhas: '1' };
+  assert.deepStrictEqual([d1(menu).filtro.saida, d1(menu).filtro.dias, d1(menu).erros.length], ['2027-10-14', 12, 0]);
+  assert.strictEqual(d1(Object.assign({}, menu, { saida: '2027-10-05' })).filtro.saida, '2027-10-05');
   const f = d1({ token: LEITURA, saida: '2027-10-05', dias: '12' });
   assert.strictEqual(f.estadias[0].check_in, '2027-10-06'); assert.strictEqual(f.filtro.dias, 12);
   const r = d1({ token: LEITURA, saida: '2027-12-01', dias: '99' });

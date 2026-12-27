@@ -37,8 +37,9 @@ const PaginaHoteis = (function () {
     f.preco_ate = valor('preco_ate', 'O preço máximo', cfg.hoteis.preco_max_aceito);
     f.nota = valor('nota', 'A nota mínima', 5);
     if (f.preco_ate !== null && f.preco_ate <= (f.preco_de || 0)) { erros.push('O preço máximo tem de ser maior que o mínimo.'); f.preco_de = null; f.preco_ate = null; }
-    if (tem(e.saida)) {
-      const s = String(e.saida).trim();
+    // ida: a saída escolhida no painel, que vem no link do menu. A desta página (saida) vence.
+    if (tem(e.saida) || tem(e.ida)) {
+      const s = String(tem(e.saida) ? e.saida : e.ida).trim();
       if (Periodo.dataValida(s) && s >= L.ida_de && s <= L.ida_ate) f.saida = s;
       else erros.push('A saída tem de ser de ' + Periodo.br(L.ida_de) + ' a ' + Periodo.br(L.ida_ate) + '.');
     }

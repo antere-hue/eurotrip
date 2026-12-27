@@ -159,6 +159,17 @@ teste('link: a busca montada é igual à que a SerpApi salva (ida e volta e volt
   assert.deepStrictEqual(L.links({ bilhetes: 1, data_ida: '2027-10-21' }), []);
 });
 
+teste('13.7: outra duração mais barata que a melhor da principal sai na linha 💡, sem cor; mais cara, não sai', () => {
+  const outra = (preco) => (o, r) => { HORAS_OK(o, r); o.periodo = { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 15, dias_principal: 10 };
+    o.outras = [{ rota: 'GRU⇄FCO', data_ida: '2027-10-14', data_volta: '2027-10-26', noites: 12, preco_total: preco, bilhetes: 1, retorno_separado: false, fonte: 'aviasales_dates', confirmacao: 'vitrine', idade_dias: 0,
+      cias: ['British Airways'], escalas: 1, aeroporto_ida_origem: 'GRU', aeroporto_ida_destino: 'FCO', aeroporto_volta_origem: 'FCO', aeroporto_volta_destino: 'GRU' }]; };
+  const x = resumo(outra(8708));
+  const l = x.texto.split('\n').find((t) => t.includes('💡'));
+  assert.strictEqual(l.trim(), '💡 Com 12 dias: R$ 8.708 (R$ 4.354/pp) · 14/10 → 26/10 · GRU⇄FCO · a confirmar');
+  assert.ok(x.texto.includes('🗓️ Período: saída de 01/10 a 21/10, 9 a 15 dias, principal 10'));
+  assert.ok(!resumo(outra(12000)).texto.includes('💡'));
+});
+
 teste('estrutura: só às 7h, mesmos nós, conexões, credenciais e settings da v13; sem telefone; sem $ antes de aspa', () => {
   assert.strictEqual(no(W2, '01_agendamento_resumo').parameters.rule.interval[0].expression, '0 7 * * *');
   assert.deepStrictEqual(W2.nodes.map((n) => n.name).sort(), V13.nodes.map((n) => n.name).sort());

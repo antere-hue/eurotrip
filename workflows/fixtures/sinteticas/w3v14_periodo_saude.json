@@ -1,0 +1,243 @@
+{
+ "_sintetico": true,
+ "_nota": "Saída real da consulta da aba saude (W3 v14, período do endereço) num Postgres 16 local com dados sintéticos, em 27/12/2026.",
+ "ok": true,
+ "cota": {
+  "mes": "2026-12-01T00:00:00",
+  "pct": 16.8,
+  "travado": false,
+  "aviso_80": false,
+  "serpapi_trava": 225,
+  "serpapi_limite": 250,
+  "serpapi_usadas": 42
+ },
+ "execucoes": [
+  {
+   "n": 3,
+   "dia": "2026-12-27",
+   "modo": "calendario",
+   "fonte": "serpapi_calendar",
+   "status": "ok",
+   "n_retry": 0
+  },
+  {
+   "n": 3,
+   "dia": "2026-12-26",
+   "modo": "calendario",
+   "fonte": "serpapi_calendar",
+   "status": "ok",
+   "n_retry": 0
+  },
+  {
+   "n": 3,
+   "dia": "2026-12-25",
+   "modo": "calendario",
+   "fonte": "serpapi_calendar",
+   "status": "ok",
+   "n_retry": 0
+  },
+  {
+   "n": 2,
+   "dia": "2026-12-24",
+   "modo": "calendario",
+   "fonte": "serpapi_calendar",
+   "status": "ok",
+   "n_retry": 0
+  },
+  {
+   "n": 2,
+   "dia": "2026-12-23",
+   "modo": "calendario",
+   "fonte": "serpapi_calendar",
+   "status": "ok",
+   "n_retry": 0
+  },
+  {
+   "n": 2,
+   "dia": "2026-12-22",
+   "modo": "calendario",
+   "fonte": "serpapi_calendar",
+   "status": "ok",
+   "n_retry": 0
+  },
+  {
+   "n": 2,
+   "dia": "2026-12-21",
+   "modo": "calendario",
+   "fonte": "serpapi_calendar",
+   "status": "ok",
+   "n_retry": 0
+  }
+ ],
+ "erros": [],
+ "invalidas": [],
+ "cobertura": [
+  {
+   "rota": "GRU→FCO / BDS→GRU",
+   "ultima_coleta": "2026-12-26T06:00:00Z",
+   "primeira_coleta": "2026-12-04",
+   "dias_de_historico": 12
+  },
+  {
+   "rota": "GRU→FCO / BRI→GRU",
+   "ultima_coleta": "2026-12-26T06:00:00Z",
+   "primeira_coleta": "2026-12-04",
+   "dias_de_historico": 12
+  },
+  {
+   "rota": "GRU→FCO / NAP→GRU",
+   "ultima_coleta": "2026-12-26T06:00:00Z",
+   "primeira_coleta": "2026-12-04",
+   "dias_de_historico": 12
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "ultima_coleta": "2026-12-27T06:00:00Z",
+   "primeira_coleta": "2026-12-04",
+   "dias_de_historico": 24
+  }
+ ],
+ "horas": {
+  "ultima_busca": "2026-12-27T06:00:00Z",
+  "horas_com_busca": 1,
+  "horas_esperadas": 24
+ },
+ "horas_sem_coleta": [
+  "26/12 16h",
+  "26/12 17h",
+  "26/12 18h",
+  "26/12 19h",
+  "26/12 20h",
+  "26/12 21h",
+  "26/12 22h",
+  "26/12 23h",
+  "27/12 00h",
+  "27/12 01h",
+  "27/12 02h",
+  "27/12 04h",
+  "27/12 05h",
+  "27/12 06h",
+  "27/12 07h",
+  "27/12 08h",
+  "27/12 09h",
+  "27/12 10h",
+  "27/12 11h",
+  "27/12 12h",
+  "27/12 13h",
+  "27/12 14h",
+  "27/12 15h"
+ ],
+ "saude_fontes": [
+  {
+   "falha": 0,
+   "fonte": "aviasales_dates",
+   "sucesso": 0,
+   "chamadas": 0,
+   "ultimo_sucesso": null,
+   "taxa_sucesso_pct": null
+  },
+  {
+   "falha": 0,
+   "fonte": "bcb_ptax",
+   "sucesso": 0,
+   "chamadas": 0,
+   "ultimo_sucesso": null,
+   "taxa_sucesso_pct": null
+  },
+  {
+   "falha": 0,
+   "fonte": "serpapi_calendar",
+   "sucesso": 17,
+   "chamadas": 17,
+   "ultimo_sucesso": "2026-12-27T06:00:00+00:00",
+   "taxa_sucesso_pct": 100
+  },
+  {
+   "falha": 0,
+   "fonte": "serpapi_flights",
+   "sucesso": 0,
+   "chamadas": 0,
+   "ultimo_sucesso": null,
+   "taxa_sucesso_pct": null
+  }
+ ],
+ "falhas": [
+  {
+   "fonte": "aviasales_dates",
+   "desatualizada": false,
+   "falhas_seguidas": 0,
+   "ultima_coleta_boa": null
+  },
+  {
+   "fonte": "bcb_ptax",
+   "desatualizada": false,
+   "falhas_seguidas": 0,
+   "ultima_coleta_boa": null
+  },
+  {
+   "fonte": "serpapi_calendar",
+   "desatualizada": false,
+   "falhas_seguidas": 0,
+   "ultima_coleta_boa": "2026-12-27T06:00:00+00:00"
+  },
+  {
+   "fonte": "serpapi_flights",
+   "desatualizada": false,
+   "falhas_seguidas": 0,
+   "ultima_coleta_boa": null
+  }
+ ],
+ "cota_fontes": [
+  {
+   "usadas": 0,
+   "travado": false,
+   "aviso_80": false,
+   "provedor": "bcb",
+   "pct_do_teto": 0,
+   "teto_interno_mes": 200,
+   "limite_mensal_gratis": null
+  },
+  {
+   "usadas": 42,
+   "travado": false,
+   "aviso_80": false,
+   "provedor": "serpapi",
+   "pct_do_teto": 18.7,
+   "teto_interno_mes": 225,
+   "limite_mensal_gratis": 250
+  },
+  {
+   "usadas": 0,
+   "travado": false,
+   "aviso_80": false,
+   "provedor": "travelpayouts",
+   "pct_do_teto": 0,
+   "teto_interno_mes": 6000,
+   "limite_mensal_gratis": null
+  }
+ ],
+ "acessos": [],
+ "duracoes": [
+  {
+   "noites": 9,
+   "ultima": "2026-12-27T06:00:00Z",
+   "calendario": "2026-12-27T06:00:00Z"
+  },
+  {
+   "noites": 10,
+   "ultima": "2026-12-27T06:00:00Z",
+   "calendario": "2026-12-27T06:00:00Z"
+  },
+  {
+   "noites": 12,
+   "ultima": "2026-12-27T06:00:00Z",
+   "calendario": "2026-12-27T06:00:00Z"
+  }
+ ],
+ "ultima_por_rota": {
+  "GRU⇄FCO": "2026-12-27T06:00:00Z",
+  "GRU→FCO / BDS→GRU": "2026-12-26T06:00:00Z",
+  "GRU→FCO / BRI→GRU": "2026-12-26T06:00:00Z",
+  "GRU→FCO / NAP→GRU": "2026-12-26T06:00:00Z"
+ }
+}
