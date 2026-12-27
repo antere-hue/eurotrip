@@ -924,7 +924,12 @@ UptimeRobot nem no n8n.
     credenciais sem mudança, os dois ativos e publicados.
 - Primeira busca de 15 dias: sábado 26/12 às 06:00; depois, a varredura de domingo 27/12.
 
-## O formulário virou pesquisa (pedido de 26/12/2026): **código pronto, falta gravar no n8n**
+## O formulário virou pesquisa (pedido de 26/12/2026): **no ar em 27/12/2026**
+
+- **Gravado no n8n em 27/12/2026 às 15h16 (SP)**, com o ok do Rodrigo. W6 com 24 nós, versão `a97adb5a` (antes `46c52ef6`),
+  rollback `mws_nrr82nKjMi3C`. Conferido por leitura direta: os 24 nós (com as credenciais) e as conexões têm o mesmo md5
+  do repositório; ativo, versão publicada, configurações iguais.
+- **Ainda não testado ao vivo:** nenhuma pesquisa foi feita pela página, e as chamadas ao Aviasales e ao Google a partir do W6 não rodaram.
 
 O Rodrigo esperava que o link do W6 pesquisasse com os dados informados, e não que pedisse um preço já visto.
 
