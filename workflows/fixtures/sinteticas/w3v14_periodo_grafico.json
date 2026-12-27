@@ -1,0 +1,2173 @@
+{
+ "_sintetico": true,
+ "_nota": "Saída real da consulta da aba grafico (W3 v14, período do endereço) num Postgres 16 local com dados sintéticos, em 27/12/2026.",
+ "ok": true,
+ "serie": [
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU⇄FCO",
+   "preco": 10440,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12450,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12250,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12650,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-05",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12550,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12350,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12750,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-07",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU⇄FCO",
+   "preco": 10440,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12000,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12200,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-09",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12300,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12500,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12100,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-11",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12200,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU⇄FCO",
+   "preco": 10440,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12600,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-13",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12700,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12500,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12300,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-15",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12600,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12800,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-17",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12250,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12450,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12050,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-19",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12350,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12550,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12150,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-21",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12250,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12450,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12650,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-23",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12550,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12750,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12350,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-25",
+   "rota": "GRU⇄FCO",
+   "preco": 10440,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12200,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12000,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12400,
+   "camada": "calendario"
+  },
+  {
+   "dia": "2026-12-27",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario"
+  }
+ ],
+ "calor": [
+  {
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12400,
+   "camada": "calendario",
+   "data_ida": "2027-10-01"
+  },
+  {
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12400,
+   "camada": "calendario",
+   "data_ida": "2027-10-07"
+  },
+  {
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12400,
+   "camada": "calendario",
+   "data_ida": "2027-10-11"
+  },
+  {
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12400,
+   "camada": "calendario",
+   "data_ida": "2027-10-21"
+  },
+  {
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12200,
+   "camada": "calendario",
+   "data_ida": "2027-10-01"
+  },
+  {
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12200,
+   "camada": "calendario",
+   "data_ida": "2027-10-07"
+  },
+  {
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12200,
+   "camada": "calendario",
+   "data_ida": "2027-10-11"
+  },
+  {
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12200,
+   "camada": "calendario",
+   "data_ida": "2027-10-21"
+  },
+  {
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12000,
+   "camada": "calendario",
+   "data_ida": "2027-10-01"
+  },
+  {
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12000,
+   "camada": "calendario",
+   "data_ida": "2027-10-07"
+  },
+  {
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12000,
+   "camada": "calendario",
+   "data_ida": "2027-10-11"
+  },
+  {
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12000,
+   "camada": "calendario",
+   "data_ida": "2027-10-21"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10800,
+   "camada": "calendario",
+   "data_ida": "2027-10-01"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10920,
+   "camada": "calendario",
+   "data_ida": "2027-10-02"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 11040,
+   "camada": "calendario",
+   "data_ida": "2027-10-03"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10440,
+   "camada": "calendario",
+   "data_ida": "2027-10-04"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10560,
+   "camada": "calendario",
+   "data_ida": "2027-10-05"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario",
+   "data_ida": "2027-10-06"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10520,
+   "camada": "calendario",
+   "data_ida": "2027-10-07"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10640,
+   "camada": "calendario",
+   "data_ida": "2027-10-08"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10760,
+   "camada": "calendario",
+   "data_ida": "2027-10-09"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10880,
+   "camada": "calendario",
+   "data_ida": "2027-10-10"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 11000,
+   "camada": "calendario",
+   "data_ida": "2027-10-11"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "camada": "calendario",
+   "data_ida": "2027-10-12"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10520,
+   "camada": "calendario",
+   "data_ida": "2027-10-13"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10640,
+   "camada": "calendario",
+   "data_ida": "2027-10-14"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10480,
+   "camada": "calendario",
+   "data_ida": "2027-10-15"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10600,
+   "camada": "calendario",
+   "data_ida": "2027-10-16"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10720,
+   "camada": "calendario",
+   "data_ida": "2027-10-17"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10840,
+   "camada": "calendario",
+   "data_ida": "2027-10-18"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10960,
+   "camada": "calendario",
+   "data_ida": "2027-10-19"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 11080,
+   "camada": "calendario",
+   "data_ida": "2027-10-20"
+  },
+  {
+   "rota": "GRU⇄FCO",
+   "preco": 10480,
+   "camada": "calendario",
+   "data_ida": "2027-10-21"
+  }
+ ],
+ "serie_duracoes": [
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12200,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12400,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12600,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12450,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12650,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU⇄FCO",
+   "preco": 10440,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12250,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12300,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12500,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12700,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12400,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12600,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12800,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-05",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12300,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12500,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12700,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12550,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12750,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12350,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12600,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12800,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12400,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12250,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12050,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12450,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-07",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12600,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12800,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12400,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12000,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU⇄FCO",
+   "preco": 10440,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12200,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12250,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12450,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12050,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12150,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12550,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12350,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-09",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12250,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12450,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12050,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12100,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12300,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12500,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12350,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12550,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12150,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12450,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12650,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12250,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-11",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12350,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12150,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12550,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU⇄FCO",
+   "preco": 10440,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12200,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12600,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12450,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12650,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12250,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12750,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12550,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12350,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-13",
+   "rota": "GRU⇄FCO",
+   "preco": 10700,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-13",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12650,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU⇄FCO",
+   "preco": 10700,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12450,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12250,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12300,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12700,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12500,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12550,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12350,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12750,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12200,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12000,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12400,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-15",
+   "rota": "GRU⇄FCO",
+   "preco": 10700,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-15",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU⇄FCO",
+   "preco": 10700,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12750,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12350,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12550,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12600,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12800,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12200,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12000,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12400,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12100,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12300,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12500,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-17",
+   "rota": "GRU⇄FCO",
+   "preco": 10700,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-17",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU⇄FCO",
+   "preco": 10700,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12000,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12200,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12400,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12050,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12450,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12250,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12100,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12500,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12300,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12400,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12200,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12600,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-19",
+   "rota": "GRU⇄FCO",
+   "preco": 10700,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-19",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU⇄FCO",
+   "preco": 10700,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12100,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12500,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12300,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12150,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12350,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12550,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12600,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12400,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12200,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12700,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12300,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12500,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-21",
+   "rota": "GRU⇄FCO",
+   "preco": 10700,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-21",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12600,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU⇄FCO",
+   "preco": 10700,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12200,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12400,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12650,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12250,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12450,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12300,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12500,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12700,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12600,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12800,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12400,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-23",
+   "rota": "GRU⇄FCO",
+   "preco": 10700,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-23",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU⇄FCO",
+   "preco": 10700,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12300,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12500,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12700,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12550,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12750,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12350,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12600,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12800,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12400,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12050,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12450,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12250,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-25",
+   "rota": "GRU⇄FCO",
+   "preco": 10740,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-25",
+   "rota": "GRU⇄FCO",
+   "preco": 10440,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-25",
+   "rota": "GRU⇄FCO",
+   "preco": 9540,
+   "noites": 12
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU⇄FCO",
+   "preco": 10700,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12600,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12800,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12400,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12200,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12000,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12050,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12250,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12450,
+   "noites": 11
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU⇄FCO",
+   "preco": 9500,
+   "noites": 12
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12150,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12350,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12550,
+   "noites": 13
+  },
+  {
+   "dia": "2026-12-27",
+   "rota": "GRU⇄FCO",
+   "preco": 10700,
+   "noites": 9
+  },
+  {
+   "dia": "2026-12-27",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "noites": 10
+  },
+  {
+   "dia": "2026-12-27",
+   "rota": "GRU⇄FCO",
+   "preco": 9500,
+   "noites": 12
+  }
+ ],
+ "serie_ancoras": [
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12650,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12450,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12250,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-04",
+   "rota": "GRU⇄FCO",
+   "preco": 10640,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-05",
+   "rota": "GRU⇄FCO",
+   "preco": 10920,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12750,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12550,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12350,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-06",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-07",
+   "rota": "GRU⇄FCO",
+   "preco": 10480,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12400,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12200,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12000,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-08",
+   "rota": "GRU⇄FCO",
+   "preco": 10760,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-09",
+   "rota": "GRU⇄FCO",
+   "preco": 10440,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12500,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12300,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12100,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-10",
+   "rota": "GRU⇄FCO",
+   "preco": 10520,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-11",
+   "rota": "GRU⇄FCO",
+   "preco": 10600,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12600,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12400,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12200,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-12",
+   "rota": "GRU⇄FCO",
+   "preco": 10880,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-13",
+   "rota": "GRU⇄FCO",
+   "preco": 10560,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12700,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12500,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12300,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-14",
+   "rota": "GRU⇄FCO",
+   "preco": 10440,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-15",
+   "rota": "GRU⇄FCO",
+   "preco": 10720,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12800,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12600,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12400,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-16",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-17",
+   "rota": "GRU⇄FCO",
+   "preco": 10480,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12450,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12250,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12050,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-18",
+   "rota": "GRU⇄FCO",
+   "preco": 10560,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-19",
+   "rota": "GRU⇄FCO",
+   "preco": 10840,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12550,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12350,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12150,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-20",
+   "rota": "GRU⇄FCO",
+   "preco": 10520,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-21",
+   "rota": "GRU⇄FCO",
+   "preco": 10400,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12650,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12450,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12250,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-22",
+   "rota": "GRU⇄FCO",
+   "preco": 10680,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-23",
+   "rota": "GRU⇄FCO",
+   "preco": 10960,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12750,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12550,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12350,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-24",
+   "rota": "GRU⇄FCO",
+   "preco": 10440,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-25",
+   "rota": "GRU⇄FCO",
+   "preco": 10520,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / BDS→GRU",
+   "preco": 12400,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / BRI→GRU",
+   "preco": 12200,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU→FCO / NAP→GRU",
+   "preco": 12000,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-26",
+   "rota": "GRU⇄FCO",
+   "preco": 10800,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  },
+  {
+   "dia": "2026-12-27",
+   "rota": "GRU⇄FCO",
+   "preco": 10480,
+   "eur_brl": null,
+   "usd_brl": null,
+   "cambio_status": "sem câmbio"
+  }
+ ],
+ "ultima_por_rota": {
+  "GRU⇄FCO": "2026-12-27T06:00:00Z",
+  "GRU→FCO / BDS→GRU": "2026-12-26T06:00:00Z",
+  "GRU→FCO / BRI→GRU": "2026-12-26T06:00:00Z",
+  "GRU→FCO / NAP→GRU": "2026-12-26T06:00:00Z"
+ }
+}

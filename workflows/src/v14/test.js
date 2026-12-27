@@ -331,10 +331,19 @@ teste('item 9: negação igual, motivo só no registro, aviso de vencimento, pai
   assert.strictEqual(PA.consultaPermitida('update voos.config_range set ida_de = now()'), false);
   assert.strictEqual(PA.consultaPermitida('insert into voos.ofertas values (1)'), false);
 });
-teste('item 10: mapa de calor tem 21 × 3 células e marca as âncoras', () => {
-  const h = PV.mapaCalor([{ data_ida: '2027-10-11', noites: 10, preco_total: 9000, rota: 'GRU⇄FCO', cias: ['TAP'], escalas: 1, bilhetes: 1, coletado_em: 'x', eh_ancora: true }], CFG.limites_duros);
-  assert.strictEqual((h.match(/class="cel"/g) || []).length, 63); assert.ok(h.includes('stroke="#1B1E27"'));
+teste('item 10: mapa de calor tem 21 saídas × as durações do período e marca as âncoras', () => {
+  const h = PV.mapaCalor([{ data_ida: '2027-10-11', noites: 10, preco_total: 9000, rota: 'GRU⇄FCO', cias: ['TAP'], escalas: 1, bilhetes: 1, coletado_em: '2027-04-10T09:00:00Z', eh_ancora: true }], CFG.periodo_inicial, CFG.periodo_inicial, CFG, '2027-04-10T10:00:00Z');
+  assert.strictEqual((h.match(/class="cel"/g) || []).length, 21 * 7); assert.ok(h.includes('stroke="#1B1E27"'));
   assert.ok(!/<script src=/.test(h));
+});
+
+teste('37: nenhuma duração fixa no código: os números só existem na configuração (e no valor inicial do banco)', () => {
+  const fs = require('fs');
+  for (const n of ['periodo', 'ancoras', 'planejamento_v14', 'painel_v14', 'painel_pagina_v14', 'painel_acesso', 'resumo_v14', 'pesquisa', 'confirmacao', 'montar_w1_v14', 'montar_w2_v14', 'montar_w3_v14', 'montar_w6']) {
+    const t = fs.readFileSync(path.join(__dirname, n + '.js'), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|--|- )/.test(l)).join('\n');
+    const m = /(noites|dias_principal|dias_min|dias_max)['"]?\s*(=|==|===|<|>|<=|>=|:|between)\s*(9|1[0-5])\b/.exec(t);
+    assert.ok(!m, n + '.js: ' + (m && m[0]));
+  }
 });
 
 let falhas = 0;

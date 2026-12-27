@@ -6,13 +6,15 @@
 // W6, webhook /webhook/voos-italia-confirmar?token=…
 //   01_webhook_get / 01p_webhook_post  GET mostra o formulário; POST (o próprio formulário) grava
 //   00_config        regras (config.js + v14/config_extra.js + v14/config_dias.js) e a entrada do webhook
-//   02_ler_token     o token vigente do serviço voos_italia_confirmacao (separado do token do painel)
+//   02_ler_token     o token vigente do serviço voos_italia_confirmacao (separado do token do painel) e o período salvo
 //   03_decidir       compara o token (painel_token.js) e valida o formulário (v14/confirmacao.js); nada sai com o token
-//   04_qual_acao     negar / formulario / gravar
+//   04_qual_acao     negar / formulario / gravar / pesquisar / periodo
 //   05_gravar        o único insert: uma linha em voos.confirmacoes (falha não derruba: a página diz que não gravou)
 //   05b_pagina       "registrado" ou "não consegui gravar"
 //   05d_nega_acesso  401 "Acesso negado", igual em todos os casos (decisão 38)
 //   06_responde      a página
+//   Período da viagem (seção 13.2, pedido de 27/12/2026):
+//   19_gravar_periodo / 19b_pagina_periodo   o único update: a linha de voos.config_range. O gatilho do banco guarda o anterior
 //   Pesquisa (pedido de 26/12/2026; a página inicial do link):
 //   10_ler_historico  só leitura: preços guardados para o filtro, buscas do formulário no mês, cota do Aviasales
 //   11_pedidos_aviasales / 11b_tem_aviasales / 12_buscar_aviasales   1 ou 2 chamadas gratuitas
@@ -58,11 +60,20 @@ const linhas = $input.all().map((i) => i.json).filter((l) => l && l.segredo);
 const t = PainelToken.validar(ent.query.token, linhas[0] || null, new Date());
 if (!t.token_valido) return [{ json: { acao: 'negar', motivo: t.motivo } }];
 const agora = new Date().toISOString();
-if (ent.metodo !== 'POST') return [{ json: { acao: 'formulario', status: 200, html: Pesquisa.form(cfg, null, [], PaginaBase) } }];
+const salvo = Periodo.salvo(linhas[0].periodo_salvo, cfg);
+const acesso = PeriodoPagina.acesso(cfg, salvo, PaginaBase);
+if (ent.metodo !== 'POST') return [{ json: { acao: 'formulario', status: 200, html: Pesquisa.form(cfg, null, [], PaginaBase, acesso) } }];
 const pedida = String(ent.corpo.acao || 'registrar');
+if (pedida === 'periodo' || pedida === 'salvar_periodo') {
+  const v = Periodo.validar(ent.corpo, salvo, cfg);
+  // Salvar exige os cinco campos: nada é completado em silêncio.
+  const completo = Periodo.CAMPOS.every((k) => String(ent.corpo[k] === undefined || ent.corpo[k] === null ? '' : ent.corpo[k]).trim() !== '');
+  if (pedida === 'periodo' || !v.ok || !completo) return [{ json: { acao: 'formulario', status: v.ok ? 200 : 422, html: PeriodoPagina.pagina(cfg, salvo, ent.corpo, v, PaginaBase) } }];
+  return [{ json: { acao: 'periodo', periodo: v.periodo, html_ok: PeriodoPagina.salvo(cfg, v.periodo, salvo, PaginaBase), html_falhou: PeriodoPagina.falhou(PaginaBase) } }];
+}
 if (pedida === 'pesquisar' || pedida === 'google') {
   const p = Pesquisa.filtro(ent.corpo, cfg);
-  if (!p.ok) return [{ json: { acao: 'formulario', status: 422, html: Pesquisa.form(cfg, p.filtro, p.erros, PaginaBase) } }];
+  if (!p.ok) return [{ json: { acao: 'formulario', status: 422, html: Pesquisa.form(cfg, p.filtro, p.erros, PaginaBase, acesso) } }];
   return [{ json: { acao: 'pesquisar', filtro: p.filtro, google: pedida === 'google',
     pedidos_aviasales: Pesquisa.pedidosAviasales(p.filtro), requisicao_google: Pesquisa.pedidoGoogle(p.filtro, cfg) } }];
 }
@@ -135,15 +146,22 @@ const r = $input.first().json;
 const id = r && Number(r.id) > 0 ? String(Number(r.id)) : null;
 if (id) return [{ json: { status: 200, html: d.html_ok.split('__ID__').join(id) } }];
 return [{ json: { status: 503, html: d.html_falhou } }];`,
+
+  '19b_pagina_periodo': `// Só diz "salvo" se o banco devolveu exatamente o período pedido.
+const d = $('03_decidir').first().json;
+const r = $input.first().json || {};
+const ok = ['ida_de', 'ida_ate', 'noites_min', 'noites_max', 'dias_principal'].every((k) => String(r[k]) === String(d.periodo[k]));
+return [{ json: ok ? { status: 200, html: d.html_ok } : { status: 503, html: d.html_falhou } }];`,
 };
 const MODULOS = {
   '00_config': ['config.js', 'v14/config_extra.js', 'v14/config_dias.js', 'v14/config_pesquisa.js'],
-  '03_decidir': ['painel_token.js', 'v14/pagina_base.js', 'v14/confirmacao.js', 'v14/pesquisa.js'],
+  '03_decidir': ['painel_token.js', 'v14/pagina_base.js', 'v14/confirmacao.js', 'v14/pesquisa.js', 'v14/periodo.js', 'v14/ancoras.js', 'v14/periodo_pagina.js'],
   '11_pedidos_aviasales': [],
   '13_quer_google': [],
   '14_pode_google': ['cota.js'],
   '16_montar': ['bagagem.js', 'normalizar_serpapi.js', 'normalizar_aviasales.js', 'v14/link_oferta.js', 'v14/pagina_base.js', 'v14/pesquisa.js'],
   '05b_pagina': [],
+  '19b_pagina_periodo': [],
 };
 function codigo(no) {
   const mods = MODULOS[no];
@@ -151,8 +169,18 @@ function codigo(no) {
   return mods.map(ler).join('') + '\n// ---- código do node ' + no + ' (W6). Acima: ' + mods.join(', ') + ' inteiros, sem mudança. ----\n' + PROPRIO[no] + '\n';
 }
 
-const SQL_TOKEN = `-- 02_ler_token (W6): o token de escrita do formulário. Só leitura. Nada desta saída vai para a página.
-select segredo, valido_ate from voos.painel_tokens where servico = '${SERVICO}' and revogado_em is null;`;
+const SQL_TOKEN = `-- 02_ler_token (W6): o token de escrita do formulário (não vai para a página) e o período salvo. Só leitura.
+select t.segredo, t.valido_ate,
+  (select jsonb_build_object('ida_de', r.ida_de, 'ida_ate', r.ida_ate, 'noites_min', r.noites_min, 'noites_max', r.noites_max, 'dias_principal', r.dias_principal)
+     from voos.config_range r where r.id = 1) as periodo_salvo
+from voos.painel_tokens t where t.servico = '${SERVICO}' and t.revogado_em is null;`;
+
+// $1: o período já conferido pelo 03. Uma linha só (id = 1); o gatilho do banco guarda o anterior e a hora.
+const SQL_PERIODO = `update voos.config_range r set ida_de = p.ida_de, ida_ate = p.ida_ate, noites_min = p.noites_min, noites_max = p.noites_max,
+  dias_principal = p.dias_principal, atualizado_em = now()
+from jsonb_to_record($1::jsonb) as p(ida_de date, ida_ate date, noites_min smallint, noites_max smallint, dias_principal smallint)
+where r.id = 1
+returning to_char(r.ida_de, 'YYYY-MM-DD') as ida_de, to_char(r.ida_ate, 'YYYY-MM-DD') as ida_ate, r.noites_min, r.noites_max, r.dias_principal;`;
 
 const SQL_GRAVAR = `insert into voos.confirmacoes (rota, data_ida, data_volta, aeroporto_ida_origem, aeroporto_ida_destino,
   aeroporto_volta_origem, aeroporto_volta_destino, bilhetes, retorno_separado, conexao_separada_min, passageiros,
@@ -252,7 +280,7 @@ const nos = [
     parameters: { resource: 'database', operation: 'executeQuery', query: SQL_TOKEN, options: {} }, credentials: CRED_PG, alwaysOutputData: true },
   code('03_decidir', [720, 100]),
   { id: uuid('04_qual_acao'), name: '04_qual_acao', type: 'n8n-nodes-base.switch', typeVersion: 3.2, position: [960, 100],
-    parameters: { mode: 'rules', rules: { values: [regra('negar'), regra('formulario'), regra('gravar'), regra('pesquisar')] }, options: { fallbackOutput: 0 } } },
+    parameters: { mode: 'rules', rules: { values: [regra('negar'), regra('formulario'), regra('gravar'), regra('pesquisar'), regra('periodo')] }, options: { fallbackOutput: 0 } } },
   { id: uuid('05d_nega_acesso'), name: '05d_nega_acesso', type: 'n8n-nodes-base.respondToWebhook', typeVersion: 1.1, position: [1200, -80],
     parameters: { respondWith: 'text', responseBody: 'Acesso negado', options: { responseCode: 401, responseHeaders: { entries: [
       { name: 'Content-Type', value: 'text/plain; charset=utf-8' }, { name: 'Cache-Control', value: 'no-store' }] } } } },
@@ -260,6 +288,8 @@ const nos = [
     parameters: { resource: 'database', operation: 'executeQuery', query: SQL_GRAVAR, options: { queryReplacement: '={{ [ JSON.stringify($json.linha) ] }}' } },
     credentials: CRED_PG, alwaysOutputData: true, onError: 'continueRegularOutput', executeOnce: true },
   code('05b_pagina', [1440, 280]),
+  pg('19_gravar_periodo', [1200, 760], SQL_PERIODO, '={{ [ JSON.stringify($json.periodo) ] }}'),
+  code('19b_pagina_periodo', [1440, 760]),
   { id: uuid('06_responde'), name: '06_responde', type: 'n8n-nodes-base.respondToWebhook', typeVersion: 1.1, position: [1680, 100],
     parameters: { respondWith: 'text', responseBody: '={{ $json.html }}', options: { responseCode: '={{ $json.status }}', responseHeaders: { entries: [
       { name: 'Content-Type', value: 'text/html; charset=utf-8' }, { name: 'Cache-Control', value: 'no-store' }, { name: 'Referrer-Policy', value: 'no-referrer' }] } } } },
@@ -283,8 +313,9 @@ Pesquisa de voos (pedido de 26/12/2026) e registro de preço visto na tela de pa
 
 - **GET** \`/webhook/${CAMINHO}?token=…\` mostra a pesquisa. **Pesquisar** traz o histórico do monitor e o Aviasales (gratuito). O botão do **Google** gasta 1 busca da SerpApi, no máximo 8 por mês, com a trava do W1. O consumo fica em \`voos.buscas\`, com a rota começando por "pesquisa".
 - **Registrar um preço** grava uma linha em \`voos.confirmacoes\`.
+- **Período da viagem:** confere e salva o período em \`voos.config_range\` (saída, duração mínima, máxima e principal). A coleta, o resumo das 7h e o painel seguem o salvo; o banco guarda o anterior.
 - **Token de escrita** só em \`voos.painel_tokens\` (serviço \`${SERVICO}\`), separado do token do painel. Negação sempre igual. A página nunca escreve o token.
-- Validação: 2 passageiros, taxas, mala de 23 kg por pessoa, aeroportos exatos (ida de GRU/VCP/CGH, volta para GRU/VCP/CGH), datas (volta de 9 a 20 dias depois da ida), preço total para 2. No topo da página: como preencher e a legenda dos aeroportos.
+- Validação: 2 passageiros, taxas, mala de 23 kg por pessoa, aeroportos exatos (ida de GRU/VCP/CGH, volta para GRU/VCP/CGH), datas (volta de 3 a 30 dias depois da ida), preço total para 2. No topo da página: como preencher e a legenda dos aeroportos.
 - Não envia nada: o **W1** lê as confirmações da última hora e manda o alerta 🟢 se passar nas regras.
 - Falhou de verdade? O n8n chama o **Voos_Italia_Erro** (W4).
 
@@ -301,7 +332,10 @@ const lig = {
     [{ node: '05d_nega_acesso', type: 'main', index: 0 }],
     [{ node: '06_responde', type: 'main', index: 0 }],
     [{ node: '05_gravar', type: 'main', index: 0 }],
-    [{ node: '10_ler_historico', type: 'main', index: 0 }]] },
+    [{ node: '10_ler_historico', type: 'main', index: 0 }],
+    [{ node: '19_gravar_periodo', type: 'main', index: 0 }]] },
+  '19_gravar_periodo': { main: [[{ node: '19b_pagina_periodo', type: 'main', index: 0 }]] },
+  '19b_pagina_periodo': { main: [[{ node: '06_responde', type: 'main', index: 0 }]] },
   '05_gravar': { main: [[{ node: '05b_pagina', type: 'main', index: 0 }]] },
   '05b_pagina': { main: [[{ node: '06_responde', type: 'main', index: 0 }]] },
 };
@@ -376,8 +410,9 @@ for (const w of [wf, zz]) {
 }
 for (const n of nos.filter((x) => x.type === 'n8n-nodes-base.postgres')) {
   const sql = n.parameters.query.replace(/^\s*--.*$/gm, '').trim();
-  const permitido = PainelAcesso.consultaPermitida(sql) || /^insert into voos\.(confirmacoes|buscas)\b/.test(sql.toLowerCase());
-  if (!permitido) throw new Error(n.name + ': o W6 só lê o token e só grava em voos.confirmacoes e voos.buscas');
+  const permitido = PainelAcesso.consultaPermitida(sql) || /^insert into voos\.(confirmacoes|buscas)\b/.test(sql.toLowerCase()) ||
+    (n.name === '19_gravar_periodo' && sql === SQL_PERIODO);
+  if (!permitido) throw new Error(n.name + ': o W6 só lê o token e só grava em voos.confirmacoes, voos.buscas e o período de voos.config_range');
 }
 const nomes = new Set(nos.map((n) => n.name));
 for (const [de, v] of Object.entries(lig)) for (const s of v.main) for (const c of s) {
@@ -389,4 +424,4 @@ if (require.main === module) {
   fs.writeFileSync(path.join(RAIZ, 'ZZ_Voos_Token_Confirmacao.json'), JSON.stringify(zz, null, 2) + '\n');
   console.log('gravado workflows/Voos_Italia_Confirmacao.json com ' + nos.length + ' nodes e workflows/ZZ_Voos_Token_Confirmacao.json');
 }
-module.exports = { wf, zz, MODULOS, codigo, PROPRIO, SQL_TOKEN, SQL_GRAVAR, SQL_HISTORICO, SQL_BUSCAS, CAMINHO, SERVICO };
+module.exports = { wf, zz, MODULOS, codigo, PROPRIO, SQL_TOKEN, SQL_GRAVAR, SQL_HISTORICO, SQL_BUSCAS, SQL_PERIODO, CAMINHO, SERVICO };

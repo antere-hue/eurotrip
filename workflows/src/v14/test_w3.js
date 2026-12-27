@@ -16,6 +16,7 @@ const PainelAcesso = require('./painel_acesso.js');
 const T = [];
 const teste = (n, f) => T.push([n, f]);
 const SEGREDO = 'segredo-de-teste-abc123';
+const SALVO = { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 15, dias_principal: 10 };
 const $now = { setZone: () => ({ toFormat: () => '2027-04-10', hour: 7 }) };
 
 function rodar(wf, nome, s, entrada) {
@@ -28,16 +29,26 @@ function token(query, validoAte) {
   const s = {};
   rodar(W3, '00_config', s);
   s['01_webhook_get'] = [{ json: { query, headers: { 'user-agent': 'Navegador de teste' } } }];
-  const linha = validoAte === null ? [] : [{ json: { segredo: SEGREDO, valido_ate: validoAte } }];
+  const linha = validoAte === null ? [] : [{ json: { segredo: SEGREDO, valido_ate: validoAte, periodo_salvo: SALVO } }];
   return rodar(W3, '02b_compara_token', s, linha)[0].json;
 }
 const daqui = (dias) => new Date(Date.now() + dias * 86400000).toISOString();
+// O endereço como a pessoa abre: o 02b de verdade valida o período e o 05 monta a página com a saída dele.
+function abrir(query, dados) {
+  const s = {};
+  const t = token(Object.assign({ token: SEGREDO }, query), daqui(60));
+  rodar(W3, '00_config', s);
+  s['02b_compara_token'] = [{ json: t }];
+  return { t, html: rodar(W3, '05_montar_html', s, [{ json: dados }])[0].json.html };
+}
+const celulas = (html) => (html.match(/class="cel"/g) || []).length;
+const recente = (d, campo) => { for (const c of d[campo]) c.coletado_em = daqui(-1); return d; };
 function pagina(aba, fixtureNome, aviso, mudar) {
   const s = {};
   const dados = fixture(fixtureNome);
   if (mudar) mudar(dados);
   rodar(W3, '00_config', s);
-  s['02b_compara_token'] = [{ json: { aba, aviso_vencimento: aviso || null } }];
+  s['02b_compara_token'] = [{ json: { aba, aviso_vencimento: aviso || null, visao: token({ token: SEGREDO }, daqui(60)).visao } }];
   return rodar(W3, '05_montar_html', s, [{ json: dados }])[0].json;
 }
 
@@ -66,7 +77,7 @@ teste('02b: aba desconhecida vira resumo; token perto de vencer traz o aviso', (
   assert.ok(/vence em [0-9]+ dia/.test(token({ token: SEGREDO }, daqui(5)).aviso_vencimento));
 });
 
-teste('05 resumo: faixa de aviso, 6 abas, veredito v14, estatística por rota e custo total dos roteiros', () => {
+teste('05 resumo: faixa de aviso, 7 abas, veredito v14, estatística por rota e custo total dos roteiros', () => {
   const p = pagina('resumo', 'w3v14_resumo.json', 'O link do painel vence em 4 dia(s).');
   assert.strictEqual(p.status, 200);
   assert.ok(p.html.includes('Não encaminhe nem publique o link'));
@@ -74,8 +85,10 @@ teste('05 resumo: faixa de aviso, 6 abas, veredito v14, estatística por rota e 
   for (const a of PainelAcesso.ABAS) assert.ok(p.html.includes('data-aba="' + a + '"'), a);
   assert.ok(p.html.includes('class="ativa">Resumo'));
   assert.ok(p.html.includes('🟢 GRU⇄FCO: <b>R$ 9.900</b>'));
-  assert.ok(p.html.includes('Mediana') && p.html.includes('Percentil 25') && p.html.includes('Menor já visto') && p.html.includes('de 14'));
-  assert.ok(p.html.includes('Custo total de cada roteiro') && p.html.includes('class="eur"') && p.html.includes('Total do roteiro'));
+  assert.ok(p.html.includes('Mediana') && p.html.includes('Percentil 25') && p.html.includes('Menor já visto') && p.html.includes('Dias de histórico válido'));
+  global.Periodo = require('./periodo.js');
+  const curto = require('./painel_v14.js').tabelaEstatisticas([{ rota: 'GRU⇄FCO', mediana: 1, p25: 1, menor_ja_visto: 1, dias_historico_valido: 5 }], {}, [], 14);
+  assert.ok(curto.includes('histórico insuficiente (5 de 14 dias)'));
 });
 
 teste('05 resumo: a estatística da tabela é a mesma conta do veredito (mediana e P25 da série das âncoras)', () => {
@@ -91,10 +104,10 @@ teste('05 gráfico: preço nas âncoras em R$, € e US$ pela PTAX do dia, e o g
   assert.ok(p.html.includes('Linha do tempo: preço de rastreio'));
 });
 
-teste('05 mapa: saída × noites do range, células clicáveis, âncora contornada e filtro dentro do range', () => {
+teste('05 mapa: saída × noites do range, células clicáveis e âncora contornada', () => {
   const p = pagina('mapa', 'w3v14_mapa.json');
   assert.ok(p.html.includes('<svg id="mapa"'));
-  assert.strictEqual((p.html.match(/class="cel"/g) || []).length, 21 * 3);
+  assert.strictEqual(celulas(p.html), 21 * 7);
   assert.ok(p.html.includes('stroke="#1B1E27"'));
   assert.ok(p.html.includes('min="2027-10-01"') && p.html.includes('max="2027-10-21"'));
 });
@@ -109,8 +122,8 @@ teste('link: o resumo tem botão para abrir a passagem, e cada célula do mapa l
       data_volta: new Date(Date.parse(c.data_ida) + c.noites * 86400000).toISOString().slice(0, 10) });
   });
   const dets = Array.from(m.html.matchAll(/data-det="([^"]+)"/g)).map((x) => JSON.parse(x[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')));
-  assert.ok(dets.length > 0);
-  for (const d of dets) assert.ok(d.links.length >= 1 && d.links.every((l) => l.url.startsWith('https://www.google.com/travel/flights?')), JSON.stringify(d));
+  assert.ok(dets.some((x) => !x.falta));
+  for (const d of dets.filter((x) => !x.falta)) assert.ok(d.links.length >= 1 && d.links.every((l) => l.url.startsWith('https://www.google.com/travel/flights?')), JSON.stringify(d));
 });
 
 teste('05 saúde: taxa de sucesso por fonte, cota por provedor e acessos ao painel, mais a saúde da v13', () => {
@@ -119,7 +132,7 @@ teste('05 saúde: taxa de sucesso por fonte, cota por provedor e acessos ao pain
   assert.ok(p.html.includes('Coletor nas últimas 24h'));
 });
 
-teste('05: leitura que falhou duas vezes dá a página de erro, com as 6 abas', () => {
+teste('05: leitura que falhou duas vezes dá a página de erro, com as 7 abas', () => {
   const s = {};
   rodar(W3, '00_config', s);
   s['02b_compara_token'] = [{ json: { aba: 'mapa' } }];
@@ -149,7 +162,7 @@ teste('estrutura: só leitura (salvo o registro), conexões novas, mesmas creden
   }
   assert.deepStrictEqual(W3.connections['02b_compara_token'].main, [[{ node: '02e_registrar_acesso', type: 'main', index: 0 }]]);
   assert.deepStrictEqual(W3.connections['02e_registrar_acesso'].main, [[{ node: '02c_valida_token', type: 'main', index: 0 }]]);
-  assert.strictEqual(W3.connections['03_qual_aba'].main.length, 6);
+  assert.strictEqual(W3.connections['03_qual_aba'].main.length, 7);
   assert.strictEqual(no(W3, '02e_registrar_acesso').onError, 'continueRegularOutput');
   assert.deepStrictEqual(W3.settings, V13.settings);
   for (const n of V13.nodes) {
@@ -158,10 +171,104 @@ teste('estrutura: só leitura (salvo o registro), conexões novas, mesmas creden
     assert.strictEqual(m.id, n.id, n.name);
     assert.strictEqual(m.webhookId, n.webhookId, n.name);
   }
-  for (const n of ['01_webhook_get', '02_ler_token', '02d_nega_acesso', '04c_ler_quando_comprar', '04d_ler_fontes', '04f_leitura_falhou', '04g_nova_tentativa', '04h_desistir', '04i_esperar_1s', '06_responde_webhook']) {
+  for (const n of ['01_webhook_get', '02d_nega_acesso', '04f_leitura_falhou', '04g_nova_tentativa', '04h_desistir', '04i_esperar_1s', '06_responde_webhook']) {
     assert.deepStrictEqual(no(W3, n), no(V13, n), n + ' não deveria mudar');
   }
   assert.ok(!/[0-9]{11,}/.test(JSON.stringify(W3).replace(/"id":"[^"]+"/g, '')));
+});
+
+teste('27: período de 12 a 14 dias, principal 13: vale em toda aba menos saúde, e o mapa tem 3 linhas', () => {
+  const q = { dias_min: '12', dias_max: '14', dias: '13' };
+  const m = abrir(Object.assign({ aba: 'mapa' }, q), recente(fixture('w3v14_periodo_mapa.json'), 'mapa'));
+  assert.deepStrictEqual(m.t.janela.periodo, { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 12, noites_max: 14, dias_principal: 13 });
+  assert.strictEqual(celulas(m.html), 21 * 3);
+  assert.ok(!m.html.includes('>10 dias</text>') && m.html.includes('>13 dias</text>'));
+  // o período vai como parâmetro para a consulta de cada aba, menos saúde
+  for (const n of ['04a_ler_resumo', '04b_ler_grafico', '04c_ler_quando_comprar', '04d_ler_fontes', '04j_ler_mapa', '04k_ler_roteiro']) {
+    const p = no(W3, n).parameters;
+    assert.ok(p.query.includes("->'periodo'->>'ida_de'") && /janela/.test(p.options.queryReplacement), n);
+  }
+  assert.ok(!no(W3, '04e_ler_saude').parameters.query.includes('$1'));
+  const ro = abrir(Object.assign({ aba: 'roteiro' }, q), { ok: true, ofertas: [] });
+  assert.ok(ro.html.includes('Roteiro de 13 dias (12 noites de hotel)') && ro.html.includes('Sem preço ainda para 13 dias'));
+});
+
+teste('28: 7 a 20 dias com 9 a 15 salvo: o mapa alarga para 14 linhas, cinza sem dado, e a barra avisa que a coleta segue o salvo', () => {
+  const m = abrir({ aba: 'mapa', dias_min: '7', dias_max: '20' }, recente(fixture('w3v14_periodo_mapa.json'), 'mapa'));
+  assert.strictEqual(celulas(m.html), 21 * 14);
+  assert.ok(m.html.includes('Você está só vendo outro período') && m.html.includes('id="periodo-salvo"'));
+  assert.ok(m.html.includes('sem preço ainda: a coleta não busca esta combinação') && m.html.includes('A coleta não busca as durações fora do período salvo.'));
+  assert.ok(!abrir({ aba: 'mapa' }, recente(fixture('w3v14_periodo_mapa.json'), 'mapa')).html.includes('Você está só vendo outro período'));
+});
+
+teste('29: duração exata (mínimo igual ao máximo) funciona nas abas', () => {
+  const q = { dias_min: '12', dias_max: '12' };
+  const m = abrir(Object.assign({ aba: 'mapa' }, q), recente(fixture('w3v14_periodo_mapa.json'), 'mapa'));
+  assert.strictEqual(m.t.janela.periodo.dias_principal, 12);
+  assert.strictEqual(celulas(m.html), 21);
+  const g = abrir(Object.assign({ aba: 'grafico', linhas: 'duracoes' }, q), fixture('w3v14_periodo_grafico.json'));
+  assert.ok(g.html.includes('12 dias') && !g.html.includes('>9 dias<'));
+});
+
+teste('mapa: as cores saem só do que está na tela; preço de mais de 7 dias fica em tom claro e com a idade', () => {
+  const um = (p, n, dias) => ({ data_ida: '2027-10-05', noites: n, preco_total: p, rota: 'GRU⇄FCO', coletado_em: daqui(-dias), eh_ancora: false });
+  const cor = (html, n) => new RegExp('fill="(#[0-9A-F]{6})"[^>]*/><title>05/10 → [0-9/]+ · ' + n + ' dias · R').exec(html)[1];
+  const d = () => ({ ok: true, mapa: [um(9000, 9, 1), um(10000, 12, 1), um(11000, 13, 10)] });
+  const todo = abrir({ aba: 'mapa' }, d()).html, perto = abrir({ aba: 'mapa', dias_min: '12', dias_max: '15' }, d()).html;
+  assert.notStrictEqual(cor(todo, 12), cor(perto, 12));
+  assert.strictEqual(cor(perto, 12), cor(todo, 9));
+  assert.ok(/fill-opacity="0.35"/.test(todo) && todo.includes('visto há 10 dias'));
+});
+
+teste('31 e 33: o painel lê só ofertas válidas do período, e a estatística é a da duração principal desde a primeira coleta', () => {
+  assert.ok(/estatisticas_do_periodo\([^;]*'dias_principal'\)::int\)/.test(no(W3, '04a_ler_resumo').parameters.query));
+  assert.ok(/serie_do_periodo\(per\.ida_de, per\.ida_ate, per\.dias_principal\)/.test(no(W3, '04b_ler_grafico').parameters.query));
+  for (const n of ['04b_ler_grafico', '04c_ler_quando_comprar', '04d_ler_fontes', '04j_ler_mapa']) {
+    assert.ok(/noites between per\.noites_min and per\.noites_max/.test(no(W3, n).parameters.query), n);
+  }
+  // 18 dias com 9 a 15 salvo: fora da tela; aparece quando ele escolhe 18
+  const d = () => ({ ok: true, mapa: [{ data_ida: '2027-10-05', noites: 18, preco_total: 9999, rota: 'GRU⇄FCO', coletado_em: daqui(-1) }] });
+  assert.ok(!abrir({ aba: 'mapa' }, d()).html.includes('R$ 9.999'));
+  assert.ok(abrir({ aba: 'mapa', dias_max: '18' }, d()).html.includes('R$ 9.999'));
+});
+
+teste('34: valor inválido no endereço: vale o salvo inteiro, com aviso, e nada do que veio chega à consulta nem à página', () => {
+  for (const q of [{ dias_min: "1'; drop table x" }, { ida_de: '2027-09-30' }, { dias_min: '2' }, { dias_max: '40' }, { dias_min: '14', dias_max: '10' }, { ida_de: '<script>alert(1)</script>' }]) {
+    const r = abrir(Object.assign({ aba: 'mapa', dias: '12' }, q), { ok: true, mapa: [] });
+    assert.deepStrictEqual(r.t.janela.periodo, SALVO, JSON.stringify(q));
+    assert.ok(r.html.includes('A tela está mostrando o período salvo.'));
+    assert.ok(!JSON.stringify(r.t).includes('drop table') && !r.html.includes('alert(1)'));
+  }
+  const i = abrir({ aba: 'roteiro', ida: '2027-11-30' }, { ok: true, ofertas: [] });
+  assert.ok(i.t.visao.ida === null && i.html.includes('fora do período'));
+});
+
+teste('gráfico: uma linha por duração, e dia sem coleta nunca é ligado', () => {
+  const g = abrir({ aba: 'grafico', linhas: 'duracoes' }, fixture('w3v14_periodo_grafico.json')).html;
+  assert.ok(g.includes('GRU⇄FCO: uma linha por duração') && g.includes('sem preço ainda'));
+  const s = (dias) => ({ ok: true, serie_duracoes: [], serie_ancoras: dias.map((d) => ({ rota: 'GRU⇄FCO', dia: d, preco: 10000 })) });
+  const linhas = (h) => (h.match(/<polyline/g) || []).length;
+  assert.strictEqual(linhas(abrir({ aba: 'grafico' }, s(['2026-12-01', '2026-12-02', '2026-12-05', '2026-12-06'])).html), 2);
+  assert.strictEqual(linhas(abrir({ aba: 'grafico' }, s(['2026-12-01', '2026-12-03'])).html), 0);
+});
+
+teste('roteiro: usa a saída escolhida no mapa ou a mais barata que serve à opção, com o link da passagem', () => {
+  const d = () => recente(fixture('w3v14_periodo_roteiro.json'), 'ofertas');
+  const r = abrir({ aba: 'roteiro', ida: '2027-10-07', dias: '10' }, d()).html;
+  assert.ok(r.includes('07/10/2027') && r.includes('17/10/2027') && r.includes('id="mapa-roteiro"') && r.includes('Usar a saída mais barata'));
+  assert.ok(/class="abrir" href="https:\/\/www\.google\.com\/travel\/flights/.test(r));
+  // opção 2 só com volta por Roma; opção 1 de 7 dias nunca por Bari ou Brindisi
+  const barata = (rota, vo, n) => ({ rota, data_ida: '2027-10-05', data_volta: '2027-10-1' + (n - 5), noites: n, preco_total: 5000, coletado_em: daqui(-1), aeroporto_ida_origem: 'GRU', aeroporto_ida_destino: 'FCO', aeroporto_volta_origem: vo, aeroporto_volta_destino: 'GRU' });
+  assert.ok(!abrir({ aba: 'roteiro', roteiro: '2' }, { ok: true, ofertas: [barata('GRU→FCO / BRI→GRU', 'BRI', 10)] }).html.includes('R$ 5.000'));
+  assert.ok(!abrir({ aba: 'roteiro', dias_min: '7', dias: '7' }, { ok: true, ofertas: [barata('GRU→FCO / BRI→GRU', 'BRI', 7)] }).html.includes('R$ 5.000'));
+  assert.ok(abrir({ aba: 'roteiro' }, { ok: true, ofertas: [barata('GRU→FCO / BRI→GRU', 'BRI', 10)] }).html.includes('R$ 5.000'));
+});
+
+teste('saúde mostra a última coleta de cada duração; toda aba tem a barra e o link dos hotéis, sem token', () => {
+  assert.ok(abrir({ aba: 'saude' }, fixture('w3v14_periodo_saude.json')).html.includes('Última coleta por duração'));
+  const h = abrir({ aba: 'mapa' }, { ok: true, mapa: [] }).html;
+  assert.ok(h.includes('id="periodo"') && h.includes('id="hoteis"') && h.includes('/webhook/voos-italia-hoteis'));
+  assert.ok(!h.includes(SEGREDO) && !h.includes('voos-italia-confirmar'));
 });
 
 let falhas = 0;
