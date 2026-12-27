@@ -91,7 +91,7 @@ const estadias = Hoteis.estadias(Hoteis.saidaRef(p), p.dias_principal, cfg);
 return [{ json: Hoteis.planejar({ cota, gastas_hoje: f.gastas_hoje, estadias, ultimas: f.ultimas, faixas: f.faixas }, cfg) }];`),
   C.se('03b_tem_busca', [1100, 0], '={{ $json.pedido !== null }}'),
   Object.assign(doW1('05a_buscar_serpapi'), { id: C.uuid('04_buscar_hoteis'), name: '04_buscar_hoteis', position: [1320, -80] }),
-  C.code('05_normalizar', [1540, -80], ['aviso_erro.js', 'v14/periodo.js', 'v14/roteiro_dias.js', 'hoteis/hoteis.js'], `const cfg = $('00_config').first().json;
+  C.code('05_normalizar', [1540, -80], ['aviso_erro.js', 'hoteis/hoteis.js'], `const cfg = $('00_config').first().json;
 const p = $('03_planejar').first().json.pedido;
 const n = Hoteis.normalizar($input.first().json, p, cfg);
 return [{ json: { cidade: p.cidade, check_in: p.check_in, check_out: p.check_out, noites: p.noites, adultos: cfg.hoteis.adultos, moeda: cfg.hoteis.moeda,
@@ -197,7 +197,7 @@ const nosP = [
 const corpo = e.body && typeof e.body === 'object' ? e.body : {};
 return [{ json: ${JUNTA_CONFIG}, { _entrada: { query: e.query || {}, corpo, agente: String((e.headers || {})['user-agent'] || '').slice(0, 120) } }) }];`),
   P.pg('02_ler_base', [440, 100], SQL_BASE),
-  P.code('03_decidir', [660, 100], ['painel_token.js', 'v14/periodo.js', 'v14/roteiro_dias.js', 'hoteis/hoteis.js', 'v14/pagina_base.js', 'hoteis/pagina_hoteis.js'], `// O token do painel vê; o de escrita também salva. Negado: sempre a mesma resposta. Nenhuma saída leva o token.
+  P.code('03_decidir', [660, 100], ['painel_token.js', 'v14/periodo.js', 'v14/roteiro_dias.js', 'hoteis/hoteis.js', 'hoteis/pagina_hoteis.js'], `// O token do painel vê; o de escrita também salva. Negado: sempre a mesma resposta. Nenhuma saída leva o token.
 const cfg = $('00_config').first().json;
 const ent = cfg._entrada, b = $input.first().json || {}, agora = new Date();
 const leitura = PainelToken.validar(ent.query.token, b.leitura || null, agora);
@@ -224,7 +224,7 @@ return [{ json: x }];`),
     { name: 'Content-Type', value: 'text/plain; charset=utf-8' }, { name: 'Cache-Control', value: 'no-store' }] } } }),
   P.pg('05_salvar_faixa', [1320, 260], SQL_SALVAR, "={{ [ JSON.stringify($('03_decidir').first().json.faixa) ] }}", { onError: 'continueRegularOutput' }),
   P.pg('06_ler_precos', [1540, 100], SQL_PRECOS, "={{ [ JSON.stringify($('03_decidir').first().json.consulta) ] }}", { onError: 'continueRegularOutput' }),
-  P.code('07_montar', [1760, 100], ['v14/periodo.js', 'v14/roteiro_dias.js', 'hoteis/hoteis.js', 'v14/pagina_base.js', 'hoteis/pagina_hoteis.js'], `const cfg = $('00_config').first().json;
+  P.code('07_montar', [1760, 100], ['v14/periodo.js', 'hoteis/hoteis.js', 'v14/pagina_base.js', 'hoteis/pagina_hoteis.js'], `const cfg = $('00_config').first().json;
 const x = $('03_decidir').first().json;
 const d = $input.first().json || {};
 let aviso = x.recusa ? { ok: false, texto: x.recusa } : null;
