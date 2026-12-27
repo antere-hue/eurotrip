@@ -986,8 +986,22 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
    O `type=3` com volta pelo Sul fica para depois do passo 8.
 7. ~~Corrigir a `Nota` do W4 no ar~~ — feito no passo 7. ~~Descrição do W4~~ — gravada no passo 8 (C).
 
-8. **Duração flexível (especificação v14, seção 13): construída e testada no repositório em 27/12/2026, ainda não gravada no n8n.**
-   Rodrigo aprovou construir e pôr no ar junto com os hotéis, depois dos testes. Ordem: banco, W1, W3, W2, W6 e, por último, hotéis.
+8. **Duração flexível (especificação v14, seção 13): no ar em 27/12/2026.**
+   Gravada com o clique do Rodrigo ("Gravar agora", 17h45 SP). Os hotéis entram em seguida, em outra conversa.
+
+   | No ar | Versão | Antes | Rollback (Cloudfy) |
+   |---|---|---|---|
+   | Banco (`ZZ_Voos_Periodo` `q4guhVCX03DEq67Y`, execução 230494, arquivado) | `migracao_v14d` | — | `migracao_v14d_desfazer.sql` |
+   | W1, 47 nós, 17h58 | `637863c5` | `624f8f1e` | `mws_11tZwJ3k7WP6` |
+   | W3, 24 nós, 18h08 | `4888a34d` | `f308412d` | `mws_rHMbM3YLtBha` |
+   | W2, 13 nós, 18h12 | `2b4c874f` | `537e1500` | `mws_Q3WNFeXmcLsZ` |
+   | W6, 26 nós, 18h19 | `0556d1a9` | `a97adb5a` | `mws_7BR3jsarZZuR` |
+
+   Conferido por leitura direta: md5 de todos os nós (com as credenciais) e das conexões igual ao repositório, os quatro
+   ativos e com a versão publicada. A coleta das 18h já rodou na versão nova: 6 consultas ao Aviasales gravadas, W4 sem execução.
+   **Ainda não visto ao vivo:** as páginas do painel e do formulário (o host não abre da sessão), as buscas da SerpApi
+   (parada desde 26/12 às 04h) e o resumo das 7h de 28/12.
+   O "menor já visto" de GRU⇄FCO passou de R$ 9.708 (R$ 4.854/pp) para R$ 10.049 (R$ 5.025/pp), porque agora olha só a duração principal (10 dias).
 
    | Parte | Onde | Prova |
    |---|---|---|
