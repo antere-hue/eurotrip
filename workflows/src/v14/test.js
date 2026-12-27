@@ -14,6 +14,8 @@ const Rot = require(path.join(__dirname, 'roteiros.js'));
 const PA = require(path.join(__dirname, 'painel_acesso.js'));
 const PV = require(path.join(__dirname, 'painel_v14.js'));
 
+const RD = require(path.join(__dirname, 'roteiro_dias.js'));
+
 const T = [];
 const teste = (n, f) => T.push([n, f]);
 
@@ -264,6 +266,25 @@ teste('item 10: estreitar o período concentra as buscas dentro dele', () => {
       if (b.noites || b.round_trip_days) assert.ok([9, 10].includes(b.noites || b.round_trip_days));
     }
   }
+});
+teste('35: roteiro de 3 a 30 dias, nas 2 opções: noites somam dias − 1, dias com data e a última é a da volta', () => {
+  for (const o of [1, 2]) for (let d = 3; d <= 30; d++) {
+    const r = RD.montar(o, d, '2027-10-14', RD.aeroportosDaOpcao(o, d)[0]);
+    assert.strictEqual(r.paradas.reduce((s, p) => s + p.noites, 0), d - 1, o + '/' + d);
+    assert.strictEqual(r.programa.length, d); assert.strictEqual(r.programa[0].data, '2027-10-15');
+    assert.strictEqual(r.programa[d - 1].data, r.volta); assert.strictEqual(r.volta, diaMais('2027-10-14', d));
+    r.paradas.reduce((ant, p) => { assert.strictEqual(p.checkin, ant); return p.checkout; }, '2027-10-15');
+    assert.ok(r.programa.every((x) => x.titulo && x.texto)); assert.strictEqual(r.livres, Math.max(0, d - 15));
+    if (d <= 4) assert.deepStrictEqual(r.paradas.map((p) => p.cidade), ['Roma']);
+    assert.ok(RD.mapa(r).startsWith('<svg') && !/NaN|undefined/.test(RD.mapa(r)));
+  }
+  assert.deepStrictEqual(RD.montar(1, 10, '2027-10-01', 'BRI').paradas.map((p) => p.noites), [3, 1, 3, 1, 1]);
+});
+teste('36: opção 1 com 7 dias: sem Matera nem Puglia, e sem volta por Bari ou Brindisi', () => {
+  assert.deepStrictEqual(RD.montar(1, 7, '2027-10-14', 'NAP').paradas.map((p) => p.cidade), ['Roma', 'Nápoles', 'Sorrento']);
+  assert.deepStrictEqual(Object.values(RD.rotasDaOpcao(1, 7, CFG.rotas_retorno)), ['FCO', 'NAP']);
+  assert.deepStrictEqual(Object.values(RD.rotasDaOpcao(1, 8, CFG.rotas_retorno)), ['FCO', 'NAP', 'BRI', 'BDS']);
+  assert.deepStrictEqual(Object.values(RD.rotasDaOpcao(2, 12, CFG.rotas_retorno)), ['FCO']);
 });
 teste('item 10: promoção só com >= 10% abaixo da âncora, dentro do range, até 2', () => {
   const mapa = [{ data_ida: '2027-10-05', noites: 10, rota: 'GRU⇄FCO', preco_total: 8900, eh_ancora: false },

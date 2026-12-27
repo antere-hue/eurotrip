@@ -3,7 +3,7 @@
 // O registro nunca guarda o token nem o IP (só um hash curto do IP, calculado no n8n com crypto).
 
 const PainelAcesso = (function () {
-  const ABAS = ['resumo', 'grafico', 'mapa', 'quando-comprar', 'fontes', 'saude'];
+  const ABAS = ['resumo', 'grafico', 'mapa', 'roteiro', 'quando-comprar', 'fontes', 'saude'];
 
   // vigente: { segredo, valido_ate } ou null; query: { token, aba }
   function decidir(vigente, query, agora, cfg) {

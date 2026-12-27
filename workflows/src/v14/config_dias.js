@@ -23,6 +23,7 @@ const CONFIG_DIAS = {
   // 13.6: idade do preço no mapa de calor
   mapa_dias_fresco: 7,
   mapa_dias_max: 14,
+  caminho_hoteis: '/webhook/voos-italia-hoteis',       // página da outra conversa: mesmo host e o token que já está na URL
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = CONFIG_DIAS;
