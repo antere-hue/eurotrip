@@ -1002,3 +1002,10 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
 O token do conector Cloudfy tem `postgres:read`, `n8n:read` e `n8n:write`. Sem
 `postgres:write`, toda escrita no banco passa por um nó Postgres de um workflow do
 n8n.
+
+## Pesquisa de hotéis (pedido de 27/12/2026): construída, **nada no ar ainda**
+
+- Aprovado pelo Rodrigo em 27/12/2026: tirar 1 busca de voo, construir e pôr no ar depois de testar, junto com a duração flexível.
+- Código em `workflows/src/hoteis/`; gera `Voos_Italia_Hoteis_Coleta`, `Voos_Italia_Hoteis_Pagina` e `ZZ_Voos_Hoteis_Tabelas`. Especificação: seção 14.
+- Testes: `node workflows/src/hoteis/test_hoteis.js` (16/16) e um ensaio de 21 dias num Postgres 16 local (migração, coleta, falha, página, salvar a faixa, troca de período e desfazer).
+- Ordem no ar: duração flexível (banco v14d, W1, W3, W2, W6); depois o ZZ das tabelas, a coleta e a página de hotéis.

@@ -1,0 +1,17 @@
+{
+  "_sintetico": true,
+  "_nota": "SINTÉTICA: campos conforme https://serpapi.com/google-hotels-api (27/12/2026). Hotéis e preços inventados.",
+  "search_metadata": { "status": "Success" },
+  "search_parameters": { "engine": "google_hotels", "q": "Hotéis em Roma, Itália", "currency": "EUR" },
+  "properties": [
+    { "type": "hotel", "name": "Hotel Exemplo Termini", "property_token": "tok-a", "link": "https://exemplo.test/a", "gps_coordinates": { "latitude": 41.9005, "longitude": 12.5001 },
+      "rate_per_night": { "lowest": "€88", "extracted_lowest": 88 }, "total_rate": { "lowest": "€264", "extracted_lowest": 264 }, "extracted_hotel_class": 3, "overall_rating": 4.4, "reviews": 1210 },
+    { "type": "hotel", "name": "Pensione Esempio <Monti>", "property_token": "tok-b", "link": "javascript:alert(1)", "gps_coordinates": { "latitude": 41.895, "longitude": 12.493 },
+      "rate_per_night": { "lowest": "€97", "extracted_lowest": 97 }, "total_rate": { "lowest": "€291", "extracted_lowest": 291 }, "overall_rating": 4.6, "reviews": 340 },
+    { "type": "hotel", "name": "Hotel Esempio Prati", "property_token": "tok-c", "rate_per_night": { "lowest": "€142", "extracted_lowest": 142 }, "total_rate": { "lowest": "€426", "extracted_lowest": 426 }, "overall_rating": 4.7, "reviews": 98 },
+    { "type": "hotel", "name": "Esempio Hostel Roma", "property_token": "tok-d", "rate_per_night": { "lowest": "€41", "extracted_lowest": 41 }, "total_rate": { "lowest": "€123", "extracted_lowest": 123 }, "overall_rating": 4.5 },
+    { "type": "hotel", "name": "Total Estranho", "property_token": "tok-e", "rate_per_night": { "lowest": "€90", "extracted_lowest": 90 }, "total_rate": { "lowest": "€90", "extracted_lowest": 90 }, "overall_rating": 4.2 },
+    { "type": "hotel", "name": "Hotel Exemplo Termini", "property_token": "tok-a", "rate_per_night": { "lowest": "€88", "extracted_lowest": 88 }, "total_rate": { "lowest": "€264", "extracted_lowest": 264 } },
+    { "type": "hotel", "name": "Sem Preço", "property_token": "tok-f", "overall_rating": 4.9 }
+  ]
+}

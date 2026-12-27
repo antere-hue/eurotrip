@@ -924,3 +924,24 @@ Cada gravação em produção espera o clique do Rodrigo, com snapshot antes e c
 6. **W6:** página "Período da viagem". **Depois da decisão sobre o PR #7**, que muda o mesmo workflow. Até lá, o período salvo continua 9 a 15, e o painel já deixa ver os outros.
 
 **Fora deste desenho:** mudar a saída para fora de 01–21/10, aumentar a cota da SerpApi, coletar Milão e Veneza e aplicar o período aos hotéis e ingressos das próximas etapas.
+
+## 14. Hospedagem: faixa de preço, período e histórico
+
+**O pedido (27/12/2026).** Pesquisar hotéis no portal com a mesma lógica das passagens: faixa de preço, período e histórico guardado, a partir de 100 euros por noite para o quarto do casal. Os voos passam de 7 para 6 buscas por dia, e a busca liberada vai para os hotéis, sem plano pago.
+
+| Parte | Como é |
+|---|---|
+| Coleta | `Voos_Italia_Hoteis_Coleta`, 1 busca por dia às 06:10 no Google Hotéis (SerpApi). Uma cidade por vez, a que está há mais tempo sem busca: as 7 se renovam em 1 semana |
+| Cidades | Roma, Nápoles, Sorrento, Matera, Polignano a Mare, Veneza e Florença, com as noites do roteiro (13.6). Cidade com zero noite na duração escolhida não é buscada |
+| Datas | A saída do **meio do período salvo** e a duração principal. Datas fixas para o histórico comparar sempre a mesma estadia; se o período mudar, começa outra série e a antiga fica |
+| Pedido | 2 adultos, euros, nota 4,0 ou mais (de 5), cancelamento grátis, do mais barato para o mais caro |
+| Faixa | Por cidade, em `voos.hotel_faixas`, começando em até 100 euros. Vale na leitura, pela diária, e por isso se aplica também ao que já foi coletado |
+| Histórico | `voos.hotel_precos`: hotel, diária, total, nota, link e datas de cada busca. Só insert |
+| Página | `/webhook/voos-italia-hoteis`. O token do painel vê e filtra; o de escrita do formulário também salva a faixa. Não gasta cota |
+| Cota | (6 + 1) × 31 + 8 = 225 por mês, com a mesma trava de 25 restantes. Sem repetição quando a busca falha |
+
+- **O teto da faixa não vai no pedido.** A documentação da SerpApi (consultada em 27/12/2026) não diz se `max_price` é por noite ou pelo total. Pedindo do mais barato para o mais caro, os hotéis da faixa vêm primeiro de qualquer jeito.
+- **Limite conhecido:** cada busca traz só a primeira página, cerca de 20 hotéis. Se quase todos ficarem bem abaixo da faixa, subir o preço mínimo faz a próxima coleta começar dali.
+- Hostel (pelo nome), preço absurdo e total que não bate com a diária são gravados como inválidos e ficam fora da página.
+- **A conferir na primeira busca real:** o formato da resposta para outubro de 2027 e quantos hotéis já têm preço em cada cidade. As respostas usadas nos testes são sintéticas.
+- **Fora desta parte:** alerta de queda no WhatsApp, Airbnb e a soma da hospedagem no custo do roteiro.
