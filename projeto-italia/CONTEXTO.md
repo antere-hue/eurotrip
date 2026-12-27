@@ -5,7 +5,7 @@ Documento de contexto do projeto. Serve de base para as próximas conversas: o q
 ## 1. A viagem
 
 - **Quem:** 2 adultos (Rodrigo e Fabi), saindo de São Paulo (GRU).
-- **Quando:** outubro de 2027, 10 dias na Itália. Idas monitoradas entre 01 e 21/10/2027.
+- **Quando:** outubro de 2027, com duração flexível (10 dias é o ponto de partida; ver a seção 13 da especificação). Idas monitoradas entre 01 e 21/10/2027.
 - **Roteiro base** (`roteiro-italia-roma-sul_10.html`):
 
 | Dias | Onde | Noites | Como chega |

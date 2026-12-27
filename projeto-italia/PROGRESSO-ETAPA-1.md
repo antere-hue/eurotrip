@@ -964,6 +964,10 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
    O `type=3` com volta pelo Sul fica para depois do passo 8.
 7. ~~Corrigir a `Nota` do W4 no ar~~ — feito no passo 7. ~~Descrição do W4~~ — gravada no passo 8 (C).
 
+8. **Duração flexível (especificação v14, seção 13, 27/12/2026): só desenho, nada gravado no n8n nem no banco.**
+   O período passa a ser do Rodrigo, e painel, roteiro, histórico e coleta seguem a escolha. Falta ele aprovar o desenho;
+   a construção segue a ordem de 13.9, e a parte do W6 espera a decisão sobre o PR #7.
+
 ## Para os próximos passos
 
 - Passo 8: ativar o W2, ligar o `ENVIAR_ALERTAS` do W1 e desativar o monitor antigo, no mesmo dia.
