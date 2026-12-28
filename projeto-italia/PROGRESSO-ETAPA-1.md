@@ -999,8 +999,10 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
 
    Conferido por leitura direta: md5 de todos os nós (com as credenciais) e das conexões igual ao repositório, os quatro
    ativos e com a versão publicada. A coleta das 18h já rodou na versão nova: 6 consultas ao Aviasales gravadas, W4 sem execução.
-   **Ainda não visto ao vivo:** as páginas do painel e do formulário (o host não abre da sessão), as buscas da SerpApi
-   (parada desde 26/12 às 04h) e o resumo das 7h de 28/12.
+   **Primeira noite, conferida em 28/12/2026 às 07h10 (SP):** resumo das 7h com sucesso; painel aberto 2 vezes às 7h, com sucesso;
+   Aviasales em todas as horas, com as chamadas de novembro às 04h; última execução do formulário às 01h39, com sucesso. Nenhum
+   erro novo no W1, W2, W3 e W6, e o W4 não foi chamado. O visual das páginas não foi visto daqui (o host não abre da sessão).
+   **SerpApi ainda parada** (nenhuma busca de voo desde 26/12 às 04h): o rodízio de durações pelo Google ainda não rodou.
    O "menor já visto" de GRU⇄FCO passou de R$ 9.708 (R$ 4.854/pp) para R$ 10.049 (R$ 5.025/pp), porque agora olha só a duração principal (10 dias).
 
    | Parte | Onde | Prova |
