@@ -1028,3 +1028,23 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
 O token do conector Cloudfy tem `postgres:read`, `n8n:read` e `n8n:write`. Sem
 `postgres:write`, toda escrita no banco passa por um nó Postgres de um workflow do
 n8n.
+
+## Pesquisa de hotéis (pedido de 27/12/2026): **no ar em 27/12/2026**
+
+- Aprovado pelo Rodrigo em 27/12/2026: tirar 1 busca de voo, construir e pôr no ar depois de testar, junto com a duração flexível.
+- Código em `workflows/src/hoteis/`; gera `Voos_Italia_Hoteis_Coleta`, `Voos_Italia_Hoteis_Pagina` e `ZZ_Voos_Hoteis_Tabelas`. Especificação: seção 14.
+- Testes: `node workflows/src/hoteis/test_hoteis.js` (16/16) e um ensaio de 21 dias num Postgres 16 local (migração, coleta, falha, página, salvar a faixa, troca de período e desfazer).
+- Ordem no ar: duração flexível (banco v14d, W1, W3, W2, W6); depois o ZZ das tabelas, a coleta e a página de hotéis.
+- Gravada com o clique do Rodrigo ("Gravar agora", 17h45 SP), depois da duração flexível:
+
+  | No ar | Versão | Desfazer |
+  |---|---|---|
+  | Banco (`ZZ_Voos_Hoteis_Tabelas` `wTwBFxtKnrcRwdFM`, execução 230554, 18h22, arquivado) | `migracao_hoteis` | `migracao_hoteis_desfazer.sql` |
+  | `Voos_Italia_Hoteis_Coleta` `AtnkmJAGDXpXUDy1`, 12 nós, todo dia às 06:10 | `ce215ac4` | desativar |
+  | `Voos_Italia_Hoteis_Pagina` `WGwKLHRsfXJ8kyxS`, 13 nós, `/webhook/voos-italia-hoteis` | `8e601586` | desativar |
+
+- Conferido por leitura direta: md5 de todos os nós (com as credenciais) e das conexões igual ao repositório, os dois ativos com a
+  versão publicada, W4 como aviso de erro, tag VIAGEM, GET e POST da página registrados; 7 cidades na faixa de até € 100, nota 4,0.
+  As consultas da coleta e da página rodaram em modo só leitura no banco real.
+- **Ainda não visto ao vivo:** a página aberta (o host não abre da sessão) e a primeira busca real de hotel. A SerpApi não registra
+  busca desde 26/12; enquanto a trava da cota valer, a coleta das 06:10 termina sem buscar e sem erro.
