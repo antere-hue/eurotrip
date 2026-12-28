@@ -2,30 +2,12 @@
 // até a tela de pagamento e registra o preço aqui. Só uma linha de voos.confirmacoes pode virar 🟢 (item 2); o W1
 // lê as confirmações da última hora e manda o alerta, o W2 e o W3 mostram no resumo e no painel.
 //
-// Este arquivo é colado inteiro nos Code nodes do W6. Sem require; nenhum número de regra aqui (tudo vem de cfg);
+// Este arquivo é colado inteiro nos Code nodes do W6. Usa o PaginaBase (pagina_base.js), colado antes; nenhum número de regra aqui (tudo vem de cfg);
 // nenhum segredo. A página nunca escreve o token: o formulário manda o POST para a própria URL (sem action).
 
-const ConfirmacaoForm = (function () {
+const ConfirmacaoForm = (function (B) {
+  const { SAO_PAULO, ITALIA, OUTROS, nomeDe, esc, reais, moldura, tabela } = B;
   const SP = ['GRU', 'VCP', 'CGH'];
-  // Legenda do topo da página: [sigla, aeroporto, o que fica perto]. Os de volta aceitos vêm de cfg.rotas_retorno.
-  const SAO_PAULO = [['GRU', 'Guarulhos', 'São Paulo'], ['VCP', 'Viracopos', 'Campinas'], ['CGH', 'Congonhas', 'São Paulo']];
-  const ITALIA = [
-    ['FCO', 'Roma Fiumicino', 'Roma (o principal, onde o voo chega)'],
-    ['NAP', 'Nápoles', 'Nápoles, Pompeia, Sorrento, Capri e Costa Amalfitana'],
-    ['BRI', 'Bari', 'Polignano a Mare, Alberobello e Matera'],
-    ['BDS', 'Brindisi', 'Ostuni, Lecce e o sul da Puglia'],
-  ];
-  const OUTROS = [
-    ['CIA', 'Roma Ciampino', 'Roma (voos dentro da Europa)'],
-    ['QSR', 'Salerno', 'Costa Amalfitana e Paestum'],
-    ['FLR', 'Florença', 'Florença'],
-    ['PSA', 'Pisa', 'Pisa e Florença'],
-    ['VCE', 'Veneza Marco Polo', 'Veneza'],
-  ];
-  const nomeDe = (sigla) => { const x = SAO_PAULO.concat(ITALIA, OUTROS).find((l) => l[0] === sigla); return x ? x[1] : sigla; };
-  const esc = (t) => String(t === null || t === undefined ? '' : t)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  const reais = (v) => 'R$ ' + Math.round(Number(v)).toLocaleString('pt-BR');
   const marcado = (v) => v === true || v === 'on' || v === 'sim' || v === '1' || v === 'true';
   const iata = (v) => String(v || '').trim().toUpperCase();
   const dia = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '').trim()) ? String(v).trim() : null);
@@ -91,8 +73,7 @@ const ConfirmacaoForm = (function () {
 
     const preco = valor(b.preco_total);
     if (preco === null || preco < 1000 || preco > 100000) erros.push('Preço total para 2, em reais, entre R$ 1.000 e R$ 100.000.');
-    const onde = String(b.onde || '').trim().slice(0, 80);
-    if (!onde) erros.push('Diga onde simulou (companhia ou agência).');
+    const onde = String(b.onde || '').trim().slice(0, 80) || 'site não informado';
 
     const quando = horaSP(b.coletado_em) || null;
     const agoraMs = new Date(agora).getTime();
@@ -115,33 +96,17 @@ const ConfirmacaoForm = (function () {
     return { ok: erros.length === 0, erros, avisos, linha };
   }
 
-  const CSS = 'body{margin:0;background:#F7F5F1;color:#1B1E27;font:15px/1.45 -apple-system,Segoe UI,Roboto,sans-serif}' +
-    'header{background:#3A34D6;color:#fff;padding:14px 18px}header h1{margin:0;font-size:19px}header p{margin:2px 0 0;opacity:.85;font-size:13px}' +
-    'main{max-width:640px;margin:0 auto;padding:6px 14px 30px}section{background:#fff;border-radius:10px;padding:12px 14px;margin:12px 0}' +
-    'label{display:block;margin:8px 0 2px;font-size:14px}input,select,textarea{font:inherit;padding:6px;border:1px solid #ccc;border-radius:6px;width:100%;box-sizing:border-box}' +
-    'input[type=checkbox]{width:auto;margin-right:6px}.lado{display:flex;gap:10px}.lado>div{flex:1}button{margin-top:14px;font:inherit;padding:10px 16px;border:0;border-radius:8px;background:#3A34D6;color:#fff}' +
-    '.erro{color:#DC2626}.aviso{color:#D9822B}.ok{color:#12786B}small{color:#666}' +
-    'h2{font-size:16px;margin:4px 0 6px}h3{font-size:14px;margin:14px 0 4px}ol{margin:0;padding-left:20px}li{margin:4px 0}' +
-    'table{border-collapse:collapse;width:100%;font-size:14px}td{padding:5px 8px 5px 0;border-top:1px solid #eee;vertical-align:top}td:first-child{font-weight:700;width:44px}';
-
-  function moldura(corpo) {
-    return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>Confirmar preço · Itália Out/2027</title><style>' + CSS + '</style></head><body>' +
-      '<header><h1>✍️ Confirmar preço · Itália Out/2027</h1><p>Simulação de compra para 2, até a tela de pagamento. Link pessoal de escrita: não repasse.</p></header><main>' + corpo + '</main></body></html>';
-  }
-
   // Fica sempre no topo da página do formulário, também quando volta com erro.
   function explicacao(cfg, temErro) {
     const L = cfg.limites_duros, N = cfg.confirmacao_noites;
     const br = (d) => d.split('-').reverse().join('/');
-    const tabela = (ls) => '<table>' + ls.map((l) => '<tr><td>' + esc(l[0]) + '</td><td>' + esc(l[1]) + '<br><small>' + esc(l[2]) + '</small></td></tr>').join('') + '</table>';
     return '<section id="como"><h2>Como preencher</h2>' +
       (temErro ? '<p class="erro"><b>O registro não foi feito.</b> <a class="erro" href="#erros">Veja o que corrigir</a>, logo abaixo da legenda.</p>' : '') +
       '<ol><li><b>Simule a compra</b> no site da companhia ou da agência, para 2 pessoas e com 1 mala de 23 kg para cada uma. Vá até a tela de pagamento e pare: não precisa pagar.</li>' +
       '<li><b>Rota:</b> escolha por qual cidade vocês voltam. A ida é sempre para Roma.</li>' +
       '<li><b>Datas:</b> ida de ' + esc(br(L.ida_de)) + ' a ' + esc(br(L.ida_ate)) + '; volta de ' + N.min + ' a ' + N.max + ' dias depois da ida.</li>' +
       '<li><b>Aeroportos:</b> use a sigla de 3 letras que aparece na passagem. A legenda está logo abaixo.</li>' +
-      '<li><b>Preço:</b> o total para as 2 pessoas, em reais, com todas as taxas. Diga também em qual site viu.</li>' +
+      '<li><b>Preço:</b> o total para as 2 pessoas, em reais, com todas as taxas. O site é opcional.</li>' +
       '<li><b>Marque as 3 caixas</b> do fim (2 passageiros, taxas e mala). Sem elas o preço não é registrado.</li></ol>' +
       '<h2 style="margin-top:16px">Legenda dos aeroportos</h2>' +
       '<h3>Itália: os que o formulário usa</h3>' + tabela(ITALIA) +
@@ -164,7 +129,7 @@ const ConfirmacaoForm = (function () {
     const txt = (nome, extra) => '<input name="' + nome + '" value="' + esc(v[nome] || '') + '"' + (extra || '') + '>';
     const rota = v.rota || rotas[0];
     const er = (erros || []).length ? '<section class="erro" id="erros"><b>Não registrei. Corrija:</b><br>' + erros.map(esc).join('<br>') + '</section>' : '';
-    return moldura(explicacao(cfg, !!er) + er + '<section><form method="post">' +
+    return moldura(explicacao(cfg, !!er) + er + '<section><form method="post"><input type="hidden" name="acao" value="registrar">' +
       '<label>Rota</label>' + sel('rota', rotas.map(textoRota), rota) +
       '<div class="lado"><div><label>Ida</label><input type="date" name="data_ida" min="' + L.ida_de + '" max="' + L.ida_ate + '" value="' + esc(v.data_ida || '') + '"></div>' +
       '<div><label>Volta</label><input type="date" name="data_volta" value="' + esc(v.data_volta || '') + '"></div></div>' +
@@ -174,7 +139,7 @@ const ConfirmacaoForm = (function () {
       chk('retorno_separado', 'Retorno com bilhetes separados (autotransferência)') +
       '<label>Conexão entre os bilhetes, em minutos <small>(só se separado)</small></label>' + txt('conexao_separada_min', ' inputmode="numeric"') +
       '<label>Preço total para 2, em reais, na tela de pagamento</label>' + txt('preco_total', ' inputmode="decimal" placeholder="9.850,00"') +
-      '<label>Onde (companhia ou agência)</label>' + txt('onde', ' maxlength="80"') +
+      '<label>Onde viu <small>(opcional)</small></label>' + txt('onde', ' maxlength="80"') +
       '<label>Hora da tela de pagamento (São Paulo)</label><input type="datetime-local" name="coletado_em" value="' + esc(v.coletado_em || agoraSP(agora)) + '">' +
       chk('passageiros_2', '2 passageiros') + chk('inclui_taxas', 'Com todas as taxas') + chk('bagagem_23kg_pp', '1 mala de 23 kg por pessoa incluída') +
       '<label>Observação <small>(opcional)</small></label><textarea name="observacao" maxlength="300" rows="2">' + esc(v.observacao || '') + '</textarea>' +
@@ -187,7 +152,7 @@ const ConfirmacaoForm = (function () {
     return moldura('<section class="ok"><h2>✅ Registrado (nº ' + esc(id) + ')</h2><p>' + esc(linha.rota) + ' · ' + esc(linha.data_ida.split('-').reverse().join('/')) + ' → ' +
       esc(linha.data_volta.split('-').reverse().join('/')) + ' · <b>' + esc(reais(linha.preco_total)) + '</b> (' + esc(reais(linha.preco_total / 2)) + '/pp) · ' + esc(linha.onde) + '</p>' +
       ((avisos || []).length ? '<p class="aviso">' + avisos.map(esc).join('<br>') + '</p>' : '') +
-      '<p>Se passar nas regras, o alerta 🟢 chega no WhatsApp na virada da hora. Para registrar outra, recarregue a página.</p></section>');
+      '<p>Se passar nas regras, o alerta 🟢 chega no WhatsApp na virada da hora. Para pesquisar ou registrar outro, abra o link de novo.</p></section>');
   }
 
   function falhou() {
@@ -195,6 +160,6 @@ const ConfirmacaoForm = (function () {
   }
 
   return { validar, form, registrado, falhou, valor, horaSP };
-})();
+})(typeof PaginaBase !== 'undefined' ? PaginaBase : require('./pagina_base.js'));
 
 if (typeof module !== 'undefined' && module.exports) module.exports = ConfirmacaoForm;
