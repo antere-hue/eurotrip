@@ -98,8 +98,9 @@ const Pesquisa = (function () {
   }
   const TITULO = ['🔎 Pesquisar voos · Itália Out/2027', 'Histórico e preço de agora, para 2 pessoas. Link pessoal: não repasse.'];
 
-  function form(cfg, valores, erros, F) {
-    return F.moldura('<section id="como">' + ajuda(cfg, F) + '</section>' + campos(cfg, valores || {}, F, erros) + registrar(F, valores), TITULO[0], TITULO[1]);
+  // extra: o que entra no fim da página inicial (o acesso ao período da viagem e aos hotéis).
+  function form(cfg, valores, erros, F, extra) {
+    return F.moldura('<section id="como">' + ajuda(cfg, F) + '</section>' + campos(cfg, valores || {}, F, erros) + registrar(F, valores) + (extra || ''), TITULO[0], TITULO[1]);
   }
 
   // As ofertas do Aviasales separadas: exatas (a data pedida) e próximas (outras datas do mês, viagem de N.min a N.max dias).

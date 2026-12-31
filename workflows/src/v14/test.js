@@ -6,11 +6,15 @@ const V = require(path.join(__dirname, 'veredito.js'));
 const Fontes = require(path.join(__dirname, 'fontes.js'));
 const Ad = require(path.join(__dirname, 'adaptadores.js'));
 const Cambio = require(path.join(__dirname, 'cambio.js'));
+const Periodo = require(path.join(__dirname, 'periodo.js'));
+global.Periodo = Periodo;   // nos nodes, o periodo.js vem colado antes do ancoras.js
 const Anc = require(path.join(__dirname, 'ancoras.js'));
 const Al = require(path.join(__dirname, 'alertas.js'));
 const Rot = require(path.join(__dirname, 'roteiros.js'));
 const PA = require(path.join(__dirname, 'painel_acesso.js'));
 const PV = require(path.join(__dirname, 'painel_v14.js'));
+
+const RD = require(path.join(__dirname, 'roteiro_dias.js'));
 
 const T = [];
 const teste = (n, f) => T.push([n, f]);
@@ -156,76 +160,139 @@ teste('item 6: série em BRL e EUR; migrado sem câmbio fica nulo e sinalizado',
 });
 
 // ---------------------------------------------------------------- âncoras e range
-teste('item 10: range nunca sai dos limites duros', () => {
-  assert.deepStrictEqual(Anc.limitarRange({ ida_de: '2027-09-20', ida_ate: '2027-10-30', noites_min: 7, noites_max: 14 }, CFG),
-    { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 11 });
-  assert.deepStrictEqual(Anc.limitarRange({ ida_de: '2027-10-05', ida_ate: '2027-10-12', noites_min: 10, noites_max: 10 }, CFG),
-    { ida_de: '2027-10-05', ida_ate: '2027-10-12', noites_min: 10, noites_max: 10 });
+const PER = Periodo.salvo(null, CFG);
+const per = (x) => Periodo.salvo(Object.assign({}, PER, x), CFG);
+const diaMais = (d, n) => Periodo.soma(d, n);
+const dow = (d) => new Date(d + 'T12:00:00Z').getUTCDay();
+
+teste('período: o valor inicial é 01 a 21/10, 9 a 15 dias, principal 10, e o salvo nunca sai do limite técnico', () => {
+  assert.deepStrictEqual(PER, { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 15, dias_principal: 10 });
+  assert.deepStrictEqual(Periodo.salvo({ ida_de: '2027-09-20', ida_ate: '2027-10-30', noites_min: 1, noites_max: 90, dias_principal: 200 }, CFG),
+    { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 3, noites_max: 30, dias_principal: 30 });
+  assert.deepStrictEqual(Periodo.voltas(PER), { de: '2027-10-10', ate: '2027-11-05' });
+  const L = CFG.limites_duros, J = CFG.janelas;
+  assert.deepStrictEqual(J.volta, { de: diaMais(L.ida_de, L.noites_min), ate: diaMais(L.ida_ate, L.noites_max) });
+  assert.deepStrictEqual(J.rt, L);
 });
-teste('item 10: âncoras padrão são 01, 11 e 21/10 × 10 noites × 4 rotas', () => {
-  const a = Anc.ancorasDoRange(Anc.limitarRange({}, CFG), CFG);
+teste('34: endereço com texto, data de fora, 2 dias, 40 dias ou mínimo maior que o máximo volta para o salvo, com aviso', () => {
+  for (const q of [{ dias_min: 'abc' }, { ida_de: '2027-09-30' }, { ida_ate: '2027-10-22' }, { ida_de: '2027-10-32' }, { dias_min: '2' }, { dias_max: '40' }, { dias_min: '14', dias_max: '12' },
+    { ida_de: '2027-10-10', ida_ate: '2027-10-05' }, { dias: "10'; drop table x" }, { dias_min: '-9' }, { dias: '10.5' }, { ida_de: ['2027-10-01', 'x'] }]) {
+    const v = Periodo.validar(q, PER, CFG);
+    assert.strictEqual(v.ok, false, JSON.stringify(q)); assert.ok(v.erros.length); assert.deepStrictEqual(v.periodo, PER);
+  }
+  assert.deepStrictEqual(Periodo.validar({}, PER, CFG), { ok: true, pediu: false, periodo: PER, erros: [], avisos: [] });
+});
+teste('período: a principal que fica de fora passa para a mais próxima, com aviso', () => {
+  const v = Periodo.validar({ dias_min: '12', dias_max: '14' }, PER, CFG);
+  assert.strictEqual(v.periodo.dias_principal, 12); assert.strictEqual(v.avisos.length, 1); assert.ok(v.avisos[0].includes('12 dias'));
+  assert.strictEqual(Periodo.validar({ dias_min: '5', dias_max: '8' }, PER, CFG).periodo.dias_principal, 8);
+  assert.strictEqual(Periodo.duracao(10), '10 dias (9 noites de hotel)');
+});
+teste('item 10: âncoras do período inicial são 01, 11 e 21/10 × 10 dias × 4 rotas; seguem a duração principal', () => {
+  const a = Anc.ancorasDoRange(PER, CFG);
   assert.deepStrictEqual(a.datas, ['2027-10-01', '2027-10-11', '2027-10-21']); assert.strictEqual(a.ancoras.length, 12); assert.strictEqual(a.noites, 10);
-  const b = Anc.ancorasDoRange({ ida_de: '2027-10-05', ida_ate: '2027-10-09', noites_min: 9, noites_max: 9 }, CFG);
+  const b = Anc.ancorasDoRange(per({ ida_de: '2027-10-05', ida_ate: '2027-10-09', noites_min: 9, noites_max: 9 }), CFG);
   assert.deepStrictEqual(b.datas, ['2027-10-05', '2027-10-07', '2027-10-09']); assert.strictEqual(b.noites, 9);
 });
-teste('item 10: plano do dia tem 7 buscas, todas até 06:00, e cobre as 4 rotas da âncora do dia', () => {
-  const r = Anc.limitarRange({}, CFG);
+teste('item 10: dia comum tem 6 buscas até 05:00 (as 06:00 ficam para os hotéis) e cobre as 4 rotas; em uma semana passa pelas 3 datas', () => {
   const datas = new Set();
   for (let i = 0; i < 7; i++) {
-    const hoje = new Date(Date.parse('2026-12-15') + i * 86400000).toISOString().slice(0, 10);
-    const ds = new Date(hoje + 'T12:00:00Z').getUTCDay();
-    const p = Anc.planoDoDia(hoje, ds, r, [], CFG);
-    assert.ok(p.buscas.length <= 7); assert.ok(p.buscas.every((b) => b.hora <= 6));
+    const hoje = diaMais('2026-12-15', i);
+    const p = Anc.planoDoDia(hoje, dow(hoje), PER, [], CFG, {});
+    assert.strictEqual(p.buscas.length, 6); assert.deepStrictEqual(p.buscas.map((b) => b.hora), [0, 1, 2, 3, 4, 5]);
     if (p.tipo === 'diario') {
       datas.add(p.data_ancora_do_dia);
-      const det = p.buscas.filter((b) => b.modo === 'detalhe' && b.rota);
+      const det = p.buscas.filter((b) => b.motivo === 'âncora do dia');
       assert.deepStrictEqual(det.map((b) => b.rota), CFG.rotas);
       assert.ok(det.filter((b) => b.rota !== 'GRU⇄FCO').every((b) => b.type === 3));
-    } else {
-      assert.ok(p.buscas.every((b) => b.modo === 'calendario'));
-      assert.deepStrictEqual(p.buscas.filter((b) => b.type === 1).map((b) => b.round_trip_days).sort(), [10, 11, 9]);
-    }
+    } else assert.ok(p.buscas.every((b) => b.modo === 'calendario'));
   }
   assert.strictEqual(datas.size, 3);
-  assert.strictEqual(Anc.cabeNaCota(CFG, 31).cabe, true);
+  assert.strictEqual(Anc.cabeNaCota(CFG, 31).total, 186); assert.ok(186 + 31 + CFG.pesquisa.google_max_mes <= CFG.cota_trava, 'voos + hotéis + página de pesquisa passam de 90%');
 });
-teste('viagem de 15 dias: 7 buscas por dia, dia sim, dia não às 06:00 e todo domingo; âncoras seguem em 10 noites', () => {
-  const C = Object.assign({}, CFG, require('./config_dias.js'));
-  const r = Anc.limitarRange({ noites_min: 9, noites_max: 15 }, C);
-  assert.strictEqual(Anc.ancorasDoRange(r, C).noites, 10);
-  const promo = [{ rota: 'GRU⇄FCO', data_ida: '2027-10-05', noites: 10 }, { rota: 'GRU⇄FCO', data_ida: '2027-10-07', noites: 10 }];
-  let com15 = 0; const vistas = new Set();
-  for (let i = 0; i < 28; i++) {
-    const hoje = new Date(Date.parse('2026-12-28') + i * 86400000).toISOString().slice(0, 10);
-    const ds = new Date(hoje + 'T12:00:00Z').getUTCDay();
-    const p = Anc.planoDoDia(hoje, ds, r, promo, C);
-    assert.strictEqual(p.buscas.length, 7); assert.strictEqual(new Set(p.buscas.map((b) => b.hora)).size, 7);
-    const q = p.buscas.filter((b) => b.round_trip_days === 15);
-    com15 += q.length;
-    if (ds === 0) assert.deepStrictEqual(p.buscas.filter((b) => b.type === 1).map((b) => b.round_trip_days), [10, 9, 11, 15]);
-    else p.buscas.filter((b) => b.motivo === 'âncora promovida').forEach((b) => vistas.add(b.data_ida));
-    for (const b of p.buscas.filter((x) => x.perna === 'volta')) assert.deepStrictEqual([b.de, b.ate], [C.janelas.volta.de, C.janelas.volta.ate]);
-  }
-  assert.strictEqual(com15, 16);          // 4 domingos + 12 dos 24 dias comuns
-  assert.strictEqual(vistas.size, 2);     // as duas promovidas continuam no rodízio
-  // com o range antigo (9 a 11) nada muda
-  assert.ok(Anc.planoDoDia('2026-12-29', 2, Anc.limitarRange({ noites_max: 11 }, C), [], C).buscas.every((b) => b.round_trip_days !== 15));
+teste('32: 1, 7 e 16 durações: nunca mais de 6 buscas de voo por dia, uma por hora, e nenhuma duração do período esquecida', () => {
+  const rodar = (p, dias) => {
+    const ultimos = {}, vistas = {};
+    for (let i = 0; i < dias; i++) {
+      const hoje = diaMais('2026-12-28', i), antes = Object.assign({}, ultimos);
+      const plano = Anc.planoDoDia(hoje, dow(hoje), p, [], CFG, antes);
+      assert.ok(plano.buscas.length <= 6); assert.strictEqual(new Set(plano.buscas.map((b) => b.hora)).size, plano.buscas.length);
+      for (const b of plano.buscas) {
+        if (b.type === 1 && b.modo === 'calendario') {
+          assert.ok(b.round_trip_days >= p.noites_min && b.round_trip_days <= p.noites_max);
+          ultimos[b.round_trip_days] = hoje + 'T09:00:00Z'; (vistas[b.round_trip_days] = vistas[b.round_trip_days] || []).push(i);
+        }
+        if (b.perna === 'volta') assert.deepStrictEqual([b.de, b.ate], [Periodo.voltas(p).de, Periodo.voltas(p).ate]);
+      }
+    }
+    return vistas;
+  };
+  const maiorEspera = (v, total) => Math.max(...Object.values(v).map((xs) => Math.max(...xs.concat(total).map((x, i) => x - (i ? xs[i - 1] : 0)))));
+  const um = rodar(per({ noites_min: 12, noites_max: 12 }), 28); assert.deepStrictEqual(Object.keys(um), ['12']); assert.strictEqual(um[12].length, 28);
+  const sete = rodar(per({}), 56); assert.strictEqual(Object.keys(sete).length, 7); assert.ok(maiorEspera(sete, 56) <= 12, 'espera ' + maiorEspera(sete, 56));
+  const v16 = rodar(per({ noites_min: 5, noites_max: 20 }), 84); assert.strictEqual(Object.keys(v16).length, 16); assert.ok(maiorEspera(v16, 84) <= 24, 'espera ' + maiorEspera(v16, 84));
+  assert.deepStrictEqual(Anc.estimativaRodizio(per({ noites_min: 9, noites_max: 15 }), CFG).dias, 7);
+  assert.deepStrictEqual(Anc.estimativaRodizio(per({ noites_min: 5, noites_max: 20 }), CFG).dias, 18);
 });
-teste('item 10: estreitar o range concentra as buscas dentro dele', () => {
-  const p = Anc.planoDoDia('2026-12-15', 2, { ida_de: '2027-10-05', ida_ate: '2027-10-09', noites_min: 9, noites_max: 10 }, [], CFG);
-  for (const b of p.buscas) {
-    if (b.data_ida) assert.ok(b.data_ida >= '2027-10-05' && b.data_ida <= '2027-10-09');
-    if (b.modo === 'calendario' && b.type === 1) assert.ok(b.de >= '2027-10-05' && b.ate <= '2027-10-09');
-    if (b.noites) assert.ok(b.noites >= 9 && b.noites <= 10);
+teste('13.5: domingo com 7 durações e com uma só (as vagas vão para as voltas pelo Sul)', () => {
+  const dom = (p, u) => Anc.planoDoDia('2027-01-03', 0, p, [], CFG, u || {}).buscas.map((b) => b.hora + ' ' + (b.round_trip_days || b.rota));
+  assert.deepStrictEqual(dom(PER), ['0 10', '1 9', '2 11', '3 12', '4 GRU→FCO', '5 FCO→GRU']);
+  assert.deepStrictEqual(dom(PER, { 9: '2026-12-27T04:00:00Z', 11: '2026-12-27T05:00:00Z', 12: '2026-12-27T06:00:00Z' }), ['0 10', '1 13', '2 14', '3 15', '4 GRU→FCO', '5 FCO→GRU']);
+  assert.deepStrictEqual(dom(per({ noites_min: 10, noites_max: 10 })), ['0 10', '1 NAP→GRU', '2 BRI→GRU', '3 BDS→GRU', '4 GRU→FCO', '5 FCO→GRU']);
+});
+teste('29: com uma duração só, a vez das outras durações vira detalhe', () => {
+  for (let i = 0; i < 12; i++) {
+    const hoje = diaMais('2026-12-28', i), p = Anc.planoDoDia(hoje, dow(hoje), per({ noites_min: 13, noites_max: 13 }), [], CFG, {});
+    if (p.tipo === 'diario') { assert.strictEqual(p.buscas.length, 6); assert.ok(p.buscas[1].modo === 'detalhe' || p.buscas[1].type === 2); }
   }
+});
+teste('13.5: toda semana há ida e volta pelo Sul com até 48 h entre elas, e as 3 voltas do Sul se revezam', () => {
+  const pernas = [];
+  for (let i = 0; i < 84; i++) { const hoje = diaMais('2026-12-27', i); for (const b of Anc.planoDoDia(hoje, dow(hoje), PER, [], CFG, {}).buscas) if (b.perna) pernas.push({ t: i * 24 + b.hora, rota: b.rota, perna: b.perna }); }
+  const pares = new Set(), semanas = new Set();
+  for (const v of pernas.filter((x) => x.perna === 'volta')) for (const a of pernas.filter((x) => x.perna === 'ida')) if (Math.abs(v.t - a.t) <= 45) { pares.add(v.rota); if (v.rota !== 'FCO→GRU') semanas.add(Math.floor(v.t / 168)); }
+  assert.deepStrictEqual(Array.from(pares).sort(), ['BDS→GRU', 'BRI→GRU', 'FCO→GRU', 'NAP→GRU']); assert.strictEqual(semanas.size, 12);
+});
+teste('item 10: as promovidas entram no rodízio', () => {
+  const promo = [{ rota: 'GRU⇄FCO', data_ida: '2027-10-05', noites: 10 }, { rota: 'GRU⇄FCO', data_ida: '2027-10-07', noites: 10 }], vistas = new Set();
+  for (let i = 0; i < 28; i++) { const hoje = diaMais('2026-12-28', i); Anc.planoDoDia(hoje, dow(hoje), PER, promo, CFG, {}).buscas.filter((b) => b.motivo === 'âncora promovida').forEach((b) => vistas.add(b.data_ida)); }
+  assert.strictEqual(vistas.size, 2);
+});
+teste('item 10: estreitar o período concentra as buscas dentro dele', () => {
+  for (const d of ['2026-12-15', '2026-12-16', '2026-12-20']) {
+    for (const b of Anc.planoDoDia(d, dow(d), per({ ida_de: '2027-10-05', ida_ate: '2027-10-09', noites_min: 9, noites_max: 10 }), [], CFG, {}).buscas) {
+      if (b.data_ida) assert.ok(b.data_ida >= '2027-10-05' && b.data_ida <= '2027-10-09');
+      if (b.modo === 'calendario') assert.ok(b.de >= '2027-10-05' && b.ate <= '2027-10-19');
+      if (b.noites || b.round_trip_days) assert.ok([9, 10].includes(b.noites || b.round_trip_days));
+    }
+  }
+});
+teste('35: roteiro de 3 a 30 dias, nas 2 opções: noites somam dias − 1, dias com data e a última é a da volta', () => {
+  for (const o of [1, 2]) for (let d = 3; d <= 30; d++) {
+    const r = RD.montar(o, d, '2027-10-14', RD.aeroportosDaOpcao(o, d)[0]);
+    assert.strictEqual(r.paradas.reduce((s, p) => s + p.noites, 0), d - 1, o + '/' + d);
+    assert.strictEqual(r.programa.length, d); assert.strictEqual(r.programa[0].data, '2027-10-15');
+    assert.strictEqual(r.programa[d - 1].data, r.volta); assert.strictEqual(r.volta, diaMais('2027-10-14', d));
+    r.paradas.reduce((ant, p) => { assert.strictEqual(p.checkin, ant); return p.checkout; }, '2027-10-15');
+    assert.ok(r.programa.every((x) => x.titulo && x.texto)); assert.strictEqual(r.livres, Math.max(0, d - 15));
+    if (d <= 4) assert.deepStrictEqual(r.paradas.map((p) => p.cidade), ['Roma']);
+    assert.ok(RD.mapa(r).startsWith('<svg') && !/NaN|undefined/.test(RD.mapa(r)));
+  }
+  assert.deepStrictEqual(RD.montar(1, 10, '2027-10-01', 'BRI').paradas.map((p) => p.noites), [3, 1, 3, 1, 1]);
+});
+teste('36: opção 1 com 7 dias: sem Matera nem Puglia, e sem volta por Bari ou Brindisi', () => {
+  assert.deepStrictEqual(RD.montar(1, 7, '2027-10-14', 'NAP').paradas.map((p) => p.cidade), ['Roma', 'Nápoles', 'Sorrento']);
+  assert.deepStrictEqual(Object.values(RD.rotasDaOpcao(1, 7, CFG.rotas_retorno)), ['FCO', 'NAP']);
+  assert.deepStrictEqual(Object.values(RD.rotasDaOpcao(1, 8, CFG.rotas_retorno)), ['FCO', 'NAP', 'BRI', 'BDS']);
+  assert.deepStrictEqual(Object.values(RD.rotasDaOpcao(2, 12, CFG.rotas_retorno)), ['FCO']);
 });
 teste('item 10: promoção só com >= 10% abaixo da âncora, dentro do range, até 2', () => {
   const mapa = [{ data_ida: '2027-10-05', noites: 10, rota: 'GRU⇄FCO', preco_total: 8900, eh_ancora: false },
     { data_ida: '2027-10-07', noites: 10, rota: 'GRU⇄FCO', preco_total: 9100, eh_ancora: false },
     { data_ida: '2027-10-11', noites: 10, rota: 'GRU⇄FCO', preco_total: 8000, eh_ancora: true }];
-  const s = Anc.sugerirPromocao(mapa, { 'GRU⇄FCO': 10000 }, 0, Anc.limitarRange({}, CFG), CFG);
+  const s = Anc.sugerirPromocao(mapa, { 'GRU⇄FCO': 10000 }, 0, PER, CFG);
   assert.strictEqual(s.length, 1); assert.strictEqual(s[0].data_ida, '2027-10-05'); assert.ok(s[0].motivo.includes('do zero'));
-  assert.strictEqual(Anc.sugerirPromocao(mapa, { 'GRU⇄FCO': 10000 }, 2, Anc.limitarRange({}, CFG), CFG).length, 0);
+  assert.strictEqual(Anc.sugerirPromocao(mapa, { 'GRU⇄FCO': 10000 }, 2, PER, CFG).length, 0);
 });
 
 // ---------------------------------------------------------------- alertas
@@ -264,10 +331,19 @@ teste('item 9: negação igual, motivo só no registro, aviso de vencimento, pai
   assert.strictEqual(PA.consultaPermitida('update voos.config_range set ida_de = now()'), false);
   assert.strictEqual(PA.consultaPermitida('insert into voos.ofertas values (1)'), false);
 });
-teste('item 10: mapa de calor tem 21 × 3 células e marca as âncoras', () => {
-  const h = PV.mapaCalor([{ data_ida: '2027-10-11', noites: 10, preco_total: 9000, rota: 'GRU⇄FCO', cias: ['TAP'], escalas: 1, bilhetes: 1, coletado_em: 'x', eh_ancora: true }], CFG.limites_duros);
-  assert.strictEqual((h.match(/class="cel"/g) || []).length, 63); assert.ok(h.includes('stroke="#1B1E27"'));
+teste('item 10: mapa de calor tem 21 saídas × as durações do período e marca as âncoras', () => {
+  const h = PV.mapaCalor([{ data_ida: '2027-10-11', noites: 10, preco_total: 9000, rota: 'GRU⇄FCO', cias: ['TAP'], escalas: 1, bilhetes: 1, coletado_em: '2027-04-10T09:00:00Z', eh_ancora: true }], CFG.periodo_inicial, CFG.periodo_inicial, CFG, '2027-04-10T10:00:00Z');
+  assert.strictEqual((h.match(/class="cel"/g) || []).length, 21 * 7); assert.ok(h.includes('stroke="#1B1E27"'));
   assert.ok(!/<script src=/.test(h));
+});
+
+teste('37: nenhuma duração fixa no código: os números só existem na configuração (e no valor inicial do banco)', () => {
+  const fs = require('fs');
+  for (const n of ['periodo', 'ancoras', 'planejamento_v14', 'painel_v14', 'painel_pagina_v14', 'painel_acesso', 'resumo_v14', 'pesquisa', 'confirmacao', 'montar_w1_v14', 'montar_w2_v14', 'montar_w3_v14', 'montar_w6']) {
+    const t = fs.readFileSync(path.join(__dirname, n + '.js'), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|--|- )/.test(l)).join('\n');
+    const m = /(noites|dias_principal|dias_min|dias_max)['"]?\s*(=|==|===|<|>|<=|>=|:|between)\s*(9|1[0-5])\b/.exec(t);
+    assert.ok(!m, n + '.js: ' + (m && m[0]));
+  }
 });
 
 let falhas = 0;

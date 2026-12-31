@@ -1,11 +1,25 @@
-// v14/resumo_v14.js — o resumo v14 por rota (item 7), como função: o mesmo cálculo do 05_ranking_veredito do W2 v14,
-// para o painel (W3) mostrar o mesmo texto. O teste v14/test_w3.js confere que os dois dão o mesmo resultado.
-// Precisa de VereditoV14, AlertasV14 e LinkOferta colados antes. Sem require; nenhum número de regra aqui (tudo vem de cfg).
-//   o: saída do 03_ler_ofertas_janela do W2 v14 (fim_utc, hoje, rotas, candidatas, confirmacoes, serie, variacao)
+// v14/resumo_v14.js — o resumo v14 por rota (item 7), como função: colado no 05_ranking_veredito do W2 e no 05_montar_html
+// do painel (W3), para os dois darem o mesmo resultado.
+// O veredito é só da duração principal (13.4). Outra duração do período, quando mais barata, sai numa linha de
+// informação, sem cor e sem alerta (13.7).
+// Precisa de Periodo, VereditoV14, AlertasV14 e LinkOferta colados antes. Sem require; nenhum número de regra aqui (tudo vem de cfg).
+//   o: saída do 03_ler_ofertas_janela do W2 v14 (fim_utc, hoje, rotas, candidatas, confirmacoes, serie, variacao, periodo, outras)
 //   r: saída do 04_ler_referencias do W2 v14 (cota, falhas, horas, painel_segredo, painel_vence_em_dias)
+//   finais: linhas de rodapé que só o W2 tem (os links pessoais)
 
 const ResumoV14 = (function () {
-  function montar(o, r, cfg) {
+  // A melhor oferta do período fora da duração principal: passa na qualidade e custa menos que a melhor da principal.
+  function melhorOutra(o, linhas, ctx, cfg) {
+    const precos = linhas.map((l) => l.preco_total).filter((v) => v !== null && v !== undefined);
+    const teto = precos.length ? Math.min.apply(null, precos) : Infinity;
+    const x = (o.outras || []).filter((c) => !VereditoV14.avaliar(c, null, ctx, cfg).fora.length)
+      .sort((a, b) => Number(a.preco_total) - Number(b.preco_total))[0];
+    if (!x || !(Number(x.preco_total) < teto)) return null;
+    const dias = Math.floor((Date.parse(ctx.agora) - Date.parse(x.coletado_em)) / 86400000);
+    return Object.assign({}, x, { idade_dias: dias });
+  }
+
+  function montar(o, r, cfg, finais) {
     const ctx = { agora: o.fim_utc, hoje: o.hoje };
     const reais = (v) => 'R$ ' + Math.round(Number(v)).toLocaleString('pt-BR');
     const ddmm = (d) => String(d).slice(0, 10).split('-').reverse().slice(0, 2).join('/');
@@ -38,7 +52,7 @@ const ResumoV14 = (function () {
       const e = boas.find((a) => a.conf && !a.v.so_historico) || boas.find((a) => !a.v.so_historico) || boas[0] || null;
       if (!e) { linhas.push({ rota, preco_total: null }); detalhe.push({ rota, est, variacao_pct, escolhida: null }); continue; }
       const fonteDesat = desat[e.x.fonte] && desat[e.x.fonte].desatualizada === true;
-      const quando = '📅 ' + ddmm(e.x.data_ida) + '→' + ddmm(e.x.data_volta) + ' (' + e.x.noites + ' noites)' + (e.conf ? ' · ✅ confirmado (' + e.x.onde + ')' : '');
+      const quando = '📅 ' + ddmm(e.x.data_ida) + '→' + ddmm(e.x.data_volta) + ' (' + e.x.noites + ' dias)' + (e.conf ? ' · ✅ confirmado (' + e.x.onde + ')' : '');
       const motivos = [quando].concat(separado(e.x) ? ['⚠️ bilhetes separados: sem proteção se perder a conexão'] : [],
         (e.v.motivos || []).filter((m) => m.indexOf(FASE) !== 0));
       linhas.push({ rota, preco_total: Number(e.x.preco_total), cor: e.v.cor, motivos, variacao_pct,
@@ -48,7 +62,15 @@ const ResumoV14 = (function () {
         data_ida: e.x.data_ida, data_volta: e.x.data_volta, veredito: e.v } });
     }
 
+    const outra = melhorOutra(o, linhas, ctx, cfg);
     const extras = [];
+    if (outra) {
+      extras.push('💡 Com ' + outra.noites + ' dias: ' + reais(outra.preco_total) + ' (' + reais(outra.preco_total / 2) + '/pp) · ' + ddmm(outra.data_ida) + ' → ' + ddmm(outra.data_volta) +
+        ' · ' + outra.rota + ' · ' + (outra.confirmacao === 'checkout' ? '✅ confirmado' : 'a confirmar') + (outra.idade_dias >= 1 ? ' · visto há ' + outra.idade_dias + (outra.idade_dias === 1 ? ' dia' : ' dias') : ''));
+    }
+    if (o.periodo) {
+      extras.push('🗓️ Período: ' + Periodo.texto(o.periodo) + '. O veredito é da duração principal.');
+    }
     if (VereditoV14.fase(o.hoje, cfg) === 'observacao') {
       extras.push('🔎 Fase de observação até ' + ddmm(cfg.fase_observacao_ate) + '/' + cfg.fase_observacao_ate.slice(0, 4) + ': no máximo 🟡, salvo preço confirmado de até ' + reais(cfg.observacao_excecao_total) + ' (' + reais(cfg.observacao_excecao_total / 2) + '/pp).');
     }
@@ -62,7 +84,8 @@ const ResumoV14 = (function () {
     for (const f of Object.values(desat)) {
       if (f.desatualizada === true) extras.push('⚠️ Fonte ' + f.fonte + ' falhou ' + f.falhas_seguidas + ' coletas seguidas: os preços dela estão desatualizados.');
     }
-    return { data: o.hoje, texto: LinkOferta.noTexto(AlertasV14.resumo07(linhas, extras), linhas), linhas, detalhe };
+    extras.push.apply(extras, finais || []);
+    return { data: o.hoje, melhor_outra: outra, texto: LinkOferta.noTexto(AlertasV14.resumo07(linhas, extras), linhas), linhas, detalhe };
   }
   return { montar };
 })();

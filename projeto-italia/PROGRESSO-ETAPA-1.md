@@ -986,9 +986,35 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
    O `type=3` com volta pelo Sul fica para depois do passo 8.
 7. ~~Corrigir a `Nota` do W4 no ar~~ — feito no passo 7. ~~Descrição do W4~~ — gravada no passo 8 (C).
 
-8. **Duração flexível (especificação v14, seção 13, 27/12/2026): só desenho, nada gravado no n8n nem no banco.**
-   O período passa a ser do Rodrigo, e painel, roteiro, histórico e coleta seguem a escolha. Falta ele aprovar o desenho;
-   a construção segue a ordem de 13.9, e a parte do W6 espera a decisão sobre o PR #7.
+8. **Duração flexível (especificação v14, seção 13): no ar em 27/12/2026.**
+   Gravada com o clique do Rodrigo ("Gravar agora", 17h45 SP). Os hotéis entram em seguida, em outra conversa.
+
+   | No ar | Versão | Antes | Rollback (Cloudfy) |
+   |---|---|---|---|
+   | Banco (`ZZ_Voos_Periodo` `q4guhVCX03DEq67Y`, execução 230494, arquivado) | `migracao_v14d` | — | `migracao_v14d_desfazer.sql` |
+   | W1, 47 nós, 17h58 | `637863c5` | `624f8f1e` | `mws_11tZwJ3k7WP6` |
+   | W3, 24 nós, 18h08 | `4888a34d` | `f308412d` | `mws_rHMbM3YLtBha` |
+   | W2, 13 nós, 18h12 | `2b4c874f` | `537e1500` | `mws_Q3WNFeXmcLsZ` |
+   | W6, 26 nós, 18h19 | `0556d1a9` | `a97adb5a` | `mws_7BR3jsarZZuR` |
+
+   Conferido por leitura direta: md5 de todos os nós (com as credenciais) e das conexões igual ao repositório, os quatro
+   ativos e com a versão publicada. A coleta das 18h já rodou na versão nova: 6 consultas ao Aviasales gravadas, W4 sem execução.
+   **Primeira noite, conferida em 28/12/2026 às 07h10 (SP):** resumo das 7h com sucesso; painel aberto 2 vezes às 7h, com sucesso;
+   Aviasales em todas as horas, com as chamadas de novembro às 04h; última execução do formulário às 01h39, com sucesso. Nenhum
+   erro novo no W1, W2, W3 e W6, e o W4 não foi chamado. O visual das páginas não foi visto daqui (o host não abre da sessão).
+   **SerpApi ainda parada** (nenhuma busca de voo desde 26/12 às 04h): o rodízio de durações pelo Google ainda não rodou.
+   O "menor já visto" de GRU⇄FCO passou de R$ 9.708 (R$ 4.854/pp) para R$ 10.049 (R$ 5.025/pp), porque agora olha só a duração principal (10 dias).
+
+   | Parte | Onde | Prova |
+   |---|---|---|
+   | Período, rodízio e roteiro | `v14/periodo.js`, `ancoras.js`, `roteiro_dias.js`, `config_dias.js` | `v14/test.js` 38 de 38 |
+   | Banco | `migracao_v14d.sql`, `_desfazer.sql`, `ZZ_Voos_Periodo.json` | `prova_v14d.sql` num Postgres 16 local: `ofertas` intacta ao trocar o período; 2 dias recusado pelo `CHECK` |
+   | W1 | 6 buscas de voo por dia, durações em rodízio, novembro no Aviasales | `v14/test_w1.js` 16 de 16 |
+   | W2 | resumo pelo período salvo e linha 💡 | `v14/test_w2.js` 14 de 14 |
+   | W3 | barra do período, histórico por duração, mapa novo, aba Roteiro, link de Hotéis | `v14/test_w3.js` 21 de 21; navegação num navegador local |
+   | W6 | página "Período da viagem" (conferir, salvar, voltar ao anterior) | `v14/test_w6.js` 23 de 23; salvar e voltar no navegador local |
+
+   `node workflows/src/test.js`: 118 de 118.
 
 ## Para os próximos passos
 
@@ -1002,3 +1028,23 @@ Branch `claude/sweet-brown-139kou` do `antere-hue/eurotrip`.
 O token do conector Cloudfy tem `postgres:read`, `n8n:read` e `n8n:write`. Sem
 `postgres:write`, toda escrita no banco passa por um nó Postgres de um workflow do
 n8n.
+
+## Pesquisa de hotéis (pedido de 27/12/2026): **no ar em 27/12/2026**
+
+- Aprovado pelo Rodrigo em 27/12/2026: tirar 1 busca de voo, construir e pôr no ar depois de testar, junto com a duração flexível.
+- Código em `workflows/src/hoteis/`; gera `Voos_Italia_Hoteis_Coleta`, `Voos_Italia_Hoteis_Pagina` e `ZZ_Voos_Hoteis_Tabelas`. Especificação: seção 14.
+- Testes: `node workflows/src/hoteis/test_hoteis.js` (16/16) e um ensaio de 21 dias num Postgres 16 local (migração, coleta, falha, página, salvar a faixa, troca de período e desfazer).
+- Ordem no ar: duração flexível (banco v14d, W1, W3, W2, W6); depois o ZZ das tabelas, a coleta e a página de hotéis.
+- Gravada com o clique do Rodrigo ("Gravar agora", 17h45 SP), depois da duração flexível:
+
+  | No ar | Versão | Desfazer |
+  |---|---|---|
+  | Banco (`ZZ_Voos_Hoteis_Tabelas` `wTwBFxtKnrcRwdFM`, execução 230554, 18h22, arquivado) | `migracao_hoteis` | `migracao_hoteis_desfazer.sql` |
+  | `Voos_Italia_Hoteis_Coleta` `AtnkmJAGDXpXUDy1`, 12 nós, todo dia às 06:10 | `ce215ac4` | desativar |
+  | `Voos_Italia_Hoteis_Pagina` `WGwKLHRsfXJ8kyxS`, 13 nós, `/webhook/voos-italia-hoteis` | `8e601586` | desativar |
+
+- Conferido por leitura direta: md5 de todos os nós (com as credenciais) e das conexões igual ao repositório, os dois ativos com a
+  versão publicada, W4 como aviso de erro, tag VIAGEM, GET e POST da página registrados; 7 cidades na faixa de até € 100, nota 4,0.
+  As consultas da coleta e da página rodaram em modo só leitura no banco real.
+- **Ainda não visto ao vivo:** a página aberta (o host não abre da sessão) e a primeira busca real de hotel. A SerpApi não registra
+  busca desde 26/12; enquanto a trava da cota valer, a coleta das 06:10 termina sem buscar e sem erro.

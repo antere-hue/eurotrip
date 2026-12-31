@@ -1,21 +1,29 @@
-// v14/config_dias.js — a duração da viagem, pedido de 24/12/2026: o formulário aceita volta de até 20 dias depois da ida,
-// e a pesquisa base passa a incluir viagens de 15 dias. "Dias" = data da volta menos data da ida (o mesmo número que o
-// banco chama de noites). Colado no 00_config do W1 e do W6, depois do config.js e do config_extra.js, e vale sobre eles.
-// O W2 e o W3 não precisam dele: leem as âncoras e o range do banco. Sem require, sem segredo.
+// v14/config_dias.js — a duração flexível (decisões 50 a 57 da especificação, seção 13). O período é do Rodrigo e mora no
+// banco (voos.config_range); aqui ficam só o limite técnico, o valor inicial e os números do rodízio.
+// "Dias" = data da volta menos data da ida (a coluna do banco se chama noites). Colado no 00_config do W1, do W2, do W3 e
+// do W6, depois do config.js e do config_extra.js, e vale sobre eles. Sem require, sem segredo.
 
 const CONFIG_DIAS = {
-  // W1: o que a coleta aceita e procura. As âncoras (e o veredito) continuam em 10 noites.
+  // Limite técnico: só contra erro de digitação. O mesmo intervalo está nos CHECK de config_range e ancoras.
+  limites_duros: { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 3, noites_max: 30 },
+  // Vale enquanto o banco não responder com um período salvo.
+  periodo_inicial: { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 15, dias_principal: 10 },
+  // 13.3: a sanidade marca inválido só o que está fora do limite técnico; o período é filtro de leitura.
   janelas: {
-    rt:    { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 15 },
+    rt:    { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 3, noites_max: 30 },
     ida:   { de: '2027-10-01', ate: '2027-10-21' },
-    volta: { de: '2027-10-10', ate: '2027-11-05' },   // 21/10 + 15
+    volta: { de: '2027-10-04', ate: '2027-11-20' },   // 01/10 + 3 e 21/10 + 30
   },
-  limites_duros: { ida_de: '2027-10-01', ida_ate: '2027-10-21', noites_min: 9, noites_max: 15 },
-  noites_varredura: [9, 11, 15],   // domingo: um calendário para cada, além das 10 noites (12 a 14 não gastam busca)
-  noites_base_extra: 15,           // dia comum: calendário às 06:00, dia sim, dia não (reveza com a reconfirmação)
+  confirmacao_noites: { min: 3, max: 30 },            // W6: o que o formulário aceita
 
-  // W6: o que o formulário aceita
-  confirmacao_noites: { min: 9, max: 20 },
+  // 13.5: rodízio das outras durações
+  varredura_outras_duracoes: 3,                       // domingo, das 01:00 às 03:00
+  // 13.5: chamadas do mês seguinte, só quando o período tem volta nele
+  aviasales_mes_extra: { mes: '2027-11', horas: [4, 16], aeroportos_volta: ['FCO', 'NAP', 'BRI', 'BDS'] },
+  // 13.6: idade do preço no mapa de calor
+  mapa_dias_fresco: 7,
+  mapa_dias_max: 14,
+  caminho_hoteis: '/webhook/voos-italia-hoteis',       // página da outra conversa: mesmo host e o token que já está na URL
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = CONFIG_DIAS;
