@@ -1049,11 +1049,18 @@ n8n.
 - **Ainda não visto ao vivo:** a página aberta (o host não abre da sessão) e a primeira busca real de hotel. A SerpApi não registra
   busca desde 26/12; enquanto a trava da cota valer, a coleta das 06:10 termina sem buscar e sem erro.
 
-## Quando comprar e chegada por Milão (pedido de 30/12/2026): **pronto e testado; gravação no ar em andamento**
+## Quando comprar e chegada por Milão (pedido de 30/12/2026): **no ar em 30/12/2026**
 
 - Aprovado pelo Rodrigo em 30/12/2026 (22h29 SP): "Pode pôr no ar após os testes". Especificação: seção 15.
 - Código: `workflows/src/v14/quando_comprar.js` (novo), `ancoras.js`, `roteiro_dias.js` e as configurações; `montar_zz_milao.js` gera o `ZZ_Voos_Milao` com a `migracao_v15.sql`.
 - Testes: v14 42/42, W1 17/17, W2 14/14, W3 22/22, W6 23/23, hotéis 16/16 e `test.js` 118/118. Migração, desfazer e nova migração num Postgres 16 local, com as ofertas iguais antes e depois. A consulta da aba nova rodou só em leitura no banco real.
-- Ordem no ar: `ZZ_Voos_Milao`, W1, W3, W2, W6. Desfazer: snapshots dos 4 e `migracao_v15_desfazer.sql`.
+- No ar em 30/12/2026, conferido por leitura (md5 de todos os nós, com as credenciais, e das conexões igual ao repositório; ativos e publicados; configurações iguais):
+  - Banco: `ZZ_Voos_Milao` rodou uma vez (execução 240030), com o clique do Rodrigo, e foi arquivado. 6 rotas, duração principal 14 (era 10), 6.471 ofertas antes e depois.
+  - W2 Resumo `436209f7` (era `2b4c874f`), snapshot `mws_R37RMmR6YAK4`.
+  - W3 Painel `a3891690` (era `4888a34d`), snapshot `mws_VyHxyW3cGtsb`.
+  - W6 Formulário `a5aba5f0` (era `0556d1a9`), snapshot `mws_8CJmjWUSomsM`.
+  - W1 Coleta `1bfecaf4` (era `637863c5`), snapshot `mws_bFvAgx44Jspb`.
+- Desfazer: voltar os 4 snapshots e rodar `migracao_v15_desfazer.sql`.
+- Falta ver ao vivo: as páginas abertas (o endereço não abre da sessão), o resumo das 7h de 31/12 e a primeira busca por Milão, que depende da renovação da SerpApi em 02/01/2027.
 - Os dois JSON de hotéis mudaram só porque levam cópia da configuração e do roteiro; a pesquisa de hotéis é a mesma e eles não serão gravados.
 - Medido até 30/12: por dia da semana, de -0,1% a +0,3%, com 2 a 4 dias de cada (não conclui); por hora, nada, porque o Google só era lido de madrugada; a data da viagem mudou R$ 1.571 na mesma leitura.
