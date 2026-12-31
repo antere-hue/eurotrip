@@ -1048,3 +1048,12 @@ n8n.
   As consultas da coleta e da página rodaram em modo só leitura no banco real.
 - **Ainda não visto ao vivo:** a página aberta (o host não abre da sessão) e a primeira busca real de hotel. A SerpApi não registra
   busca desde 26/12; enquanto a trava da cota valer, a coleta das 06:10 termina sem buscar e sem erro.
+
+## Quando comprar e chegada por Milão (pedido de 30/12/2026): **pronto e testado; gravação no ar em andamento**
+
+- Aprovado pelo Rodrigo em 30/12/2026 (22h29 SP): "Pode pôr no ar após os testes". Especificação: seção 15.
+- Código: `workflows/src/v14/quando_comprar.js` (novo), `ancoras.js`, `roteiro_dias.js` e as configurações; `montar_zz_milao.js` gera o `ZZ_Voos_Milao` com a `migracao_v15.sql`.
+- Testes: v14 42/42, W1 17/17, W2 14/14, W3 22/22, W6 23/23, hotéis 16/16 e `test.js` 118/118. Migração, desfazer e nova migração num Postgres 16 local, com as ofertas iguais antes e depois. A consulta da aba nova rodou só em leitura no banco real.
+- Ordem no ar: `ZZ_Voos_Milao`, W1, W3, W2, W6. Desfazer: snapshots dos 4 e `migracao_v15_desfazer.sql`.
+- Os dois JSON de hotéis mudaram só porque levam cópia da configuração e do roteiro; a pesquisa de hotéis é a mesma e eles não serão gravados.
+- Medido até 30/12: por dia da semana, de -0,1% a +0,3%, com 2 a 4 dias de cada (não conclui); por hora, nada, porque o Google só era lido de madrugada; a data da viagem mudou R$ 1.571 na mesma leitura.

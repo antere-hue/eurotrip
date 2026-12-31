@@ -6,7 +6,8 @@
 const Roteiros = (function () {
   // melhorPorRota: { 'GRU⇄FCO': 10500, 'GRU→FCO / NAP→GRU': 11200, ... }
   // custos: linhas de voos.custos_roteiro; eurBrl: PTAX do dia; aeroportoDaRota: cfg.rotas_retorno
-  function comparar(melhorPorRota, custos, eurBrl, aeroportoDaRota) {
+  // rotasCapri: as rotas que servem ao roteiro de Milão a Capri, no mesmo formato.
+  function comparar(melhorPorRota, custos, eurBrl, aeroportoDaRota, rotasCapri) {
     const brl = (eur) => (eurBrl ? Math.round(eur * eurBrl) : null);
     const trens = custos.filter((c) => c.roteiro === 'roma_veneza_florenca');
     const tremEur = trens.reduce((s, c) => s + Number(c.valor_eur_2), 0);
@@ -29,7 +30,14 @@ const Roteiros = (function () {
         opc1 = { roteiro: 'Roma e Sul', rota, passagem: p, linhas: c ? [{ item: c.item + ' (' + aero + ')', eur: Number(c.valor_eur_2), brl: extra }] : [], extra_brl: extra, total_brl: total };
       }
     }
-    return [opc1, opc2].filter(Boolean);
+    const doCapri = custos.filter((c) => c.roteiro === 'milao_capri');
+    const opc3 = Object.keys(rotasCapri || {}).filter((r) => melhorPorRota[r] !== undefined && melhorPorRota[r] !== null).map((rota) => {
+      const linhas = doCapri.filter((c) => !c.aeroporto || c.aeroporto === rotasCapri[rota])
+        .map((c) => ({ item: c.item + (c.aeroporto ? ' (' + c.aeroporto + ')' : ''), eur: Number(c.valor_eur_2), brl: brl(Number(c.valor_eur_2)) }));
+      const extra = brl(linhas.reduce((s, l) => s + l.eur, 0));
+      return { roteiro: 'Milão a Capri', rota, passagem: melhorPorRota[rota], linhas, extra_brl: extra, total_brl: extra === null ? null : melhorPorRota[rota] + extra };
+    }).sort((a, b) => (a.total_brl === null ? a.passagem - b.passagem : a.total_brl - b.total_brl))[0] || null;
+    return [opc3, opc1, opc2].filter(Boolean);
   }
   return { comparar };
 })();

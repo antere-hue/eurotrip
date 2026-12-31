@@ -5,12 +5,11 @@
 // hotéis. 6 de voo + 1 de hotel = 7 × 31 = 217 no mês, abaixo da trava de 225.
 // Segunda a sábado:
 //   00:00 calendário GRU⇄FCO na duração principal
-//   01:00 dia sim, dia não, calendário de outra duração do período; nos demais, uma perna de só ida (somas de 2 bilhetes)
-//   02:00–05:00 detalhe das âncoras: uma data por dia, as 4 rotas de volta (Sul em type=3, bilhete único)
+//   01:00 em dia ímpar, calendário de outra duração do período
+//   02:00–05:00 detalhe das âncoras: uma data por dia, 4 das 6 rotas em rodízio (as que não são GRU⇄FCO em type=3, bilhete único)
+//   09:00, 15:00 ou 21:00 em dia par: o termômetro, o mesmo calendário das 00:00 noutra hora (seção 15)
 // Domingo (só calendário): 00:00 a duração principal, 01:00–03:00 até 3 outras durações, 04:00 a ida e 05:00 a volta
-//   por FCO. Vaga que sobrar vai para as voltas por NAP, BRI e BDS.
-// A soma de 2 bilhetes precisa da ida e da volta com até 48 h entre elas. Por isso a perna da semana segue esta ordem:
-//   segunda ou terça uma volta pelo Sul (casa com a ida de domingo), quarta ou quinta a ida, sexta ou sábado outra volta.
+//   por FCO, para a soma de 2 bilhetes. Vaga que sobrar vai para as voltas por NAP, BRI e BDS.
 // A vez é da duração com o calendário mais antigo (nunca buscada primeiro); no empate, a mais próxima da principal.
 // Com âncora promovida, ela fica com a vez de sexta ou sábado. Com uma duração só, a vez é sempre de um detalhe.
 
@@ -19,7 +18,7 @@ const Ancoras = (function () {
   const { soma, diasEntre } = Periodo;
   const SUL = ['NAP', 'BRI', 'BDS'];
 
-  // Âncoras do período: início, meio e fim da saída × duração principal × 4 rotas. O banco faz a mesma conta em
+  // Âncoras do período: início, meio e fim da saída × duração principal × 6 rotas. O banco faz a mesma conta em
   // voos.ancoras_do_periodo.
   function ancorasDoRange(range, cfg) {
     const n = diasEntre(range.ida_de, range.ida_ate);
@@ -68,9 +67,8 @@ const Ancoras = (function () {
 
     calDuracao(0, noites, 'vitrine diária das âncoras');
     if (seq % 2 === 0) {
-      // Duas voltas pelo Sul por semana, em rodízio; a ida no meio da semana.
-      const vez = 2 * Math.floor(seq / 7) + (diaSemana >= 5 ? 1 : 0);
-      calPerna(1, diaSemana === 3 || diaSemana === 4 ? 'GRU' : SUL[vez % SUL.length], 'perna para 2 bilhetes (rodízio)');
+      const hs = cfg.termometro_horas;
+      calDuracao(hs[(seq / 2) % hs.length], noites, 'termômetro da hora da compra');
     } else {
       const promo = (promovidas || [])[Math.floor(seq / 7) % Math.max(1, (promovidas || []).length)];
       if (promo && (!outras.length || diaSemana >= 5)) det(1, promo, 'âncora promovida');
@@ -78,7 +76,9 @@ const Ancoras = (function () {
       else buscas.push({ hora: 1, fonte: 'serpapi_flights', modo: 'detalhe', alvo: 'ancora_mais_barata_da_madrugada', motivo: 'reconfirma a mais barata' });
     }
     const dataDoDia = datas[seq % datas.length];
-    cfg.rotas.forEach((rota, i) => det(2 + i, { rota, data_ida: dataDoDia, noites }, 'âncora do dia'));
+    // A cada volta pelas datas o rodízio anda 4 rotas: em 9 dias, cada rota passa 2 vezes por cada data.
+    const k = cfg.detalhes_por_dia, ini = Math.floor(seq / datas.length) * k;
+    for (let i = 0; i < k; i++) det(2 + i, { rota: cfg.rotas[(ini + i) % cfg.rotas.length], data_ida: dataDoDia, noites }, 'âncora do dia');
     return { tipo: 'diario', buscas: buscas.slice(0, cfg.serpapi_buscas_dia), data_ancora_do_dia: dataDoDia };
   }
 

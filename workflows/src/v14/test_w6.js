@@ -101,7 +101,7 @@ teste('POST inválido volta o formulário com os erros e o que foi digitado; nad
     [{ aeroporto_ida_origem: 'SAO' }, 'GRU, VCP ou CGH'], [{ aeroporto_ida_destino: 'Roma' }, '3 letras'],
     [{ aeroporto_volta_origem: 'BRI' }, 'volta por NAP'], [{ data_ida: '2027-10-25' }, 'A ida tem de ser'],
     [{ data_volta: '2027-11-06' }, 'de 3 a 30 dias'], [{ data_volta: '2027-10-06' }, 'de 3 a 30 dias'], [{ preco_total: 'abc' }, 'Preço total'], 
-    [{ coletado_em: horaLocal(-120) }, 'futuro'], [{ retorno_separado: 'on' }, 'conexão entre os bilhetes'], [{ rota: 'GRU→MXP' }, '4 rotas'],
+    [{ coletado_em: horaLocal(-120) }, 'futuro'], [{ retorno_separado: 'on' }, 'conexão entre os bilhetes'], [{ rota: 'GRU→MXP' }, '6 rotas'],
   ];
   for (const [mud, trecho] of casos) {
     const d = decidir({ token: SEGREDO }, Object.assign(BOM(), mud), daqui(60));

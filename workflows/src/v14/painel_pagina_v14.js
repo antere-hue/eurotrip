@@ -7,8 +7,9 @@
 //   - Gráfico: preço nas âncoras em R$, € e US$, ou uma linha por duração; calendário e confirmadas da duração principal;
 //   - Mapa de calor: saída × duração do período escolhido, que pode ser maior que o salvo;
 //   - Roteiro: mapa das paradas e dia a dia com datas, para a saída e a duração escolhidas;
+//   - Quando comprar: a meta, o dia da semana e a hora, só com preço lido na hora (QuandoComprar, seção 15);
 //   - Saúde: a da v13 mais fontes (7 dias), cota por provedor, última coleta por duração e acessos ao painel.
-// Precisa de Painel, Periodo, VereditoV14, AlertasV14, Roteiros, RoteiroDias, Cambio, PainelV14, LinkOferta e ResumoV14
+// Precisa de Painel, Periodo, QuandoComprar, VereditoV14, AlertasV14, Roteiros, RoteiroDias, Cambio, PainelV14, LinkOferta e ResumoV14
 // colados antes. Sem require. O painel continua só leitura.
 
 const PainelPaginaV14 = (function () {
@@ -80,7 +81,7 @@ const PainelPaginaV14 = (function () {
     const melhor = {};
     for (const l of r.linhas) if (l.preco_total !== null && l.preco_total !== undefined) melhor[l.rota] = l.preco_total;
     const eur = d.eur_brl === null || d.eur_brl === undefined ? null : Number(d.eur_brl);
-    const roteiros = Roteiros.comparar(melhor, d.custos || [], eur, RoteiroDias.rotasDaOpcao(1, P.dias_principal, cfg.rotas_retorno));
+    const roteiros = Roteiros.comparar(melhor, d.custos || [], eur, RoteiroDias.rotasDaOpcao(1, P.dias_principal, cfg), RoteiroDias.rotasDaOpcao(3, P.dias_principal, cfg));
     const o = r.melhor_outra;
     const outra = o
       ? '<p><b>' + esc(reais(o.preco_total)) + ' (' + esc(reais(o.preco_total / 2)) + '/pp)</b> com <b>' + esc(Periodo.duracao(Number(o.noites))) + '</b><br>' + esc(ddmm(o.data_ida) + ' → ' + ddmm(o.data_volta) + ' · ' + o.rota + ' · ' +
@@ -96,7 +97,7 @@ const PainelPaginaV14 = (function () {
       (roteiros.length ? PainelV14.custosRoteiros(roteiros, eur) : '<p class="vazio">Sem preço atual nas âncoras.</p>') + '</section>';
   }
 
-  const COR_ROTA = ['#3A34D6', '#12786B', '#D9822B', '#DC2626'];
+  const COR_ROTA = ['#3A34D6', '#12786B', '#D9822B', '#DC2626', '#7A3E9D', '#5B6470'];
   // Durações em escala, da mais curta (clara) à mais longa (escura); a principal sai em destaque.
   function corDuracao(i, total) {
     const a = [150, 200, 190], b = [16, 74, 80], f = total < 2 ? 1 : i / (total - 1);
@@ -152,20 +153,21 @@ const PainelPaginaV14 = (function () {
 
   function abaRoteiro(d, cfg, agora, v) {
     const P = v.periodo, n = P.dias_principal, op = RoteiroDias.opcao(v.roteiro), O = RoteiroDias.OPCOES[op];
-    const rotas = RoteiroDias.rotasDaOpcao(op, n, cfg.rotas_retorno);
+    const rotas = RoteiroDias.rotasDaOpcao(op, n, cfg);
     // A saída é a escolhida no mapa de calor; sem escolha, a da oferta mais barata que serve a esta opção.
     const servem = (d.ofertas || []).filter((o) => rotas[o.rota] && (!v.ida || String(o.data_ida).slice(0, 10) === v.ida)).sort((a, b) => Number(a.preco_total) - Number(b.preco_total));
     const o = servem[0] || null, ida = v.ida || (o ? String(o.data_ida).slice(0, 10) : P.ida_de);
-    const r = RoteiroDias.montar(op, n, ida, o ? rotas[o.rota] : 'FCO');
+    const semPreco = O.aeroportos[0], r = RoteiroDias.montar(op, n, ida, o ? rotas[o.rota] : semPreco);
+    const buscar = LinkOferta.busca([{ de: 'GRU', para: O.chegada || 'FCO', data: r.ida }, { de: semPreco, para: 'GRU', data: r.volta }]);
     const dias = o ? Math.floor((Date.parse(agora) - Date.parse(o.coletado_em)) / 86400000) : 0;
     const passagem = o
       ? '<p><b>' + esc(reais(o.preco_total)) + ' (' + esc(reais(o.preco_total / 2)) + '/pp)</b> · ' + esc(o.rota) + ' · ' + esc(LinkOferta.voo(o) || 'companhia não informada pela fonte') + (dias >= 1 ? ' · visto há ' + dias + (dias === 1 ? ' dia' : ' dias') : '') + '</p>' +
         LinkOferta.links(o).map((k) => '<a class="abrir" href="' + esc(k.url) + '" rel="noreferrer noopener" target="_blank">' + esc(k.nome) + '</a>').join('')
-      : '<p class="aviso">Sem preço ainda para ' + esc(n) + ' dias' + (v.ida ? ' com saída em ' + esc(ddmm(v.ida)) : '') + '. ' + (Periodo.contem(v.periodo_salvo, ida, n) ? '' : 'A coleta segue o período salvo e não busca esta combinação. ') + 'O roteiro abaixo usa a volta por Roma.</p>';
+      : '<p class="aviso">Sem preço ainda para ' + esc(n) + ' dias' + (v.ida ? ' com saída em ' + esc(ddmm(v.ida)) : '') + '. ' + (Periodo.contem(v.periodo_salvo, ida, n) ? '' : 'A coleta segue o período salvo e não busca esta combinação. ') + 'O roteiro abaixo usa a volta por ' + (semPreco === 'NAP' ? 'Nápoles' : 'Roma') + '.</p><a class="abrir" href="' + esc(buscar) + '" rel="noreferrer noopener" target="_blank">Pesquisar no Google Voos</a>';
     const seq = RoteiroDias.sequencia(r).map((p) => '<li><b>' + esc(p.cidade) + '</b> · ' + p.noites + (p.noites === 1 ? ' noite' : ' noites') + ' · ' + esc(p.de) + ' a ' + esc(p.ate) + (p.como ? '<br><small>' + esc(p.como) + '</small>' : '') + '</li>').join('');
     const curto = op === 1 && n <= O.sem_puglia_ate ? '<p class="nota">Com ' + esc(n) + ' dias, este roteiro não chega a Matera e à Puglia. Por isso a volta é por Roma ou Nápoles.</p>' : '';
     const livres = r.livres ? '<p class="nota">' + r.livres + (r.livres === 1 ? ' dia ficou livre' : ' dias ficaram livres') + ', sem programa: o roteiro escrito vai até ' + Math.max(...Object.keys(O.noites).map(Number)) + ' dias.</p>' : '';
-    return '<section><h2>Roteiro de ' + esc(Periodo.duracao(n)) + '</h2>' + opcoes(op, [1, 2].map((k) => ({ valor: k, nome: 'Opção ' + k + ' · ' + RoteiroDias.OPCOES[k].nome, ir: { roteiro: k } }))) +
+    return '<section><h2>Roteiro de ' + esc(Periodo.duracao(n)) + '</h2>' + opcoes(op, [3, 1, 2].map((k) => ({ valor: k, nome: RoteiroDias.OPCOES[k].nome, ir: { roteiro: k } }))) +
       '<p>Saída do Brasil em <b>' + esc(Periodo.br(r.ida)) + '</b>, chegada em <b>' + esc(Periodo.br(r.programa[0].data)) + '</b>, volta em <b>' + esc(Periodo.br(r.volta)) + '</b>.' +
       (v.ida ? ' ' + PainelV14.irPara({ ida: null }, 'Usar a saída mais barata') : ' <small>É a saída mais barata' + (o ? '' : ' (ainda sem preço: primeira do período)') + '. Para escolher outra, toque numa célula do mapa de calor.</small>') + '</p>' + passagem + curto + livres + '</section>' +
       '<section><div class="grade2"><div>' + RoteiroDias.mapa(r) + '<p class="nota">O número é a quantidade de noites. Posições aproximadas. Laranja: caminho até o aeroporto da volta.</p></div><ol class="paradas">' + seq + '</ol></div></section>' +
@@ -189,6 +191,7 @@ const PainelPaginaV14 = (function () {
     else if (a === 'grafico') corpo = abaGrafico(dd, cfg, v) + idade(dd, cfg, agora);
     else if (a === 'mapa') corpo = abaMapa(dd, cfg, agora, v) + idade(dd, cfg, agora);
     else if (a === 'roteiro') corpo = abaRoteiro(dd, cfg, agora, v);
+    else if (a === 'quando-comprar') corpo = QuandoComprar.pagina(dd, cfg, agora, v.periodo) + idade(dd, cfg, agora);
     else if (a === 'saude') corpo = abaSaude(dd, cfg, agora);
     else corpo = mioloV13(a, dd, cfg, agora);
     const base = Painel.pagina('fontes', { dias_historico: 0 }, cfg, agora, {}).html;

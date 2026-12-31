@@ -191,7 +191,7 @@ teste('13.3: a soma de 2 bilhetes cobre todas as durações do período salvo, e
   assert.strictEqual(b.length, 16); assert.ok(b.every((o) => o.valido));
 });
 
-teste('01h de dia ímpar: a duração com o calendário mais antigo, e a perna truncada volta em metades', () => {
+teste('01h de dia ímpar: a duração com o calendário mais antigo, e a perna truncada (domingo) volta em metades', () => {
   const u = { 9: '2026-12-10T09:00:00Z', 11: '2026-12-08T09:00:00Z', 12: '2026-12-09T09:00:00Z', 13: '2026-12-09T10:00:00Z', 14: '2026-12-09T11:00:00Z', 15: '2026-12-09T12:00:00Z' };
   const plano = (d, hr, dow, extra) => hora(fila(d, hr, dow, Object.assign({ tem_cambio_hoje: true, ultimos_calendarios: u }, extra)), { serpapi: fixture('google_flights_calendar_type1.json') }).p.plano.serpapi;
   const seis = ['2026-12-15', '2026-12-16'].map((d, i) => plano(d, 1, 2 + i)).find((x) => x && x.round_trip_days);
@@ -199,10 +199,24 @@ teste('01h de dia ímpar: a duração com o calendário mais antigo, e a perna t
   const metades = [];
   for (let i = 0; i < 90; i++) {
     const d = new Date(Date.parse('2026-12-14') + i * 86400000).toISOString().slice(0, 10), dow = new Date(d + 'T12:00:00Z').getUTCDay();
-    const x = dow ? plano(d, 1, dow, { pernas_truncadas: { 'NAP→GRU': true } }) : null;
-    if (x && x.rota === 'NAP→GRU') metades.push(x.requisicao.date_range_start + ' ' + x.requisicao.date_range_end);
+    const x = dow ? null : plano(d, 5, dow, { pernas_truncadas: { 'FCO→GRU': true } });
+    if (x && x.rota === 'FCO→GRU') metades.push(x.requisicao.date_range_start + ' ' + x.requisicao.date_range_end);
   }
   assert.deepStrictEqual(Array.from(new Set(metades)).sort(), ['2027-10-10 2027-10-22', '2027-10-23 2027-11-05']);
+});
+
+teste('seção 15: Milão num bilhete só, com chegada por MXP; termômetro numa hora do dia e nada à 01:00', () => {
+  const plano = (d, hr) => hora(fila(d, hr, new Date(d).getUTCDay(), { tem_cambio_hoje: true }), { serpapi: fixture('google_flights_type3.json') }).p.plano;
+  const semana = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'].flatMap((d) => [2, 3, 4, 5].map((hr) => plano(d, hr).serpapi));
+  for (const volta of ['NAP', 'FCO']) {
+    const s = semana.find((x) => x && x.rota === 'GRU→MXP / ' + volta + '→GRU'), t = JSON.parse(s.requisicao.multi_city_json);
+    assert.strictEqual(s.requisicao.type, '3'); assert.strictEqual(s.rota, 'GRU→MXP / ' + volta + '→GRU');
+    assert.deepStrictEqual(t.map((x) => [x.departure_id, x.arrival_id]), [['GRU', 'MXP'], [volta, 'GRU']]);
+  }
+  const par = ['2026-12-15', '2026-12-16'].find((d) => Date.parse(d) / 86400000 % 2 === 0), dow = new Date(par).getUTCDay();
+  const dia = Array.from({ length: 24 }, (_, hr) => [hr, hora(fila(par, hr, dow, { tem_cambio_hoje: true }), { serpapi: fixture('google_flights_calendar_type1.json') }).p.plano.serpapi]).filter((x) => x[1]);
+  assert.strictEqual(dia.length, 6); assert.ok(!dia.some((x) => x[0] === 1 || x[0] === 6));
+  assert.deepStrictEqual(dia[5][1].requisicao, dia[0][1].requisicao); assert.ok([9, 15, 21].includes(dia[5][0]));
 });
 
 // ------------------------------------------------------------------ alertas imediatos (item 7) e veredito (itens 1, 2, 3, 8)

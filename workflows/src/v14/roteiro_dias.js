@@ -15,6 +15,11 @@ const RoteiroDias = (function () {
       sem_puglia_ate: 0, aeroportos: ['FCO'], aeroportos_curto: ['FCO'],
       noites: { 5: [2, 0, 1, 1], 6: [2, 0, 2, 1], 7: [2, 1, 2, 1], 8: [2, 2, 2, 1], 9: [3, 2, 2, 1], 10: [3, 2, 3, 1],
         11: [3, 3, 3, 1], 12: [3, 3, 3, 2], 13: [3, 3, 4, 2], 14: [4, 3, 4, 2], 15: [4, 3, 5, 2] } },
+    // Seção 15 (pedido de 30/12/2026): chega em Milão e desce até Capri, com base em Sorrento.
+    3: { nome: 'Milão a Capri', chave: 'milao_capri', paradas: ['Milão', 'Veneza', 'Florença', 'Roma', 'Sorrento'],
+      sem_puglia_ate: 0, chegada: 'MXP', aeroportos: ['NAP', 'FCO'], aeroportos_curto: ['NAP', 'FCO'],
+      noites: { 5: [1, 0, 0, 2, 1], 6: [1, 0, 0, 2, 2], 7: [1, 0, 1, 2, 2], 8: [1, 1, 1, 2, 2], 9: [1, 1, 1, 3, 2], 10: [2, 1, 1, 3, 2],
+        11: [2, 1, 2, 3, 2], 12: [2, 2, 2, 3, 2], 13: [2, 2, 2, 3, 3], 14: [2, 2, 2, 4, 3], 15: [2, 2, 3, 4, 3] } },
   };
   const LIVRE = 'Dias livres';
 
@@ -22,6 +27,8 @@ const RoteiroDias = (function () {
   const TRECHO = {
     'Roma>Nápoles': 'trem, 1h10', 'Nápoles>Sorrento': 'trem por Pompeia, 1h10', 'Sorrento>Matera': 'ferry até Salerno e carro, 3h',
     'Matera>Puglia': 'carro, 1h30', 'Roma>Veneza': 'trem, cerca de 4h', 'Roma>Florença': 'trem, cerca de 1h30',
+    'Milão>Veneza': 'trem, cerca de 2h30', 'Milão>Florença': 'trem, cerca de 2h', 'Milão>Roma': 'trem, cerca de 3h15',
+    'Roma>Sorrento': 'trem até Nápoles e trem regional ou ferry, cerca de 3h',
     'Veneza>Florença': 'trem, cerca de 2h15', 'Florença>Roma': 'trem, cerca de 1h30',
   };
 
@@ -58,12 +65,28 @@ const RoteiroDias = (function () {
       'Roma#2': [['De volta a Roma', 'Trem pela manhã. Testaccio e o que ficou para trás na primeira passagem.'],
         ['Orvieto ou Tivoli', 'Bate-volta de trem: Orvieto (1h10) ou Tivoli (1h).']],
     },
+    3: {
+      'Milão': [['Chegada a Milão', 'Trem de Malpensa ao centro (cerca de 50 min). Duomo, Galleria Vittorio Emanuele e fim de tarde nos Navigli.'],
+        ['Última Ceia e Brera', 'A Última Ceia de Leonardo (reserva com bastante antecedência), Castelo Sforzesco e o bairro de Brera.']],
+      Veneza: [['Chegada a Veneza', 'Trem pela manhã. Vaporetto pelo Grande Canal, Rialto e fim de tarde em San Marco.'],
+        ['San Marco e as ilhas', 'Basílica e Palácio Ducal cedo (com hora marcada). À tarde, Murano e Burano de vaporetto.']],
+      'Florença': [['Chegada a Florença', 'Trem pela manhã. Duomo, Ponte Vecchio e pôr do sol no Piazzale Michelangelo.'],
+        ['Uffizi e Accademia', 'Os dois museus com hora marcada. Oltrarno no fim do dia.'],
+        ['Siena e San Gimignano', 'Bate-volta pela Toscana, de ônibus ou excursão.']],
+      Roma: [['Chegada a Roma', 'Trem pela manhã. Pantheon, Piazza Navona, Fontana di Trevi e noite em Trastevere.'],
+        ['Coliseu e Roma Antiga', 'Coliseu logo cedo (ingresso com horário marcado), Fórum e Palatino. À tarde, Capitólio.'],
+        ['Vaticano', 'Museus Vaticanos e Capela Sistina na primeira entrada, e Basílica de São Pedro.'],
+        ['Galeria Borghese e dia leve', 'Galeria Borghese (reserva obrigatória), os jardins e o que ficou para trás.']],
+      Sorrento: [['Chegada a Sorrento', 'Trem até Nápoles e seguir para Sorrento. Se couber, parada em Pompeia no caminho.'],
+        ['Ilha de Capri', 'Ferry de 20 a 30 min. Volta da ilha de barco, Anacapri e Monte Solaro.'],
+        ['Positano e Amalfi', 'Costa Amalfitana de ferry ou ônibus.']],
+    },
   };
   const DIA_LIVRE = ['Dia livre', 'Sem programa definido: fique mais numa cidade de que gostou ou descanse.'];
 
   // Posição aproximada (longitude, latitude) e lado do rótulo no mapa.
   const LUGAR = { Roma: [12.5, 41.9, 'e'], 'Nápoles': [14.27, 40.87, 'n'], Sorrento: [14.37, 40.6, 'o'], Matera: [16.6, 40.67, 's'], Puglia: [17.22, 41.0, 'n'],
-    Veneza: [12.33, 45.44, 'n'], 'Florença': [11.26, 43.77, 'o'] };
+    'Milão': [9.19, 45.46, 'n'], Veneza: [12.33, 45.44, 'n'], 'Florença': [11.26, 43.77, 'o'] };
   const AEROPORTO = { FCO: ['Roma Fiumicino', 12.24, 41.8, 'Roma'], NAP: ['Nápoles', 14.29, 40.88, 'Nápoles'], BRI: ['Bari', 16.76, 41.14, 'Puglia'], BDS: ['Brindisi', 17.95, 40.66, 'Puglia'] };
   const COSTA = [[7.5, 43.78], [8.2, 44], [8.75, 44.42], [9.3, 44.3], [9.85, 44.05], [10.2, 43.9], [10.3, 43.5], [10.55, 42.95], [11.1, 42.4], [11.75, 42.1], [12.23, 41.75],
     [12.6, 41.45], [13.05, 41.23], [13.55, 41.22], [14.05, 40.8], [14.3, 40.83], [14.45, 40.73], [14.33, 40.57], [14.77, 40.66], [15, 40.3], [15, 40.15], [15.3, 40.03], [15.65, 40],
@@ -72,7 +95,7 @@ const RoteiroDias = (function () {
     [15.95, 41.5], [16.2, 41.8], [15.9, 41.93], [15.3, 41.92], [14.75, 42.1], [14.2, 42.5], [13.9, 42.9], [13.6, 43.55], [13.2, 43.7], [12.6, 44.05], [12.3, 44.3], [12.3, 44.85],
     [12.5, 44.95], [12.3, 45.25], [12.6, 45.5], [13.1, 45.63], [13.75, 45.65], [13.6, 46.5], [12.4, 46.7], [12.15, 47], [10.5, 46.85], [10.1, 46.4], [9.3, 46.4], [9, 45.85], [8.4, 46.3],
     [7.9, 45.95], [7, 45.85], [6.7, 45.1], [7, 44.3]];
-  const VISTA = { 1: [11.4, 18.9, 39.6, 42.6], 2: [7.6, 16.6, 41.2, 46] };   // longitude de, até; latitude de, até
+  const VISTA = { 1: [11.4, 18.9, 39.6, 42.6], 2: [7.6, 16.6, 41.2, 46], 3: [7.4, 16.8, 39.9, 46.4] };   // longitude de, até; latitude de, até
 
   const opcao = (o) => (OPCOES[o] ? Number(o) : 1);
   // Noites por parada: curto demais fica só em Roma; longo demais, a maior distribuição mais dias livres.
@@ -83,9 +106,9 @@ const RoteiroDias = (function () {
   }
   const aeroportosDaOpcao = (o, dias) => { const O = OPCOES[opcao(o)]; return dias <= O.sem_puglia_ate ? O.aeroportos_curto : O.aeroportos; };
   // As rotas que servem ao roteiro nessa duração: { rota: aeroporto de volta }.
-  function rotasDaOpcao(o, dias, rotasRetorno) {
-    const ok = aeroportosDaOpcao(o, dias), r = {};
-    for (const k of Object.keys(rotasRetorno)) if (ok.indexOf(rotasRetorno[k]) >= 0) r[k] = rotasRetorno[k];
+  function rotasDaOpcao(o, dias, cfg) {
+    const ok = aeroportosDaOpcao(o, dias), chegada = OPCOES[opcao(o)].chegada || 'FCO', V = cfg.rotas_retorno, r = {};
+    for (const k of Object.keys(V)) if (cfg.rotas_chegada[k] === chegada && ok.indexOf(V[k]) >= 0) r[k] = V[k];
     return r;
   }
 

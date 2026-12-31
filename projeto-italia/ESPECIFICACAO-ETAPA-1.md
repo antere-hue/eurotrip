@@ -951,3 +951,25 @@ Cada gravação em produção espera o clique do Rodrigo, com snapshot antes e c
 - Hostel (pelo nome), preço absurdo e total que não bate com a diária são gravados como inválidos e ficam fora da página.
 - **A conferir na primeira busca real:** o formato da resposta para outubro de 2027 e quantos hotéis já têm preço em cada cidade. As respostas usadas nos testes são sintéticas.
 - **Fora desta parte:** alerta de queda no WhatsApp, Airbnb e a soma da hospedagem no custo do roteiro.
+
+## 15. Quando comprar e chegada por Milão
+
+**O pedido (30/12/2026).** Mostrar no site os melhores dias e horas para comprar, com meta de R$ 10.000, e montar uma viagem de 14 dias que chega em Milão e desce até Capri. **Aprovado pelo Rodrigo em 30/12/2026** ("Pode pôr no ar após os testes"), com os limites de antes: só fontes gratuitas, mesmas cotas e cópia de segurança. Vale sobre o "coletar Milão" que a seção 13 deixava de fora.
+
+| Parte | Como é |
+|---|---|
+| Aba Quando comprar | A meta e os menores preços agora; dia da semana; hora; o que mais mexe no preço (data da viagem e antecedência) |
+| O que conta como medição | Só o calendário do Google, lido na hora. O Aviasales devolve preço guardado, igual por dias: serve para achar oferta, não para medir dia nem hora |
+| Dia da semana | Cada dia contra os 3 antes e os 3 depois, na mesma saída, duração e rota. A medida é o dia, não a oferta |
+| Hora | O calendário das 00:00 repetido às 09:00, 15:00 ou 21:00, em rodízio, em dia par menos domingo, contra a madrugada do mesmo dia |
+| Quando conclui | 4 dias por dia da semana ou 5 medições por hora, ganho acima de 0,5% e de 2 erros padrão. Antes disso, a tela diz que ainda não dá para dizer |
+| Rotas | Entram `GRU→MXP / NAP→GRU` e `GRU→MXP / FCO→GRU`. As 4 de antes continuam: são 4 detalhes por dia entre 6 rotas |
+| Roteiro | Terceira opção, "Milão a Capri", aberta por padrão. Em 14 dias: Milão 2 noites, Veneza 2, Florença 2, Roma 4, Sorrento 3, com Capri em bate-volta |
+| Duração principal | 14 dias (era 10). O histórico de 10 dias fica e continua no rodízio |
+| Cota | As mesmas 6 buscas de voo por dia. O termômetro usa a vaga da perna de só ida das 01:00 em dia par |
+
+- **O que cede lugar:** cada rota e data é detalhada 2 vezes a cada 9 dias, em vez de 3; e as pernas de só ida do Google ficam só no domingo. A soma de 2 bilhetes perde leituras do Sul.
+- Milão tem uma fonte só, o Google. A coleta do Aviasales não mudou.
+- O histórico de 14 dias começa quase do zero. Não atrasa a compra: a fase de observação vai até 31/03/2027.
+- A antecedência (89 dias, faixa de 50 a 133) é média do Google para voos internacionais, não desta rota.
+- **Fora desta parte:** hotéis em Milão e alerta no WhatsApp quando um preço não confirmado bater a meta.
