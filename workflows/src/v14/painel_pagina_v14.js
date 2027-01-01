@@ -1,20 +1,21 @@
 // v14/painel_pagina_v14.js — a página do painel com as regras de 14/12/2026 (itens 1, 4, 5, 6, 9 e 10) e a duração
 // flexível (seção 13). Reaproveita a moldura do painel.js da v13 (cabeçalho, estilo, script que troca só o ?aba=) e troca:
-//   - a navegação: 7 abas (entra "Roteiro") e o link da página de hotéis;
+//   - a navegação: 8 abas (entram "Roteiro" e "Roteiro norte") e o link da página de hotéis;
 //   - no topo de toda aba: a barra do período, a faixa de aviso do link e o aviso de vencimento do token;
 //   - Resumo: o resumo v14 por rota (ResumoV14), a melhor de qualquer duração, a estatística da duração principal e o
 //     custo total dos roteiros, editável na tela;
 //   - Gráfico: preço nas âncoras em R$, € e US$, ou uma linha por duração; calendário e confirmadas da duração principal;
 //   - Mapa de calor: saída × duração do período escolhido, que pode ser maior que o salvo;
 //   - Roteiro: mapa das paradas e dia a dia com datas, para a saída e a duração escolhidas;
+//   - Roteiro norte: rascunho para mexer em cidades, trajetos e voo, só na tela (RoteiroNorte, seção 16);
 //   - Quando comprar: a meta, o dia da semana e a hora, só com preço lido na hora (QuandoComprar, seção 15);
 //   - Saúde: a da v13 mais fontes (7 dias), cota por provedor, última coleta por duração e acessos ao painel.
-// Precisa de Painel, Periodo, QuandoComprar, VereditoV14, AlertasV14, Roteiros, RoteiroDias, Cambio, PainelV14, LinkOferta e ResumoV14
+// Precisa de Painel, Periodo, QuandoComprar, RoteiroNorte, VereditoV14, AlertasV14, Roteiros, RoteiroDias, Cambio, PainelV14, LinkOferta e ResumoV14
 // colados antes. Sem require. O painel continua só leitura.
 
 const PainelPaginaV14 = (function () {
-  const ABAS = ['resumo', 'grafico', 'mapa', 'roteiro', 'quando-comprar', 'fontes', 'saude'];
-  const NOME = { resumo: 'Resumo', grafico: 'Gráfico', mapa: 'Mapa de calor', roteiro: 'Roteiro', 'quando-comprar': 'Quando comprar', fontes: 'Fontes', saude: 'Saúde' };
+  const ABAS = ['resumo', 'grafico', 'mapa', 'roteiro', 'norte', 'quando-comprar', 'fontes', 'saude'];
+  const NOME = { resumo: 'Resumo', grafico: 'Gráfico', mapa: 'Mapa de calor', roteiro: 'Roteiro', norte: 'Roteiro norte', 'quando-comprar': 'Quando comprar', fontes: 'Fontes', saude: 'Saúde' };
   const FAIXA = 'Este endereço contém sua chave de acesso. Não encaminhe nem publique o link.';
   const ESTILO = 'a.abrir{display:inline-block;margin:4px 8px 4px 0;padding:8px 14px;border-radius:8px;background:#3A34D6;color:#fff;text-decoration:none;font-weight:600}' +
     'a.abrir.claro{background:#fff;color:#3A34D6;border:1px solid #3A34D6;padding:7px 13px}.rolar{overflow-x:auto}.cel{cursor:pointer}.cel:focus{outline:2px solid #3A34D6}' +
@@ -185,12 +186,14 @@ const PainelPaginaV14 = (function () {
     const a = aba(abaAtual);
     const dd = d || {};
     const v = extra.visao;
-    const avisos = '<section class="aviso"><b>🔒 ' + esc(FAIXA) + '</b>' + (extra.aviso_vencimento ? '<br>🔑 ' + esc(extra.aviso_vencimento) : '') + '</section>' + PainelV14.barra(v, cfg) + scriptHoteis(cfg);
+    const avisos = '<section class="aviso"><b>🔒 ' + esc(FAIXA) + '</b>' + (extra.aviso_vencimento ? '<br>🔑 ' + esc(extra.aviso_vencimento) : '') + '</section>' + (a === 'norte' ? '' : PainelV14.barra(v, cfg)) + scriptHoteis(cfg);
     let corpo;
     if (a === 'resumo') corpo = abaResumo(dd, cfg, v) + idade(dd, cfg, agora);
     else if (a === 'grafico') corpo = abaGrafico(dd, cfg, v) + idade(dd, cfg, agora);
     else if (a === 'mapa') corpo = abaMapa(dd, cfg, agora, v) + idade(dd, cfg, agora);
     else if (a === 'roteiro') corpo = abaRoteiro(dd, cfg, agora, v);
+    // O rascunho tem data e duração próprias: a barra do período não entra nesta aba.
+    else if (a === 'norte') corpo = RoteiroNorte.pagina(dd, cfg, v.periodo_salvo);
     else if (a === 'quando-comprar') corpo = QuandoComprar.pagina(dd, cfg, agora, v.periodo) + idade(dd, cfg, agora);
     else if (a === 'saude') corpo = abaSaude(dd, cfg, agora);
     else corpo = mioloV13(a, dd, cfg, agora);
