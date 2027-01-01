@@ -137,7 +137,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// ---- código do node 06_vale_enviar (W2 v14). Sem módulo colado. ----\n// Item 7: o resumo das 7h sai todo dia, mesmo sem preço novo (a linha diz \"sem preço atual\").\n// Aviso a quem opera quando o coletor teve busca em menos da metade das últimas 24 horas. Sem estado.\nconst r = $input.first().json;\nconst mensagens = [{ ordem: 1, tipo: 'resumo', texto: r.texto }];\nconst h = r.horas || {};\nif (Number(h.horas_com_busca || 0) < Number(h.horas_esperadas || 24) / 2) {\n  mensagens.push({ ordem: 2, tipo: 'operacional', texto: '⚠️ *Coletor*: só ' + Number(h.horas_com_busca || 0) + ' de ' + (h.horas_esperadas || 24) +\n    ' horas com busca nas últimas 24h' + (h.ultima_busca ? ' (última às ' + h.ultima_busca + ')' : ' (nenhuma busca)') + '. Conferir o W1.' });\n}\nreturn [{ json: { acao: 'resumo', mensagens } }];\n"
+        "jsCode": "// ---- código do node 06_vale_enviar (W2 v14). Sem módulo colado. ----\n// Item 7: o resumo das 7h sai todo dia, mesmo sem preço novo (a linha diz \"sem preço atual\").\n// Aviso a quem opera quando o coletor teve busca em menos da metade das últimas 24 horas. Sem estado.\nconst r = $input.first().json;\n// O link do formulário é de escrita: só vai a quem tem recebe_formulario. Os outros recebem o texto sem as linhas dele.\nconst DO_FORMULARIO = ['voos-italia-confirmar', 'Mudar o período da viagem: abra o link acima', 'O link de confirmação vence'];\nconst texto_sem_formulario = String(r.texto).split('\\n').filter((l) => !DO_FORMULARIO.some((t) => l.indexOf(t) >= 0)).join('\\n');\nconst mensagens = [{ ordem: 1, tipo: 'resumo', texto: r.texto, texto_sem_formulario }];\nconst h = r.horas || {};\nif (Number(h.horas_com_busca || 0) < Number(h.horas_esperadas || 24) / 2) {\n  mensagens.push({ ordem: 2, tipo: 'operacional', texto: '⚠️ *Coletor*: só ' + Number(h.horas_com_busca || 0) + ' de ' + (h.horas_esperadas || 24) +\n    ' horas com busca nas últimas 24h' + (h.ultima_busca ? ' (última às ' + h.ultima_busca + ')' : ' (nenhuma busca)') + '. Conferir o W1.' });\n}\nreturn [{ json: { acao: 'resumo', mensagens } }];\n"
       }
     },
     {
@@ -152,7 +152,7 @@
       "parameters": {
         "resource": "database",
         "operation": "executeQuery",
-        "query": "-- 07_ler_destinatarios (W2): cada mensagem do 06 vezes quem a recebe. Os números ficam no banco, nunca neste texto.\n-- 'resumo' vai a quem tem recebe_resumo; 'operacional' (janela vazia, coletor parado) a quem tem recebe_operacional.\n-- As mensagens entram como parâmetro único ($1, jsonb).\nselect d.nome, d.numero, m.tipo, m.texto\nfrom jsonb_to_recordset($1::jsonb) as m(ordem int, tipo text, texto text)\njoin voos.destinatarios d\n  on d.ativo and ((m.tipo = 'resumo' and d.recebe_resumo) or (m.tipo = 'operacional' and d.recebe_operacional))\norder by m.ordem, d.nome;",
+        "query": "-- 07_ler_destinatarios (W2): cada mensagem do 06 vezes quem a recebe. Os números ficam no banco, nunca neste texto.\n-- 'resumo' vai a quem tem recebe_resumo; 'operacional' (coletor parado) a quem tem recebe_operacional.\n-- Sem recebe_formulario, o resumo vai sem o link de escrita do formulário. Parâmetro único ($1, jsonb).\nselect d.nome, d.numero, m.tipo,\n  case when m.tipo = 'resumo' and not d.recebe_formulario then m.texto_sem_formulario else m.texto end as texto\nfrom jsonb_to_recordset($1::jsonb) as m(ordem int, tipo text, texto text, texto_sem_formulario text)\njoin voos.destinatarios d\n  on d.ativo and ((m.tipo = 'resumo' and d.recebe_resumo) or (m.tipo = 'operacional' and d.recebe_operacional))\norder by m.ordem, d.nome;",
         "options": {
           "queryReplacement": "={{ [ JSON.stringify($json.mensagens) ] }}"
         }
@@ -262,7 +262,7 @@
         "color": 7,
         "width": 900,
         "height": 270,
-        "content": "### 3 · Envio\n**06** manda o resumo todo dia e, se o coletor teve busca em menos da metade das últimas 24 horas, um aviso a quem opera. **07** junta cada mensagem com quem a recebe. **08** manda pela Evolution, uma por vez."
+        "content": "### 3 · Envio\n**06** manda o resumo todo dia e, se o coletor teve busca em menos da metade das últimas 24 horas, um aviso a quem opera. **07** junta cada mensagem com quem a recebe; o link do formulário só vai a quem tem `recebe_formulario`. **08** manda pela Evolution, uma por vez."
       }
     }
   ],
