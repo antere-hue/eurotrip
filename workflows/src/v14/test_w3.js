@@ -257,11 +257,14 @@ teste('roteiro: usa a saída escolhida no mapa ou a mais barata que serve à op�
   const r = abrir({ aba: 'roteiro', ida: '2027-10-07', dias: '10' }, d()).html;
   assert.ok(r.includes('07/10/2027') && r.includes('17/10/2027') && r.includes('id="mapa-roteiro"') && r.includes('Usar a saída mais barata'));
   assert.ok(/class="abrir" href="https:\/\/www\.google\.com\/travel\/flights/.test(r));
-  // opção 2 só com volta por Roma; opção 1 de 7 dias nunca por Bari ou Brindisi
+  // opção 2 só com volta por Roma
   const barata = (rota, vo, n) => ({ rota, data_ida: '2027-10-05', data_volta: '2027-10-1' + (n - 5), noites: n, preco_total: 5000, coletado_em: daqui(-1), aeroporto_ida_origem: 'GRU', aeroporto_ida_destino: 'FCO', aeroporto_volta_origem: vo, aeroporto_volta_destino: 'GRU' });
-  assert.ok(!abrir({ aba: 'roteiro', roteiro: '2' }, { ok: true, ofertas: [barata('GRU→FCO / BRI→GRU', 'BRI', 10)] }).html.includes('R$ 5.000'));
-  assert.ok(!abrir({ aba: 'roteiro', dias_min: '7', dias: '7' }, { ok: true, ofertas: [barata('GRU→FCO / BRI→GRU', 'BRI', 7)] }).html.includes('R$ 5.000'));
-  assert.ok(abrir({ aba: 'roteiro' }, { ok: true, ofertas: [barata('GRU→FCO / BRI→GRU', 'BRI', 10)] }).html.includes('R$ 5.000'));
+  assert.ok(!abrir({ aba: 'roteiro', roteiro: '2' }, { ok: true, ofertas: [barata('GRU→FCO / NAP→GRU', 'NAP', 10)] }).html.includes('R$ 5.000'));
+  assert.ok(abrir({ aba: 'roteiro', roteiro: '1' }, { ok: true, ofertas: [barata('GRU→FCO / NAP→GRU', 'NAP', 10)] }).html.includes('R$ 5.000'));
+  // sem escolha, vale Milão a Capri: só rota que chega por Milão serve; sem preço, sai a pesquisa pronta e a volta por Nápoles
+  const m = abrir({ aba: 'roteiro', dias: '14' }, { ok: true, ofertas: [barata('GRU⇄FCO', 'FCO', 10)] }).html;
+  assert.ok(m.includes('<b>Milão a Capri</b>') && !m.includes('R$ 5.000') && m.includes('volta por Nápoles') && m.includes('Pesquisar no Google Voos') && m.includes('Ilha de Capri'));
+  assert.ok(abrir({ aba: 'roteiro' }, { ok: true, ofertas: [Object.assign(barata('GRU→MXP / NAP→GRU', 'NAP', 10), { aeroporto_ida_destino: 'MXP' })] }).html.includes('R$ 5.000'));
 });
 
 teste('saúde mostra a última coleta de cada duração; toda aba tem a barra e o link dos hotéis, sem token', () => {
@@ -269,6 +272,19 @@ teste('saúde mostra a última coleta de cada duração; toda aba tem a barra e 
   const h = abrir({ aba: 'mapa' }, { ok: true, mapa: [] }).html;
   assert.ok(h.includes('id="periodo"') && h.includes('id="hoteis"') && h.includes('/webhook/voos-italia-hoteis'));
   assert.ok(!h.includes(SEGREDO) && !h.includes('voos-italia-confirmar'));
+});
+
+teste('quando comprar: diz se há preço na meta, não conclui com amostra curta e mostra data e antecedência', () => {
+  const o = (p, dias) => ({ rota: 'GRU⇄FCO', data_ida: '2027-10-14', data_volta: '2027-10-26', noites: 12, preco_total: p, coletado_em: daqui(-dias), aeroporto_ida_origem: 'GRU', aeroporto_ida_destino: 'FCO', aeroporto_volta_origem: 'FCO', aeroporto_volta_destino: 'GRU' });
+  const d = { ok: true, dias: [{ dia: '2026-12-08', dow: 2, r: 0.9 }], horas: [], menor_por_dia: [{ dia: '2026-12-08', menor: 9708 }, { dia: '2026-12-09', menor: 10300 }], ofertas: [o(9708, 0), o(10049, 3)],
+    leque: { dia: '2026-12-26', noites: 10, menor: 10049, maior: 11620, menor_ida: '2027-10-16', maior_ida: '2027-10-04' } };
+  const h = abrir({ aba: 'quando-comprar' }, d).html;
+  assert.ok(h.includes('Há preço dentro da meta: R$ 9.708, R$ 292 abaixo de R$ 10.000') && h.includes('1 de 2 dias com coleta') && h.includes('visto há 3 dias'));
+  assert.ok(h.includes('O dia com menos medições tem 0 de 4') && h.includes('A hora com menos medições tem 0 de 5') && !h.includes('saiu mais barato'));
+  assert.ok(h.includes('diferença de R$ 1.571') && h.includes('21/05/2027 a 01/09/2027'));
+  const n = abrir({ aba: 'quando-comprar' }, { ok: true, ofertas: [o(10049, 0)] }).html;
+  assert.ok(n.includes('faltam R$ 49 para a meta') && !/NaN|undefined|null/.test(n.slice(n.indexOf('<main>'), n.indexOf('</main>')).replace(/<script>[^]*?<\/script>/g, '')));
+  assert.ok(abrir({ aba: 'quando-comprar' }, { ok: true }).html.includes('Nenhum preço do período'));
 });
 
 let falhas = 0;

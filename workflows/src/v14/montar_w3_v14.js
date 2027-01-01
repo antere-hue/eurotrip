@@ -64,7 +64,7 @@ if (String(q.ida || '').trim() !== '') {
   ida = String(q.ida).trim();
   if (!Periodo.dataValida(ida) || ida < P.ida_de || ida > P.ida_ate) { ida = null; if (r.token_valido) v.avisos.push('A saída escolhida para o roteiro está fora do período: vale a mais barata.'); }
 }
-const visao = { periodo: P, periodo_salvo: salvo, erros: v.erros, avisos: v.avisos, ida, roteiro: String(q.roteiro) === '2' ? 2 : 1, linhas: q.linhas === 'duracoes' ? 'duracoes' : 'rotas' };
+const visao = { periodo: P, periodo_salvo: salvo, erros: v.erros, avisos: v.avisos, ida, roteiro: ['1', '2'].indexOf(String(q.roteiro)) >= 0 ? Number(q.roteiro) : 3, linhas: q.linhas === 'duracoes' ? 'duracoes' : 'rotas' };
 // O "agora" do resumo v14: o começo da próxima hora de São Paulo (as consultas contam até antes dele).
 const agora = $now.setZone('America/Sao_Paulo');
 const agente = String(((ent.headers || {})['user-agent']) || '').slice(0, 120);
@@ -82,7 +82,7 @@ return [{ json: PainelPaginaV14.pagina(t.aba, d, cfg, agora, { aviso_vencimento:
 const MODULOS = {
   '00_config': ['config.js', 'v14/config_extra.js', 'v14/config_dias.js'],
   '02b_compara_token': ['painel_token.js', 'v14/painel_acesso.js', 'v14/periodo.js'],
-  '05_montar_html': ['painel.js', 'v14/periodo.js', 'v14/veredito.js', 'v14/alertas.js', 'v14/roteiros.js', 'v14/roteiro_dias.js', 'v14/cambio.js', 'v14/painel_v14.js', 'v14/link_oferta.js', 'v14/resumo_v14.js', 'v14/painel_pagina_v14.js'],
+  '05_montar_html': ['painel.js', 'v14/periodo.js', 'v14/veredito.js', 'v14/alertas.js', 'v14/roteiros.js', 'v14/roteiro_dias.js', 'v14/cambio.js', 'v14/painel_v14.js', 'v14/link_oferta.js', 'v14/resumo_v14.js', 'v14/quando_comprar.js', 'v14/painel_pagina_v14.js'],
 };
 function codigo(no) {
   const mods = MODULOS[no];
@@ -148,24 +148,46 @@ select true as ok,
   ${ULTIMA};`;
 
 const DIAS_COM_PRECO = `(select coalesce(max(n), 0) from (select h.rota, count(distinct ${DIA('h.criado_em')}) as n from h group by 1) z)::int as dias_historico`;
-const SQL_QUANDO = `-- 04c_ler_quando_comprar (W3 v14): dia da semana × faixa do dia, só ofertas do período. Cada preço é comparado com a média da
--- própria rota e duração, para uma duração mais cara não parecer um dia ruim. Só leitura. Parâmetro único ($1, jsonb).
+const SQL_QUANDO = `-- 04c_ler_quando_comprar (W3 v14, seção 15): a meta, o dia da semana e a hora da compra. Só leitura. Parâmetro único ($1, jsonb).
+-- g: só o calendário do Google, que é preço lido na hora (o Aviasales devolve preço guardado). manha: a leitura da madrugada.
+-- dias: cada dia contra os 3 antes e os 3 depois, na mesma saída, duração e rota; precisa de vizinho dos dois lados.
+-- horas: a leitura do termômetro contra a madrugada do mesmo dia.
 with ${PER},
-h as (
-  select o.rota, o.noites, date_trunc('hour', o.criado_em) as criado_em, min(o.preco_total) as p
-  from voos.ofertas o cross join per where ${NO_PERIODO('o')} group by 1, 2, 3
-), m as (select rota, noites, avg(p) as mp from h group by 1, 2),
-x as (
-  select extract(isodow from h.criado_em at time zone 'America/Sao_Paulo')::int as dow,
-         case when extract(hour from h.criado_em at time zone 'America/Sao_Paulo') < 7 then 'madrugada'
-              when extract(hour from h.criado_em at time zone 'America/Sao_Paulo') < 12 then 'manhã'
-              when extract(hour from h.criado_em at time zone 'America/Sao_Paulo') < 19 then 'tarde' else 'noite' end as periodo,
-         h.p / m.mp as r
-  from h join m using (rota, noites)
-)
-select true as ok, ${DIAS_COM_PRECO},
-  coalesce((select jsonb_agg(jsonb_build_object('dow', dow, 'periodo', periodo, 'indice', indice, 'n', n) order by dow, periodo)
-            from (select dow, periodo, round(avg(r)::numeric, 4) as indice, count(*) as n from x group by 1, 2) g), '[]'::jsonb) as matriz,
+g as (
+  select o.rota, o.data_ida, o.noites, ${DIA('o.criado_em')} as dia, extract(hour from o.criado_em at time zone 'America/Sao_Paulo')::int as hora, min(o.preco_total) as p
+  from voos.ofertas o cross join per
+  where ${NO_PERIODO('o')} and o.fonte_coleta = 'serpapi_calendar' and o.bilhetes = 1 group by 1, 2, 3, 4, 5
+), manha as (select rota, data_ida, noites, dia, min(p) as p from g where hora < 7 group by 1, 2, 3, 4),
+viz as (
+  select dia, p, sum(p) over antes as sa, count(*) over antes as na, sum(p) over depois as sd, count(*) over depois as nd
+  from manha
+  window antes as (partition by rota, data_ida, noites order by dia range between interval '3 days' preceding and interval '1 day' preceding),
+         depois as (partition by rota, data_ida, noites order by dia range between interval '1 day' following and interval '3 days' following)
+), dias as (
+  select dia, extract(isodow from dia)::int as dow, round(avg(p / ((sa + sd) / (na + nd)))::numeric, 5) as r
+  from viz where na > 0 and nd > 0 group by 1, 2
+), horas as (
+  select g.dia, g.hora, round(avg(g.p / m.p)::numeric, 5) as r
+  from g join manha m using (rota, data_ida, noites, dia) where g.hora >= 7 group by 1, 2
+), ult as (
+  select m.dia, m.noites from manha m cross join per where m.dia >= (select max(dia) from manha) - 7
+  order by (m.noites = per.dias_principal) desc, m.dia desc limit 1
+), leque as (select m.* from manha m join ult using (dia, noites)),
+novas as (
+  select distinct on (o.rota, o.data_ida, o.noites) o.*
+  from voos.ofertas o cross join per where ${NO_PERIODO('o')} and o.coletado_em >= now() - interval '7 days'
+  order by o.rota, o.data_ida, o.noites, o.coletado_em desc, o.preco_total
+), baratas as (select * from novas order by preco_total, coletado_em desc limit 5)
+select true as ok,
+  coalesce((select jsonb_agg(jsonb_build_object('dia', dia, 'dow', dow, 'r', r) order by dia) from dias), '[]'::jsonb) as dias,
+  coalesce((select jsonb_agg(jsonb_build_object('dia', dia, 'hora', hora, 'r', r) order by dia, hora) from horas), '[]'::jsonb) as horas,
+  (select jsonb_build_object('dia', min(dia), 'noites', min(noites), 'menor', min(p), 'maior', max(p),
+            'menor_ida', (array_agg(data_ida order by p, data_ida))[1], 'maior_ida', (array_agg(data_ida order by p desc, data_ida))[1])
+     from leque having count(*) > 1) as leque,
+  coalesce((select jsonb_agg(jsonb_build_object('dia', x.dia, 'menor', x.menor) order by x.dia)
+            from (select ${DIA('o.criado_em')} as dia, min(o.preco_total) as menor from voos.ofertas o cross join per
+                  where ${NO_PERIODO('o')} and o.criado_em >= now() - interval '60 days' group by 1) x), '[]'::jsonb) as menor_por_dia,
+  coalesce((select jsonb_agg(jsonb_build_object(${W2V14.CAMPOS_OFERTA('b')}) order by b.preco_total) from baratas b), '[]'::jsonb) as ofertas,
   ${ULTIMA};`;
 
 const SQL_FONTES = `-- 04d_ler_fontes (W3 v14): quem acha mais barato nos últimos 30 dias, só ofertas do período. "Vezes a mais barata" compara a
@@ -289,7 +311,7 @@ O painel da viagem, por GET em \`/webhook/${base.CAMINHO}?token=…&aba=…\`. R
 
 - **7 abas:** resumo (padrão), grafico, mapa, roteiro, quando-comprar, fontes e saude. Em todas, a **barra do período** (\`ida_de\`, \`ida_ate\`, \`dias_min\`, \`dias_max\`, \`dias\`: só muda a tela; o salvo fica em \`voos.config_range\` e muda pelo W6), a faixa "não encaminhe o link" e, perto do vencimento, o aviso do token.
 - **Resumo:** melhor por rota nas âncoras com o veredito v14, mediana, P25, menor já visto e dias de histórico, e o custo total dos roteiros (editável só na tela).
-- **Gráfico:** preço nas âncoras em R$, € e US$ (PTAX do dia), ou uma linha por duração. **Mapa:** saída × duração do período. **Roteiro:** mapa das paradas e dia a dia com datas.
+- **Gráfico:** preço nas âncoras em R$, € e US$ (PTAX do dia), ou uma linha por duração. **Mapa:** saída × duração do período. **Roteiro:** mapa das paradas e dia a dia com datas (Milão a Capri, Roma e Sul, ou Roma, Veneza e Florença). **Quando comprar:** a meta, o dia da semana e a hora da compra.
 - **Abrir a passagem:** no Resumo e no detalhe do Mapa, cada preço tem o link da busca no Google Voos.
 - **Saúde:** taxa de sucesso por fonte (7 dias), falhas seguidas, cota por provedor e acessos ao painel.
 - **Token:** só em \`voos.painel_tokens\`, com validade. Negação sempre igual. Cada acesso (ok ou negado) vira uma linha em \`voos.painel_acessos\`, sem token e sem IP.

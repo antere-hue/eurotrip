@@ -7,6 +7,7 @@ const PaginaBase = (function () {
   const ITALIA = [
     ['FCO', 'Roma Fiumicino', 'Roma (o aeroporto principal)'],
     ['NAP', 'Nápoles', 'Nápoles, Pompeia, Sorrento, Capri e Costa Amalfitana'],
+    ['MXP', 'Milão Malpensa', 'Milão, Como e os lagos (o dos voos de longa distância)'],
     ['BRI', 'Bari', 'Polignano a Mare, Alberobello e Matera'],
     ['BDS', 'Brindisi', 'Ostuni, Lecce e o sul da Puglia'],
   ];
@@ -16,7 +17,6 @@ const PaginaBase = (function () {
     ['FLR', 'Florença', 'Florença'],
     ['PSA', 'Pisa', 'Pisa e Florença'],
     ['VCE', 'Veneza Marco Polo', 'Veneza'],
-    ['MXP', 'Milão Malpensa', 'Milão, Como e os lagos (o dos voos de longa distância)'],
     ['LIN', 'Milão Linate', 'Milão, perto do centro (voos dentro da Europa)'],
   ];
   const nomeDe = (sigla) => { const x = SAO_PAULO.concat(ITALIA, OUTROS).find((l) => l[0] === sigla); return x ? x[1] : sigla; };

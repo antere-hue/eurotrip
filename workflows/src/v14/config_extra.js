@@ -34,7 +34,9 @@ const CONFIG_V14_EXTRA = {
   dia_varredura_semanal: 0,        // 0 = domingo (fuso de São Paulo)
   promover_se_mais_barato_pct: 0.10,
   max_ancoras_promovidas: 2,
-  rotas_retorno: { 'GRU⇄FCO': 'FCO', 'GRU→FCO / NAP→GRU': 'NAP', 'GRU→FCO / BRI→GRU': 'BRI', 'GRU→FCO / BDS→GRU': 'BDS' },
+  // Seção 15: entram as 2 rotas por Milão. As mesmas 6 rotas estão em voos.ancoras_do_periodo.
+  rotas_retorno: { 'GRU⇄FCO': 'FCO', 'GRU→FCO / NAP→GRU': 'NAP', 'GRU→MXP / NAP→GRU': 'NAP', 'GRU→MXP / FCO→GRU': 'FCO', 'GRU→FCO / BRI→GRU': 'BRI', 'GRU→FCO / BDS→GRU': 'BDS' },
+  rotas_chegada: { 'GRU⇄FCO': 'FCO', 'GRU→FCO / NAP→GRU': 'FCO', 'GRU→MXP / NAP→GRU': 'MXP', 'GRU→MXP / FCO→GRU': 'MXP', 'GRU→FCO / BRI→GRU': 'FCO', 'GRU→FCO / BDS→GRU': 'FCO' },
 
   // Item 5: fontes
   falhas_seguidas_alerta: 3,

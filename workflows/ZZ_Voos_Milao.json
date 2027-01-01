@@ -1,0 +1,109 @@
+{
+  "name": "ZZ_Voos_Milao",
+  "nodes": [
+    {
+      "id": "c7e7801a-40ee-453f-8827-80b0f0245faf",
+      "name": "Início manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "7e127223-1818-437c-82d8-b0bf3f5475f6",
+      "name": "01 Aplicar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "-- migracao_v15.sql — Milão a Capri e a duração de 14 dias (seção 15 da especificação).\n-- Nenhuma linha de voos.buscas, voos.ofertas ou voos.ancoras muda. O período anterior fica em voos.config_range_historico.\n-- Rodar ANTES de gravar o W1, o W3, o W2 e o W6.\n-- Sem cifrão seguido de aspa, & ou crase: o nó Postgres do n8n passa a consulta por um replace do JavaScript.\nbegin;\n\n-- 1. As 6 rotas das âncoras: as 4 de antes e as 2 por Milão (as mesmas do config_extra.js).\ncreate or replace function voos.ancoras_do_periodo(p_ida_de date, p_ida_ate date, p_dias integer)\nreturns table (rota text, data_ida date, noites smallint, desde date) language sql stable as $f$\n  with fixas as (\n    select distinct r.rota, d.data_ida\n    from unnest(array['GRU⇄FCO', 'GRU→FCO / NAP→GRU', 'GRU→MXP / NAP→GRU', 'GRU→MXP / FCO→GRU', 'GRU→FCO / BRI→GRU', 'GRU→FCO / BDS→GRU']) as r(rota),\n         unnest(array[p_ida_de, p_ida_de + ((p_ida_ate - p_ida_de) / 2), p_ida_ate]) as d(data_ida)\n  )\n  select f.rota, f.data_ida, p_dias::smallint, null::date from fixas f\n  union all\n  select a.rota, a.data_ida, a.noites, a.desde\n  from voos.ancoras a\n  where a.ativa and a.tipo = 'promovida' and a.noites = p_dias and a.data_ida between p_ida_de and p_ida_ate\n    and not exists (select 1 from fixas f where f.rota = a.rota and f.data_ida = a.data_ida)\n$f$;\n\n-- 2. Trens e deslocamentos do roteiro novo, em euros para 2. Estimativas, editáveis na tela do painel.\nalter table voos.custos_roteiro drop constraint custos_roteiro_roteiro_check;\nalter table voos.custos_roteiro add constraint custos_roteiro_roteiro_check check (roteiro in ('roma_sul', 'roma_veneza_florenca', 'milao_capri'));\ninsert into voos.custos_roteiro (roteiro, item, aeroporto, valor_eur_2, fonte_valor) values\n ('milao_capri', 'Trem Milão → Veneza', null, 60, 'estimativa inicial, a conferir na Trenitalia/Italo'),\n ('milao_capri', 'Trem Veneza → Florença', null, 70, 'estimativa inicial, a conferir na Trenitalia/Italo'),\n ('milao_capri', 'Trem Florença → Roma', null, 80, 'estimativa inicial, a conferir na Trenitalia/Italo'),\n ('milao_capri', 'Trem Roma → Nápoles e trem até Sorrento', null, 80, 'estimativa inicial, a conferir na Trenitalia/Italo'),\n ('milao_capri', 'Ferry Sorrento ⇄ Capri', null, 90, 'estimativa inicial, a conferir'),\n ('milao_capri', 'De Sorrento ao aeroporto de volta', 'NAP', 60, 'estimativa inicial, a conferir'),\n ('milao_capri', 'De Sorrento ao aeroporto de volta', 'FCO', 110, 'estimativa inicial, a conferir');\n\n-- 3. A duração principal passa a 14 dias. A faixa de saída e a de 9 a 15 dias continuam.\nupdate voos.config_range set dias_principal = 14, noites_min = least(noites_min, 14), noites_max = greatest(noites_max, 14), atualizado_em = now() where id = 1;\n\ncommit;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "cfb0b563-a7c0-4cb1-881c-57ff7531e3bd",
+      "name": "02 Conferir",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "select r.ida_de, r.ida_ate, r.noites_min, r.noites_max, r.dias_principal,\n  (select jsonb_agg(distinct a.rota) from voos.ancoras_do_periodo(r.ida_de, r.ida_ate, r.dias_principal) a) as rotas,\n  (select count(*)::int from voos.custos_roteiro where roteiro = 'milao_capri') as custos,\n  (select count(*)::int from voos.config_range_historico) as periodos_anteriores,\n  (select count(*)::int from voos.ofertas) as ofertas\nfrom voos.config_range r where r.id = 1;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "ESsOJiJVbTZ5O5Ux",
+          "name": "postgres_cloudfy"
+        }
+      }
+    },
+    {
+      "id": "acdd6dea-8916-4bb5-8686-0712f162f335",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -300
+      ],
+      "parameters": {
+        "color": 4,
+        "width": 700,
+        "height": 260,
+        "content": "## ZZ_Voos_Milao (temporário)\nAplica `projeto-italia/migracao_v15.sql`: 2 rotas com chegada por Milão, além das 4 atuais, duração principal de 14 dias e custos do roteiro de Milão a Capri. Nenhuma linha de histórico muda. Desfazer: `migracao_v15_desfazer.sql`. Roda uma vez, com o clique do Rodrigo, e é arquivado."
+      }
+    }
+  ],
+  "connections": {
+    "Início manual": {
+      "main": [
+        [
+          {
+            "node": "01 Aplicar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "01 Aplicar": {
+      "main": [
+        [
+          {
+            "node": "02 Conferir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "availableInMCP": true
+  },
+  "active": false
+}

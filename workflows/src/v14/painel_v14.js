@@ -150,7 +150,7 @@ const PainelV14 = (function () {
     return h + '</table>';
   }
 
-  return { barra, irPara, mapaCalor, linhaDoTempo, tabelaEstatisticas, custosRoteiros, saudeFontes };
+  return { esc, barra, irPara, mapaCalor, linhaDoTempo, tabelaEstatisticas, custosRoteiros, saudeFontes };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = PainelV14;

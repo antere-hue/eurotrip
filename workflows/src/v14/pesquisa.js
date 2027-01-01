@@ -162,7 +162,7 @@ const Pesquisa = (function () {
     const ex = h.exatas || [], px = h.proximas || [], r = h.rota || null;
     if (d.hist_falhou) hist = '<p class="erro">Não consegui ler o histórico agora. Tente de novo em um minuto.</p>';
     else if (!r || !Number(r.n)) {
-      hist = '<p>O monitor ainda não tem histórico de ' + F.esc(f.rota) + '. A coleta automática acompanha a chegada em Roma, com volta por Roma, Nápoles, Bari ou Brindisi.</p>';
+      hist = '<p>O monitor ainda não tem histórico de ' + F.esc(f.rota) + '. A coleta automática acompanha a chegada em Roma ou Milão, com volta por Roma, Nápoles, Bari ou Brindisi.</p>';
     } else {
       hist += '<h3>Nestas datas</h3>' + (ex.length ? lista(ex.slice(0, max).map((o) => linha(F, L, null, o, linksDe(o)))) : '<p>Nenhum preço guardado para estas datas exatas.</p>');
       if (h.exata_min) hist += '<p>Menor já visto nestas datas: ' + total(F, Number(h.exata_min.preco_total)) + '<br><small>em ' + F.esc(quando(h.exata_min.visto)) + '</small></p>';
@@ -180,7 +180,7 @@ const Pesquisa = (function () {
   // O que volta para o formulário de registro já preenchido.
   function paraRegistro(corpo, cfg) {
     const b = corpo || {};
-    const rota = Object.keys(cfg.rotas_retorno).find((r) => cfg.rotas_retorno[r] === b.vo && b.id === 'FCO');
+    const rota = Object.keys(cfg.rotas_retorno).find((r) => cfg.rotas_retorno[r] === b.vo && cfg.rotas_chegada[r] === b.id);
     const v = { data_ida: dia(b.ida) || '', data_volta: dia(b.volta) || '' };
     return rota ? Object.assign(v, { rota, aeroporto_ida_origem: b.io, aeroporto_ida_destino: b.id, aeroporto_volta_origem: b.vo, aeroporto_volta_destino: b.vd }) : v;
   }

@@ -23,6 +23,18 @@ const CONFIG_DIAS = {
   // 13.6: idade do preço no mapa de calor
   mapa_dias_fresco: 7,
   mapa_dias_max: 14,
+  // Seção 15: vale sobre a lista do config.js (v13). Na mesma ordem de rotas_retorno.
+  rotas: ['GRU⇄FCO', 'GRU→FCO / NAP→GRU', 'GRU→MXP / NAP→GRU', 'GRU→MXP / FCO→GRU', 'GRU→FCO / BRI→GRU', 'GRU→FCO / BDS→GRU'],
+  detalhes_por_dia: 4,
+  // Em dia par, menos domingo, o calendário da duração principal se repete numa destas horas, em rodízio.
+  termometro_horas: [9, 15, 21],
+  quando_comprar: {
+    dias_min_por_dia_da_semana: 4, medicoes_min_por_hora: 5,
+    diferenca_minima: 0.005, fator_ruido: 2,           // o ganho tem de passar de 0,5% e de 2 erros padrão
+    dias_meta: 60,
+    // Médias gerais do Google para voos internacionais, noticiadas em out/2026. Não são desta rota.
+    antecedencia: { melhor_dias: 89, de_dias: 50, ate_dias: 133, fonte: 'https://9to5google.com/2026/10/05/google-flights-cheap-times/' },
+  },
   caminho_hoteis: '/webhook/voos-italia-hoteis',       // página da outra conversa: mesmo host e o token que já está na URL
 };
 

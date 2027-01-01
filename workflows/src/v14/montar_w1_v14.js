@@ -60,7 +60,7 @@ const PROPRIO = {
 const f = linhaFila();
 const conta = $('02b_extrair_conta').first().json.conta;
 const cota = Cota.estado(conta, f.cota_propria, cfg);
-// v14: o plano do dia vem das âncoras (PLANO-V14.md, seção 3). Seis buscas SerpApi de voo, das 00:00 às 05:00.
+// v14: o plano do dia vem das âncoras (PLANO-V14.md, seção 3). Seis buscas SerpApi de voo por dia.
 const plano = PlanejamentoV14.planejar({
   data: f.data, hora: Number(f.hora), dow: Number(f.dow), agora: f.agora, cota,
   range: f.range || {}, ultimos_calendarios: f.ultimos_calendarios || {}, pernas_truncadas: f.pernas_truncadas || {}, promovidas: f.promovidas || [], calendario_00h: f.calendario_00h || [],
@@ -373,7 +373,7 @@ const nota = (nome, texto) => { acha(nome).parameters.content = texto; };
 nota('Titulo', `## Voos_Italia_Coleta (W1) · v14, viagem Itália Out/2027
 Coletor de preços. Roda **de hora em hora** (\`0 * * * *\`, hora de São Paulo). Regras: \`projeto-italia/PLANO-V14.md\` (14/12/2026).
 
-- **SerpApi** em 6 horas do dia, das 00:00 às 05:00: calendário das âncoras, uma perna ou outra duração do período à 01:00 e o detalhe das 4 rotas na âncora do dia (Sul em \`type=3\`). Domingo: a duração principal e até 3 outras, a mais antiga primeiro. **Aviasales** em todas as horas. **PTAX** do Banco Central uma vez por dia.
+- **SerpApi** 6 vezes por dia: calendário das âncoras à 00:00, outra duração do período à 01:00 (dia ímpar), o detalhe de 4 das 6 rotas (em rodízio) na âncora do dia das 02:00 às 05:00 (chegada e volta por cidades diferentes em \`type=3\`) e, em dia par, o mesmo calendário das 00:00 às 09:00, 15:00 ou 21:00, para medir a hora da compra. Domingo: a duração principal e até 3 outras, a mais antiga primeiro. **Aviasales** em todas as horas. **PTAX** do Banco Central uma vez por dia.
 - Grava **toda** busca em \`voos.buscas\` (inclusive as que falharam) e as ofertas em \`voos.ofertas\`, com carimbo, aeroportos exatos e câmbio.
 - Alerta imediato só em dois casos: 🟢 de uma confirmação feita na tela de pagamento, ou queda de 10% em 24h na melhor rota. Avisa quem opera quando uma fonte chega a 80% da cota ou falha 3 coletas seguidas.
 - Falhou de verdade? O n8n chama o **Voos_Italia_Erro** (W4).
@@ -392,7 +392,7 @@ nota('Etapa 5', `### 5 · Âncoras, alerta imediato e avisos
 **11e** mantém as âncoras de acordo com o período salvo e, no domingo às 07:00, promove uma data muito mais barata do mapa de calor. **11d** lê a variação de 24h nas âncoras. **12** decide: 🟢 só de confirmação na tela de pagamento (veredito v14, com fase de observação até 31/03/2027) e queda de 10% em 24h; mais os avisos de cota e de fonte falhando. **13** aplica 1 alerta por rota por dia. **14/14b/14c/15** enviam pela Evolution.
 
 Embaixo: **11b** confere se a SerpApi falhou nesta hora; se sim, **11c** para com erro e o W4 avisa.`);
-wf.description = 'Coletor da viagem Itália Out/2027 (regras v14): de hora em hora, SerpApi nas âncoras até 05:00, Aviasales em todas as horas e PTAX uma vez por dia; grava em voos.* com carimbo, aeroportos e câmbio; alerta 🟢 confirmado ou queda de 10% em 24h.';
+wf.description = 'Coletor da viagem Itália Out/2027 (regras v14): de hora em hora, SerpApi nas âncoras 6 vezes por dia, Aviasales em todas as horas e PTAX uma vez por dia; grava em voos.* com carimbo, aeroportos e câmbio; alerta 🟢 confirmado ou queda de 10% em 24h.';
 
 // ------------------------------------------------------------------ conferências antes de gravar
 const texto = JSON.stringify(wf);

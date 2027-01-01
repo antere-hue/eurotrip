@@ -43,7 +43,7 @@ const ConfirmacaoForm = (function (B) {
     const rotas = Object.keys(cfg.rotas_retorno);
 
     const rota = String(b.rota || '');
-    if (rotas.indexOf(rota) < 0) erros.push('Escolha uma das 4 rotas.');
+    if (rotas.indexOf(rota) < 0) erros.push('Escolha uma das ' + rotas.length + ' rotas.');
     const ida = dia(b.data_ida), volta = dia(b.data_volta);
     if (!ida || ida < L.ida_de || ida > L.ida_ate) erros.push('A ida tem de ser entre ' + L.ida_de.split('-').reverse().join('/') + ' e ' + L.ida_ate.split('-').reverse().join('/') + '.');
     const noites = ida && volta ? dias(ida, volta) : null;
@@ -57,6 +57,9 @@ const ConfirmacaoForm = (function (B) {
     if (/^[A-Z]{3}$/.test(a.vd) && SP.indexOf(a.vd) < 0) erros.push('A volta tem de chegar em GRU, VCP ou CGH.');
     if (rotas.indexOf(rota) >= 0 && /^[A-Z]{3}$/.test(a.vo) && a.vo !== cfg.rotas_retorno[rota]) {
       erros.push('A rota ' + rota + ' volta por ' + cfg.rotas_retorno[rota] + ', não por ' + a.vo + '.');
+    }
+    if (rotas.indexOf(rota) >= 0 && /^[A-Z]{3}$/.test(a.id) && a.id !== cfg.rotas_chegada[rota]) {
+      erros.push('A rota ' + rota + ' chega por ' + cfg.rotas_chegada[rota] + ', não por ' + a.id + '.');
     }
 
     const bilhetes = String(b.bilhetes || '1') === '2' ? 2 : 1;
@@ -103,7 +106,7 @@ const ConfirmacaoForm = (function (B) {
     return '<section id="como"><h2>Como preencher</h2>' +
       (temErro ? '<p class="erro"><b>O registro não foi feito.</b> <a class="erro" href="#erros">Veja o que corrigir</a>, logo abaixo da legenda.</p>' : '') +
       '<ol><li><b>Simule a compra</b> no site da companhia ou da agência, para 2 pessoas e com 1 mala de 23 kg para cada uma. Vá até a tela de pagamento e pare: não precisa pagar.</li>' +
-      '<li><b>Rota:</b> escolha por qual cidade vocês voltam. A ida é sempre para Roma.</li>' +
+      '<li><b>Rota:</b> escolha por qual cidade vocês chegam e por qual voltam.</li>' +
       '<li><b>Datas:</b> ida de ' + esc(br(L.ida_de)) + ' a ' + esc(br(L.ida_ate)) + '; volta de ' + N.min + ' a ' + N.max + ' dias depois da ida.</li>' +
       '<li><b>Aeroportos:</b> use a sigla de 3 letras que aparece na passagem. A legenda está logo abaixo.</li>' +
       '<li><b>Preço:</b> o total para as 2 pessoas, em reais, com todas as taxas. O site é opcional.</li>' +
@@ -122,8 +125,8 @@ const ConfirmacaoForm = (function (B) {
     // ops: [valor, texto]
     const sel = (nome, ops, atual) => '<select name="' + nome + '">' + ops.map((o) => '<option value="' + esc(o[0]) + '"' + (o[0] === atual ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
     const comNome = (s) => [s, s + ' · ' + nomeDe(s)];
-    const textoRota = (r) => [r, 'Volta por ' + nomeDe(cfg.rotas_retorno[r]) + ' (' + r + ')'];
-    const voltas = rotas.map((r) => cfg.rotas_retorno[r]);
+    const textoRota = (r) => [r, 'Chega por ' + nomeDe(cfg.rotas_chegada[r]) + ', volta por ' + nomeDe(cfg.rotas_retorno[r])];
+    const voltas = rotas.map((r) => cfg.rotas_retorno[r]).filter((x, i, t) => t.indexOf(x) === i);
     const digitada = iata(v.aeroporto_volta_origem);
     const chk = (nome, txt) => '<label><input type="checkbox" name="' + nome + '"' + (marcado(v[nome]) ? ' checked' : '') + '>' + esc(txt) + '</label>';
     const txt = (nome, extra) => '<input name="' + nome + '" value="' + esc(v[nome] || '') + '"' + (extra || '') + '>';

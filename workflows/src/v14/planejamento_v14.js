@@ -35,14 +35,14 @@ const PlanejamentoV14 = (function () {
       round_trip_days: b.round_trip_days, requisicao };
   }
 
-  // Volta pelo Sul: type=3 (multi-city), um bilhete só. GRU⇄FCO: type=1.
+  // Chegada e volta por cidades diferentes: type=3 (multi-city), um bilhete só. GRU⇄FCO: type=1.
   function detalhe(a, cfg) {
     const rt = a.rota === 'GRU⇄FCO';
-    const volta = rt ? 'FCO' : a.rota.split(' / ')[1].split('→')[0];
+    const chegada = cfg.rotas_chegada[a.rota], volta = cfg.rotas_retorno[a.rota];
     const requisicao = rt
       ? Object.assign({ engine: 'google_flights', type: '1', departure_id: 'GRU', arrival_id: 'FCO', outbound_date: a.data_ida, return_date: a.data_volta }, cfg.serpapi_fixos)
       : Object.assign({ engine: 'google_flights', type: '3', multi_city_json: JSON.stringify([
-        { departure_id: 'GRU', arrival_id: 'FCO', date: a.data_ida }, { departure_id: volta, arrival_id: 'GRU', date: a.data_volta }]) }, cfg.serpapi_fixos);
+        { departure_id: 'GRU', arrival_id: chegada, date: a.data_ida }, { departure_id: volta, arrival_id: 'GRU', date: a.data_volta }]) }, cfg.serpapi_fixos);
     return { fonte: 'serpapi_flights', modo: 'detalhe', engine: 'google_flights', type: rt ? 1 : 3, rota: a.rota, perna: 'rt',
       data_ida: a.data_ida, data_volta: a.data_volta, noites: a.noites, bilhetes: 1, requisicao };
   }
