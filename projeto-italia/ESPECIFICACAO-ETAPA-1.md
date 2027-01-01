@@ -973,3 +973,20 @@ Cada gravação em produção espera o clique do Rodrigo, com snapshot antes e c
 - O histórico de 14 dias começa quase do zero. Não atrasa a compra: a fase de observação vai até 31/03/2027.
 - A antecedência (89 dias, faixa de 50 a 133) é média do Google para voos internacionais, não desta rota.
 - **Fora desta parte:** hotéis em Milão e alerta no WhatsApp quando um preço não confirmado bater a meta.
+
+## 16. Roteiro norte: rascunho para mexer
+
+**O pedido (01/01/2027).** Incluir no portal um roteiro pelo norte que dê para manipular: cidades, voos e trajetos. Não troca o roteiro atual (seção 15), não muda a coleta e não gasta cota.
+
+| Parte | Como é |
+|---|---|
+| Aba | "Roteiro norte" (`?aba=norte`), no W3. As contas e a tela rodam no navegador (`workflows/src/v14/roteiro_norte.js`) |
+| Ponto de partida | Milão 3 noites, Veneza 1 (parada em Verona), Florença 3 (parada em Bolonha, bate-volta a Siena), Cinque Terre 2 (dormindo em La Spezia), Roma 4. 14 dias, saída em 04/10/2027 (segunda), volta por Roma |
+| Cidades | 17 para escolher. Cada uma é dormida, parada no caminho ou bate-volta; dá para mudar noites e ordem, tirar, incluir e inverter o sentido |
+| Trajetos | Trem ou carro em cada trecho, com o tempo. Os trens principais foram consultados em sites de passagem em 01/01/2027; `≈` e todos os de carro são estimativa |
+| Voo | Saída, chegada e volta. Mostra o menor preço já coletado (7 dias; sem ele, até 14), outras saídas e outros aeroportos, e abre a busca no Google Voos |
+| Onde fica guardado | No endereço da página (`plano`) e, onde o navegador deixa, no aparelho. Nada no banco: cada pessoa tem o seu rascunho |
+
+- `GRU→MXP / FCO→GRU`, o voo deste rascunho, já está na coleta desde 30/12/2026 (seção 15). Chegar por Roma e voltar por Milão não está.
+- A barra do período não aparece nesta aba, porque o rascunho tem data e duração próprias.
+- **Fora desta parte:** custo dos trens e do carro, hotéis das cidades novas e salvar o rascunho para todos.

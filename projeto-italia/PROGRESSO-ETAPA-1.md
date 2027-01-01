@@ -1064,3 +1064,9 @@ n8n.
 - Falta ver ao vivo: as páginas abertas (o endereço não abre da sessão), o resumo das 7h de 31/12 e a primeira busca por Milão, que depende da renovação da SerpApi em 02/01/2027.
 - Os dois JSON de hotéis mudaram só porque levam cópia da configuração e do roteiro; a pesquisa de hotéis é a mesma e eles não serão gravados.
 - Medido até 30/12: por dia da semana, de -0,1% a +0,3%, com 2 a 4 dias de cada (não conclui); por hora, nada, porque o Google só era lido de madrugada; a data da viagem mudou R$ 1.571 na mesma leitura.
+
+## Roteiro norte para mexer (pedido de 01/01/2027): **pronto e testado, ainda fora do ar**
+
+- Especificação: seção 16. Código novo: `workflows/src/v14/roteiro_norte.js`; muda só o W3 (`04l_ler_norte` novo; `02b`, `03`, `05` e as notas). Banco, coleta, resumo, formulário e hotéis não mudam.
+- Testes: W3 27/27 e a aba aberta no Chromium, em tela de computador e de celular, com o cabeçalho `sandbox` que o n8n põe nas páginas. A consulta nova rodou só em leitura no banco real: 410 combinações, 29 KB.
+- Falta: gravar o W3 com o clique do Rodrigo (no ar hoje: `a3891690`).
