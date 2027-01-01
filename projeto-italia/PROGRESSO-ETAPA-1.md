@@ -1064,3 +1064,10 @@ n8n.
 - Falta ver ao vivo: as páginas abertas (o endereço não abre da sessão), o resumo das 7h de 31/12 e a primeira busca por Milão, que depende da renovação da SerpApi em 02/01/2027.
 - Os dois JSON de hotéis mudaram só porque levam cópia da configuração e do roteiro; a pesquisa de hotéis é a mesma e eles não serão gravados.
 - Medido até 30/12: por dia da semana, de -0,1% a +0,3%, com 2 a 4 dias de cada (não conclui); por hora, nada, porque o Google só era lido de madrugada; a data da viagem mudou R$ 1.571 na mesma leitura.
+
+## Ninha nos resumos e alertas (01/01/2027)
+
+- Pedido do Rodrigo. Ninha incluída em `voos.destinatarios` com `recebe_resumo` e `recebe_alerta`, sem `recebe_operacional`, pelo `ZZ_Voos_Ninha` (`hfhIbEyho1eLJOTK`, rodado uma vez com o clique dele, arquivado). O número não está no repositório.
+- O mesmo ZZ criou a coluna `recebe_formulario` (`migracao_v16.sql`), hoje sem uso: o Rodrigo decidiu que a Ninha recebe o link do formulário como os outros.
+- W2: a versão que tirava esse link ficou no ar menos de um minuto e foi desfeita pelo snapshot `mws_LzD6J8i1eSG6`. Nenhum resumo saiu nesse intervalo.
+- Hélio: aguarda a confirmação do Rodrigo.

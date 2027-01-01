@@ -12,8 +12,7 @@
 //   05_ranking_veredito    veredito v14 por rota e texto do resumo (ResumoV14, o mesmo do painel), com o link de cada passagem
 //   06_vale_enviar         o resumo sai todo dia; aviso a quem opera se o coletor parou. Sem estado.
 //   notas                  texto novo
-//   07_ler_destinatarios   o link do formulário só vai a quem tem recebe_formulario (migracao_v16.sql)
-// 02 e 08, as credenciais, as conexões e os settings ficam como estão.
+// 02, 07 e 08, as credenciais, as conexões e os settings ficam como estão.
 // Este arquivo não vai para o n8n. Nenhum telefone, chave ou token aqui.
 
 const fs = require('fs');
@@ -53,10 +52,7 @@ return [{ json: Object.assign(ResumoV14.montar(o, r, cfg, extras), { horas: r.ho
   '06_vale_enviar': `// Item 7: o resumo das 7h sai todo dia, mesmo sem preço novo (a linha diz "sem preço atual").
 // Aviso a quem opera quando o coletor teve busca em menos da metade das últimas 24 horas. Sem estado.
 const r = $input.first().json;
-// O link do formulário é de escrita: só vai a quem tem recebe_formulario. Os outros recebem o texto sem as linhas dele.
-const DO_FORMULARIO = ['voos-italia-confirmar', 'Mudar o período da viagem: abra o link acima', 'O link de confirmação vence'];
-const texto_sem_formulario = String(r.texto).split('\\n').filter((l) => !DO_FORMULARIO.some((t) => l.indexOf(t) >= 0)).join('\\n');
-const mensagens = [{ ordem: 1, tipo: 'resumo', texto: r.texto, texto_sem_formulario }];
+const mensagens = [{ ordem: 1, tipo: 'resumo', texto: r.texto }];
 const h = r.horas || {};
 if (Number(h.horas_com_busca || 0) < Number(h.horas_esperadas || 24) / 2) {
   mensagens.push({ ordem: 2, tipo: 'operacional', texto: '⚠️ *Coletor*: só ' + Number(h.horas_com_busca || 0) + ' de ' + (h.horas_esperadas || 24) +
@@ -205,16 +201,6 @@ const SQL_EXTRAS_W2 = SQL_EXTRAS.replace(/\n-- até o fim da janela e o token vi
 from t;`);
 if (SQL_EXTRAS_W2 === SQL_EXTRAS || SQL_EXTRAS_W2.indexOf('confirmacao_segredo') < 0) throw new Error('SQL_EXTRAS_W2 não montou');
 acha('04_ler_referencias').parameters.query = SQL_EXTRAS_W2;
-// 01/01/2027: o link de escrita do formulário só para quem tem recebe_formulario (migracao_v16.sql, rodar antes).
-acha('07_ler_destinatarios').parameters.query = `-- 07_ler_destinatarios (W2): cada mensagem do 06 vezes quem a recebe. Os números ficam no banco, nunca neste texto.
--- 'resumo' vai a quem tem recebe_resumo; 'operacional' (coletor parado) a quem tem recebe_operacional.
--- Sem recebe_formulario, o resumo vai sem o link de escrita do formulário. Parâmetro único ($1, jsonb).
-select d.nome, d.numero, m.tipo,
-  case when m.tipo = 'resumo' and not d.recebe_formulario then m.texto_sem_formulario else m.texto end as texto
-from jsonb_to_recordset($1::jsonb) as m(ordem int, tipo text, texto text, texto_sem_formulario text)
-join voos.destinatarios d
-  on d.ativo and ((m.tipo = 'resumo' and d.recebe_resumo) or (m.tipo = 'operacional' and d.recebe_operacional))
-order by m.ordem, d.nome;`;
 
 const nota = (nome, texto) => { acha(nome).parameters.content = texto; };
 nota('Titulo', `## Voos_Italia_Resumo (W2) · v14, viagem Itália Out/2027
@@ -237,7 +223,7 @@ nota('Etapa 2', `### 2 · Banco e veredito
 
 **Se falhar:** banco fora ou erro no código para o workflow, e o W4 avisa.`);
 nota('Etapa 3', `### 3 · Envio
-**06** manda o resumo todo dia e, se o coletor teve busca em menos da metade das últimas 24 horas, um aviso a quem opera. **07** junta cada mensagem com quem a recebe; o link do formulário só vai a quem tem \`recebe_formulario\`. **08** manda pela Evolution, uma por vez.`);
+**06** manda o resumo todo dia e, se o coletor teve busca em menos da metade das últimas 24 horas, um aviso a quem opera. **07** junta cada mensagem com quem a recebe. **08** manda pela Evolution, uma por vez.`);
 wf.description = 'Resumo diário da viagem Itália Out/2027 (regras v14): às 7h, melhor preço de cada rota nas datas âncora, veredito 🟢🟡🔴 por mediana e P25 e variação em 24h, pelo WhatsApp.';
 wf.active = true;
 
