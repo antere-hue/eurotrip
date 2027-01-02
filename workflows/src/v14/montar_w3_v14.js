@@ -4,7 +4,7 @@
 // Parte do W3 da v13 (montar_w3.js, congelado em workflows/v13/Voos_Italia_Painel_GET.json) e muda:
 //   00_config            config.js + v14/config_extra.js + v14/config_dias.js
 //   02_ler_token         lê também o período salvo (voos.config_range)
-//   02b_compara_token    7 abas, aviso de vencimento do token, registro do acesso (sem token, sem IP) e o período do
+//   02b_compara_token    8 abas, aviso de vencimento do token, registro do acesso (sem token, sem IP) e o período do
 //                        endereço, conferido contra o limite técnico (seção 13.2)
 //   02e_registrar_acesso NOVO: grava ok/negado em voos.painel_acessos (o único insert do painel; falha não derruba)
 //   02c_valida_token     lê o resultado do 02b pelo nome (o 02e fica no meio)
@@ -14,6 +14,7 @@
 //   04e_ler_saude        + saúde das fontes (7 dias), falhas seguidas, cota por provedor, última coleta por duração, acessos
 //   04j_ler_mapa         NOVO: a melhor oferta de cada saída × duração do período
 //   04k_ler_roteiro      NOVO: a melhor oferta de cada rota e saída na duração principal
+//   04l_ler_norte        NOVO (seção 16): o menor preço de cada rota, saída e duração, para o rascunho do roteiro norte
 //   05_montar_html       PainelPaginaV14 (moldura da v13, abas novas, barra do período)
 //   notas                texto novo
 // Credenciais, webhook, settings, 02d, 04f..04i e 06 ficam como estão.
@@ -82,7 +83,7 @@ return [{ json: PainelPaginaV14.pagina(t.aba, d, cfg, agora, { aviso_vencimento:
 const MODULOS = {
   '00_config': ['config.js', 'v14/config_extra.js', 'v14/config_dias.js'],
   '02b_compara_token': ['painel_token.js', 'v14/painel_acesso.js', 'v14/periodo.js'],
-  '05_montar_html': ['painel.js', 'v14/periodo.js', 'v14/veredito.js', 'v14/alertas.js', 'v14/roteiros.js', 'v14/roteiro_dias.js', 'v14/cambio.js', 'v14/painel_v14.js', 'v14/link_oferta.js', 'v14/resumo_v14.js', 'v14/quando_comprar.js', 'v14/painel_pagina_v14.js'],
+  '05_montar_html': ['painel.js', 'v14/periodo.js', 'v14/veredito.js', 'v14/alertas.js', 'v14/roteiros.js', 'v14/roteiro_dias.js', 'v14/cambio.js', 'v14/painel_v14.js', 'v14/link_oferta.js', 'v14/resumo_v14.js', 'v14/quando_comprar.js', 'v14/roteiro_norte.js', 'v14/painel_pagina_v14.js'],
 };
 function codigo(no) {
   const mods = MODULOS[no];
@@ -244,6 +245,16 @@ m as (
 )
 select true as ok, coalesce((select jsonb_agg(jsonb_build_object(${CAMPOS('m')}) order by m.preco_total) from m), '[]'::jsonb) as ofertas;`;
 
+const SQL_NORTE = `-- 04l_ler_norte (W3 v14, seção 16): o menor preço de cada rota, saída e duração (7 dias; sem ele, até 14), em listas curtas,
+-- para o rascunho do roteiro norte. Não segue a barra do período: a duração muda na tela. Só leitura.
+with m as (
+  select distinct on (o.rota, o.data_ida, o.noites) o.rota, o.data_ida, o.noites, o.preco_total, o.cias, o.coletado_em, o.bilhetes
+  from voos.ofertas o
+  where o.valido and o.perna = 'rt' and o.coletado_em >= now() - interval '14 days'
+  order by o.rota, o.data_ida, o.noites, (o.coletado_em >= now() - interval '7 days') desc, o.preco_total, o.coletado_em desc
+)
+select true as ok, coalesce((select jsonb_agg(jsonb_build_array(m.rota, m.data_ida, m.noites, m.preco_total, to_jsonb(m.cias), ${DIA('m.coletado_em')}, m.bilhetes) order by m.preco_total) from m), '[]'::jsonb) as ofertas;`;
+
 const SQL_ACESSO = `insert into voos.painel_acessos (aba, resultado, motivo_interno, agente)
 select x->>'aba', x->>'resultado', x->>'motivo_interno', left(x->>'agente', 120) from (select $1::jsonb as x) s
 returning id;`;
@@ -283,7 +294,7 @@ acha('02c_valida_token').parameters.conditions.conditions[0].leftValue = "={{ $(
 const sw = acha('03_qual_aba');
 for (const r of sw.parameters.rules.values) r.conditions.conditions[0].leftValue = "={{ $('02b_compara_token').first().json.aba }}";
 const [ex, ey] = acha('04e_ler_saude').position;
-const NOVAS = [['mapa', '04j_ler_mapa', SQL_MAPA], ['roteiro', '04k_ler_roteiro', SQL_ROTEIRO]];
+const NOVAS = [['mapa', '04j_ler_mapa', SQL_MAPA], ['roteiro', '04k_ler_roteiro', SQL_ROTEIRO], ['norte', '04l_ler_norte', SQL_NORTE]];
 NOVAS.forEach(([aba, nome, query], i) => {
   const regra = JSON.parse(JSON.stringify(sw.parameters.rules.values[0]));
   regra.conditions.conditions[0].id = uuid('aba/' + aba);
@@ -291,7 +302,7 @@ NOVAS.forEach(([aba, nome, query], i) => {
   regra.outputKey = aba;
   sw.parameters.rules.values.push(regra);
   nos.push({ id: uuid(nome), name: nome, type: 'n8n-nodes-base.postgres', typeVersion: 2.6, position: [ex, ey + 120 * (i + 1)],
-    parameters: { resource: 'database', operation: 'executeQuery', query, options: Object.assign({}, COM_PERIODO) },
+    parameters: { resource: 'database', operation: 'executeQuery', query, options: query.indexOf('$1') < 0 ? {} : Object.assign({}, COM_PERIODO) },
     credentials: CRED_PG, alwaysOutputData: true, onError: 'continueErrorOutput' });
 });
 
@@ -309,9 +320,9 @@ const nota = (nome, texto) => { acha(nome).parameters.content = texto; };
 nota('Titulo', `## Voos_Italia_Painel_GET (W3) · v14, viagem Itália Out/2027
 O painel da viagem, por GET em \`/webhook/${base.CAMINHO}?token=…&aba=…\`. Regras: \`projeto-italia/PLANO-V14.md\` (itens 1, 4, 5, 6, 9 e 10).
 
-- **7 abas:** resumo (padrão), grafico, mapa, roteiro, quando-comprar, fontes e saude. Em todas, a **barra do período** (\`ida_de\`, \`ida_ate\`, \`dias_min\`, \`dias_max\`, \`dias\`: só muda a tela; o salvo fica em \`voos.config_range\` e muda pelo W6), a faixa "não encaminhe o link" e, perto do vencimento, o aviso do token.
+- **8 abas:** resumo (padrão), grafico, mapa, roteiro, norte, quando-comprar, fontes e saude. Em todas, menos norte, a **barra do período** (\`ida_de\`, \`ida_ate\`, \`dias_min\`, \`dias_max\`, \`dias\`: só muda a tela; o salvo fica em \`voos.config_range\` e muda pelo W6), a faixa "não encaminhe o link" e, perto do vencimento, o aviso do token.
 - **Resumo:** melhor por rota nas âncoras com o veredito v14, mediana, P25, menor já visto e dias de histórico, e o custo total dos roteiros (editável só na tela).
-- **Gráfico:** preço nas âncoras em R$, € e US$ (PTAX do dia), ou uma linha por duração. **Mapa:** saída × duração do período. **Roteiro:** mapa das paradas e dia a dia com datas (Milão a Capri, Roma e Sul, ou Roma, Veneza e Florença). **Quando comprar:** a meta, o dia da semana e a hora da compra.
+- **Gráfico:** preço nas âncoras em R$, € e US$ (PTAX do dia), ou uma linha por duração. **Mapa:** saída × duração do período. **Roteiro:** mapa das paradas e dia a dia com datas (Milão a Capri, Roma e Sul, ou Roma, Veneza e Florença). **Roteiro norte:** rascunho para mexer em cidades, trajetos e voo, só na tela. **Quando comprar:** a meta, o dia da semana e a hora da compra.
 - **Abrir a passagem:** no Resumo e no detalhe do Mapa, cada preço tem o link da busca no Google Voos.
 - **Saúde:** taxa de sucesso por fonte (7 dias), falhas seguidas, cota por provedor e acessos ao painel.
 - **Token:** só em \`voos.painel_tokens\`, com validade. Negação sempre igual. Cada acesso (ok ou negado) vira uma linha em \`voos.painel_acessos\`, sem token e sem IP.
@@ -321,8 +332,8 @@ Os Code nodes são cópias dos arquivos de \`workflows/src/\` e \`workflows/src/
 nota('Etapa 1', `### 1 · Token e registro
 **01** recebe o GET. **00** guarda as regras. **02** lê o token vigente e o período salvo. **02b** compara o token, confere a validade e valida o período do endereço (inválido: vale o salvo), sem nunca devolver o token. **02e** registra o acesso (falha no registro não derruba o painel). **02c** segue ou **02d** nega.`);
 nota('Etapa 2', `### 2 · Aba, leitura e página
-**03** escolhe a aba. **04a a 04e, 04j e 04k**: uma consulta agregada por aba, só leitura, com o período como parâmetro. Se a leitura falhar, **04g** conta a tentativa, **04i** espera 1 s e tenta de novo; na segunda falha, **04h** desiste e a página diz que o banco não respondeu. **05** monta a página e **06** responde.`);
-wf.description = 'Painel da viagem Itália Out/2027 (regras v14): 7 abas (resumo com mediana e P25, gráfico em R$/€/US$, mapa de calor, roteiro, quando comprar, fontes, saúde). Token com validade, só leitura, acessos registrados.';
+**03** escolhe a aba. **04a a 04e, 04j, 04k e 04l**: uma consulta agregada por aba, só leitura, com o período como parâmetro. Se a leitura falhar, **04g** conta a tentativa, **04i** espera 1 s e tenta de novo; na segunda falha, **04h** desiste e a página diz que o banco não respondeu. **05** monta a página e **06** responde.`);
+wf.description = 'Painel da viagem Itália Out/2027 (regras v14): 8 abas (resumo com mediana e P25, gráfico em R$/€/US$, mapa de calor, roteiro, roteiro norte, quando comprar, fontes, saúde). Token com validade, só leitura, acessos registrados.';
 wf.active = true;
 
 // ------------------------------------------------------------------ conferências
@@ -343,4 +354,4 @@ if (require.main === module) {
   fs.writeFileSync(SAIDA, JSON.stringify(wf, null, 2) + '\n');
   console.log('gravado ' + path.relative(process.cwd(), SAIDA) + ' com ' + nos.length + ' nodes');
 }
-module.exports = { wf, MODULOS, codigo, PROPRIO, SQL_RESUMO, SQL_GRAFICO, SQL_QUANDO, SQL_FONTES, SQL_MAPA, SQL_ROTEIRO, SQL_ACESSO };
+module.exports = { wf, MODULOS, codigo, PROPRIO, SQL_RESUMO, SQL_GRAFICO, SQL_QUANDO, SQL_FONTES, SQL_MAPA, SQL_ROTEIRO, SQL_NORTE, SQL_ACESSO };

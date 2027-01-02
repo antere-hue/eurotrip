@@ -77,7 +77,7 @@ teste('02b: aba desconhecida vira resumo; token perto de vencer traz o aviso', (
   assert.ok(/vence em [0-9]+ dia/.test(token({ token: SEGREDO }, daqui(5)).aviso_vencimento));
 });
 
-teste('05 resumo: faixa de aviso, 7 abas, veredito v14, estatística por rota e custo total dos roteiros', () => {
+teste('05 resumo: faixa de aviso, 8 abas, veredito v14, estatística por rota e custo total dos roteiros', () => {
   const p = pagina('resumo', 'w3v14_resumo.json', 'O link do painel vence em 4 dia(s).');
   assert.strictEqual(p.status, 200);
   assert.ok(p.html.includes('Não encaminhe nem publique o link'));
@@ -132,7 +132,7 @@ teste('05 saúde: taxa de sucesso por fonte, cota por provedor e acessos ao pain
   assert.ok(p.html.includes('Coletor nas últimas 24h'));
 });
 
-teste('05: leitura que falhou duas vezes dá a página de erro, com as 7 abas', () => {
+teste('05: leitura que falhou duas vezes dá a página de erro, com as 8 abas', () => {
   const s = {};
   rodar(W3, '00_config', s);
   s['02b_compara_token'] = [{ json: { aba: 'mapa' } }];
@@ -162,7 +162,7 @@ teste('estrutura: só leitura (salvo o registro), conexões novas, mesmas creden
   }
   assert.deepStrictEqual(W3.connections['02b_compara_token'].main, [[{ node: '02e_registrar_acesso', type: 'main', index: 0 }]]);
   assert.deepStrictEqual(W3.connections['02e_registrar_acesso'].main, [[{ node: '02c_valida_token', type: 'main', index: 0 }]]);
-  assert.strictEqual(W3.connections['03_qual_aba'].main.length, 7);
+  assert.strictEqual(W3.connections['03_qual_aba'].main.length, 8);
   assert.strictEqual(no(W3, '02e_registrar_acesso').onError, 'continueRegularOutput');
   assert.deepStrictEqual(W3.settings, V13.settings);
   for (const n of V13.nodes) {
@@ -272,6 +272,56 @@ teste('saúde mostra a última coleta de cada duração; toda aba tem a barra e 
   const h = abrir({ aba: 'mapa' }, { ok: true, mapa: [] }).html;
   assert.ok(h.includes('id="periodo"') && h.includes('id="hoteis"') && h.includes('/webhook/voos-italia-hoteis'));
   assert.ok(!h.includes(SEGREDO) && !h.includes('voos-italia-confirmar'));
+});
+
+// ---------------------------------------------------------------- seção 16: roteiro norte
+const RN = require('./roteiro_norte.js'), N = RN.nucleo();
+const linhasNorte = [['GRU⇄FCO', '2027-10-04', 14, 10900, null, '2026-12-30', 1], ['GRU→MXP / FCO→GRU', '2027-10-05', 14, 10400, ['ITA Airways'], '2026-12-31', 1]];
+teste('norte: o sugerido é o rascunho combinado, em 14 dias, chegando em Milão numa terça e voltando por Roma', () => {
+  const p = N.ler(N.PADRAO), r = N.montar(p);
+  assert.deepStrictEqual(p.itens.map((x) => x.c + (x.t === 'd' ? x.n : x.t)), ['mil3', 'verp', 'vce1', 'bolp', 'flo3', 'sieb', 'spe2', 'rom4']);
+  assert.deepStrictEqual([r.total, r.noites, N.semana(r.chegada), r.chegada, r.volta], [14, 13, 'ter', '2027-10-05', '2027-10-18']);
+  assert.strictEqual(r.dias.length, 14);
+  assert.deepStrictEqual(r.avisos, []);
+  assert.ok(r.dias.find((d) => d.c === 'vce').txt.startsWith('Parada em Verona'));
+  assert.strictEqual(r.dias.filter((d) => d.txt.startsWith('Bate-volta a Siena')).length, 1);
+  assert.strictEqual(N.escrever(p), N.PADRAO);
+});
+teste('norte: todo par de cidades tem tempo de trem e de carro; só o trecho consultado sai sem "≈"', () => {
+  for (const a of Object.keys(N.C)) for (const b of Object.keys(N.C)) for (const m of ['t', 'c']) assert.ok(Number.isFinite(N.trajeto(a, b, m).min), a + b + m);
+  for (const k of Object.keys(N.T)) for (const c of k.split('-')) assert.ok(N.C[c], k);
+  assert.ok(N.trajeto('mil', 'ver', 't').conferido && !N.trajeto('mil', 'ver', 'c').conferido && !N.trajeto('mil', 'sie', 't').conferido);
+});
+teste('norte: mover, inverter e incluir nunca perdem cidade nem soltam o bate-volta da base', () => {
+  const p = N.ler(N.PADRAO), ids = (q) => q.itens.map((x) => x.c).join();
+  const i = N.inverter(p);
+  assert.strictEqual(ids(i), 'rom,spe,flo,sie,bol,vce,ver,mil');
+  assert.deepStrictEqual([i.chega, i.volta, N.montar(i).total], ['FCO', 'MXP', 14]);
+  assert.strictEqual(ids(N.mover(p, 4, 1)), 'mil,ver,vce,bol,spe,flo,sie,rom');
+  assert.strictEqual(N.mover(p, 0, -1), p);
+  assert.strictEqual(ids(N.incluir(p, 'pad', 'p')), 'mil,ver,vce,pad,bol,flo,sie,spe,rom');
+  assert.strictEqual(ids(N.incluir(p, 'com', 'b')), 'mil,com,ver,vce,bol,flo,sie,spe,rom');
+  const q = N.ler('20271004.MXP.FCO.vce1t-pad' + 'Bt-rom2t');
+  assert.ok(N.montar(q).avisos.some((a) => a.includes('Pádua não coube')));
+});
+teste('norte: endereço adulterado não vira plano, e a busca do Google é a mesma do LinkOferta', () => {
+  for (const t of ['', null, 'x', N.PADRAO + '<script>', N.PADRAO.replace('mil', 'xxx'), N.PADRAO.replace('MXP', 'JFK'), N.PADRAO.replace('20271004', '20271104'), '20271004.MXP.FCO.mil0t', '20271004.MXP.FCO.mil30t', '20271004.MXP.FCO.constructor1t']) assert.strictEqual(N.ler(t), null, String(t));
+  const busca = require('./link_oferta.js').busca;
+  for (const [c, v] of [['MXP', 'FCO'], ['FCO', 'FCO']]) {
+    const p = Object.assign(N.ler(N.PADRAO), { chega: c, volta: v });
+    assert.strictEqual(N.busca(p), busca([{ de: 'GRU', para: c, data: '2027-10-04' }, { de: v, para: 'GRU', data: '2027-10-18' }]));
+  }
+});
+teste('norte: a aba mostra só preço já coletado, não consulta com parâmetro, não grava e não leva token', () => {
+  const q = no(W3, '04l_ler_norte').parameters;
+  assert.ok(PainelAcesso.consultaPermitida(q.query.replace(/^\s*--.*$/gm, '').trim()) && !q.query.includes('$1') && !q.options.queryReplacement);
+  const { t, html } = abrir({ aba: 'norte' }, { ok: true, ofertas: linhasNorte });
+  assert.strictEqual(t.aba, 'norte');
+  assert.ok(html.includes('id="rn-cidades"') && !html.includes('id="periodo"') && html.includes('id="hoteis"') && !html.includes(SEGREDO));
+  assert.ok(html.includes('["MXP","FCO","2027-10-05",14,10400,"ITA Airways","2026-12-31",1]'));
+  for (const m of html.match(/<script>[\s\S]*?<\/script>/g)) new Function(m.slice(8, -9));
+  const of = [['MXP', 'FCO', '2027-10-05', 14, 10400, '', '2026-12-31', 1], ['FCO', 'FCO', '2027-10-04', 14, 10900, '', '2026-12-30', 1]], v = N.voos(N.ler(N.PADRAO), of);
+  assert.deepStrictEqual([v.exata, v.datas.length, v.outros.length], [null, 1, 1]);
 });
 
 teste('quando comprar: diz se há preço na meta, não conclui com amostra curta e mostra data e antecedência', () => {
